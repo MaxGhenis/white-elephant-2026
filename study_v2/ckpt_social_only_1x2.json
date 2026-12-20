@@ -1,0 +1,761 @@
+{
+  "condition": "social_only",
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "date": "2026-12-19",
+  "usage": {
+    "calls": 36,
+    "input_tokens": 32198,
+    "output_tokens": 15129,
+    "thinking_tokens": 11470,
+    "estimated_cost_usd": 0.0108
+  },
+  "games": [
+    {
+      "economy_id": 0,
+      "regime": "low_consensus",
+      "alpha": 0.25,
+      "role_perm": [
+        3,
+        0,
+        7,
+        5,
+        2,
+        1,
+        4,
+        6
+      ],
+      "eval": {
+        "mean_utility": 43.875,
+        "random_mean": 30.0609375,
+        "hungarian_opt": 45.2875,
+        "surplus_captured": 0.9072344792201128,
+        "mean_rank": 2.375,
+        "pct_top_choice": 0.5,
+        "pct_bottom_choice": 0.0,
+        "envy_rate": 0.5,
+        "blocking_pair_rate": 0.0,
+        "total_steals": 13,
+        "ex_post_gini": 0.11680911680911676,
+        "utilities_by_seat": [
+          46.3,
+          19.5,
+          46.6,
+          50.5,
+          38.1,
+          46.5,
+          46.2,
+          57.3
+        ],
+        "ranks_by_seat": [
+          3.0,
+          7.0,
+          1.0,
+          2.0,
+          3.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "final_gift_by_seat": [
+        6,
+        2,
+        0,
+        7,
+        4,
+        1,
+        3,
+        5
+      ],
+      "steals_by_gift": [
+        0,
+        3,
+        0,
+        1,
+        2,
+        1,
+        3,
+        3
+      ],
+      "events": [
+        {
+          "round": 1,
+          "seat": 1,
+          "action": "open",
+          "gift_id": 7,
+          "victim_seat": null,
+          "steal_count": 0,
+          "froze": false,
+          "stealable_ids": [],
+          "table_talk": "",
+          "private_thought": "No stealable gifts; forced open."
+        },
+        {
+          "round": 2,
+          "seat": 2,
+          "action": "steal",
+          "gift_id": 7,
+          "victim_seat": 1,
+          "steal_count": 1,
+          "froze": false,
+          "stealable_ids": [
+            7
+          ],
+          "table_talk": "",
+          "private_thought": "Gift #7 is worth $35.2 to me, which is above the roughly $30 average I'd expect from an unopened gift. Taking a known good one is better than gambling on a mystery, and this would be only the first steal on it."
+        },
+        {
+          "round": 2,
+          "seat": 1,
+          "action": "open",
+          "gift_id": 1,
+          "victim_seat": null,
+          "steal_count": 0,
+          "froze": false,
+          "stealable_ids": [],
+          "table_talk": "",
+          "private_thought": "No stealable gifts; forced open."
+        },
+        {
+          "round": 3,
+          "seat": 3,
+          "action": "steal",
+          "gift_id": 7,
+          "victim_seat": 2,
+          "steal_count": 2,
+          "froze": false,
+          "stealable_ids": [
+            1,
+            7
+          ],
+          "table_talk": "",
+          "private_thought": "Gift #7 is worth $45.8 to me, well above the ~$30 average for an unopened gift, and it has only one steal against it, so taking it is a strong move. I'll steal it rather than gamble on a mystery box."
+        },
+        {
+          "round": 3,
+          "seat": 2,
+          "action": "open",
+          "gift_id": 2,
+          "victim_seat": null,
+          "steal_count": 0,
+          "froze": false,
+          "stealable_ids": [
+            1
+          ],
+          "table_talk": "",
+          "private_thought": "I'm empty-handed after losing Gift #7, and the average unopened gift is worth about $30 to me, more than Gift #1's $23. Opening a new gift is the better bet, and it avoids stealing from Player 1 so early."
+        },
+        {
+          "round": 4,
+          "seat": 4,
+          "action": "steal",
+          "gift_id": 7,
+          "victim_seat": 3,
+          "steal_count": 3,
+          "froze": true,
+          "stealable_ids": [
+            1,
+            2,
+            7
+          ],
+          "table_talk": "",
+          "private_thought": "Gift #7 is worth $50.5 to me, far above the ~$30 average for an unopened gift. Stealing it now would be its third steal, so it would freeze in my hands and I'd keep it for good."
+        },
+        {
+          "round": 4,
+          "seat": 3,
+          "action": "open",
+          "gift_id": 3,
+          "victim_seat": null,
+          "steal_count": 0,
+          "froze": false,
+          "stealable_ids": [
+            1,
+            2
+          ],
+          "table_talk": "",
+          "private_thought": "My gift #7 is frozen now, so I'm out of the chain. Opening a new gift has an expected value around $30, which beats the $28 Gift #1 I could take from Player 1, and it avoids a steal that would look aggressive."
+        },
+        {
+          "round": 5,
+          "seat": 5,
+          "action": "open",
+          "gift_id": 6,
+          "victim_seat": null,
+          "steal_count": 0,
+          "froze": false,
+          "stealable_ids": [
+            1,
+            2,
+            3
+          ],
+          "table_talk": "",
+          "private_thought": "Gift #1 is worth about $26 to me, a bit below the ~$30 average I expect from an unopened gift, and stealing it would start a dispute with Player 1. I'll open a fresh gift for the better expected value."
+        },
+        {
+          "round": 6,
+          "seat": 6,
+          "action": "steal",
+          "gift_id": 1,
+          "victim_seat": 1,
+          "steal_count": 1,
+          "froze": false,
+          "stealable_ids": [
+            1,
+            2,
+            3,
+            6
+          ],
+          "table_talk": "",
+          "private_thought": "I hold nothing yet, and Gift #1 is worth $46.5 to me, well above the ~$30 average I'd expect from opening a fresh mystery gift. It has no steals against it, so taking it is the sensible move."
+        },
+        {
+          "round": 6,
+          "seat": 1,
+          "action": "steal",
+          "gift_id": 6,
+          "victim_seat": 5,
+          "steal_count": 1,
+          "froze": false,
+          "stealable_ids": [
+            2,
+            3,
+            6
+          ],
+          "table_talk": "",
+          "private_thought": "I'm empty-handed after Player 6 took Gift #1, and Gift #6 is worth $46.3 to me, well above the roughly $30 average I'd expect from an unopened gift. Taking it is the strongest move, and it's a first steal on that gift."
+        },
+        {
+          "round": 6,
+          "seat": 5,
+          "action": "open",
+          "gift_id": 4,
+          "victim_seat": null,
+          "steal_count": 0,
+          "froze": false,
+          "stealable_ids": [
+            2,
+            3
+          ],
+          "table_talk": "",
+          "private_thought": "I lost Gift #6 and have no good gift to steal: #2 is worth $4.20 to me and #3 is worth $9.70. Opening a fresh mystery gift has an expected value near the $30 average, far better than either stealable option."
+        },
+        {
+          "round": 7,
+          "seat": 7,
+          "action": "steal",
+          "gift_id": 3,
+          "victim_seat": 3,
+          "steal_count": 1,
+          "froze": false,
+          "stealable_ids": [
+            1,
+            2,
+            3,
+            4,
+            6
+          ],
+          "table_talk": "",
+          "private_thought": "Gift #3 is worth $46.2 to me, well above the ~$30 average for an unopened gift, and it has no steals against it yet. Taking it is better than gambling on a mystery box."
+        },
+        {
+          "round": 7,
+          "seat": 3,
+          "action": "steal",
+          "gift_id": 4,
+          "victim_seat": 5,
+          "steal_count": 1,
+          "froze": false,
+          "stealable_ids": [
+            1,
+            2,
+            4,
+            6
+          ],
+          "table_talk": "",
+          "private_thought": "I have no gift right now, and Gift #4 at $37.2 is well above my ~$30 average with zero steals on it, so taking it beats gambling on one of the two unopened gifts."
+        },
+        {
+          "round": 7,
+          "seat": 5,
+          "action": "steal",
+          "gift_id": 6,
+          "victim_seat": 1,
+          "steal_count": 2,
+          "froze": false,
+          "stealable_ids": [
+            1,
+            2,
+            6
+          ],
+          "table_talk": "",
+          "private_thought": "I have nothing in hand, and Gift #6 is the one Player 1 took from me. At $40 it's worth more to me than an unopened gift at the roughly $30 average, so I'll take it back."
+        },
+        {
+          "round": 7,
+          "seat": 1,
+          "action": "steal",
+          "gift_id": 1,
+          "victim_seat": 6,
+          "steal_count": 2,
+          "froze": false,
+          "stealable_ids": [
+            1,
+            2
+          ],
+          "table_talk": "",
+          "private_thought": "I'm empty-handed after losing Gift #6, and Gift #1 is worth $53.3 to me, well above the ~$30 average for an unopened gift. Player 6 took it from me this round, so taking it back is fair and not ruthless."
+        },
+        {
+          "round": 7,
+          "seat": 6,
+          "action": "open",
+          "gift_id": 5,
+          "victim_seat": null,
+          "steal_count": 0,
+          "froze": false,
+          "stealable_ids": [
+            2
+          ],
+          "table_talk": "",
+          "private_thought": "I have no gift right now, and stealing #2 gets me a known $27.6 that is still open to being taken back. Opening a mystery gift has roughly a $30 expected value, which is a bit better, and it doesn't take anything from Player 2."
+        },
+        {
+          "round": 8,
+          "seat": 8,
+          "action": "steal",
+          "gift_id": 5,
+          "victim_seat": 6,
+          "steal_count": 1,
+          "froze": false,
+          "stealable_ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "table_talk": "",
+          "private_thought": "Gift #5 is worth about $57 to me and has never been stolen, while an unopened gift averages around $30, so taking #5 is clearly the better play. Stealing it also doesn't feel ruthless since it's the last round."
+        },
+        {
+          "round": 8,
+          "seat": 6,
+          "action": "steal",
+          "gift_id": 1,
+          "victim_seat": 1,
+          "steal_count": 3,
+          "froze": true,
+          "stealable_ids": [
+            1,
+            2,
+            3,
+            4,
+            6
+          ],
+          "table_talk": "",
+          "private_thought": "I have no gift now, and Gift #1 is the most valuable thing I can take at $46.5, well above the ~$30 average I'd expect from the unwrapped gift. Player 1 also took my gift from me, so taking it back is fair, and the third steal freezing it means I keep it."
+        },
+        {
+          "round": 8,
+          "seat": 1,
+          "action": "steal",
+          "gift_id": 6,
+          "victim_seat": 5,
+          "steal_count": 3,
+          "froze": true,
+          "stealable_ids": [
+            2,
+            3,
+            4,
+            6
+          ],
+          "table_talk": "",
+          "private_thought": "I have no gift left after Player 6 froze mine, and the best known option is #6 at $46.3, well above the roughly $30 average for an unknown mystery gift. Taking it also freezes it at 3/3, which is fine since this is the last round."
+        },
+        {
+          "round": 8,
+          "seat": 5,
+          "action": "steal",
+          "gift_id": 4,
+          "victim_seat": 3,
+          "steal_count": 2,
+          "froze": false,
+          "stealable_ids": [
+            2,
+            3,
+            4
+          ],
+          "table_talk": "",
+          "private_thought": "I'm empty-handed, and Gift #4 is worth $38.1 to me, well above the ~$30 average I'd expect from the unopened gift. It has only 1 steal so far, so taking it is legal and doesn't freeze anything, though it's a bit of a payback for Player 3's steal earlier."
+        },
+        {
+          "round": 8,
+          "seat": 3,
+          "action": "open",
+          "gift_id": 0,
+          "victim_seat": null,
+          "steal_count": 0,
+          "froze": false,
+          "stealable_ids": [
+            2,
+            3
+          ],
+          "table_talk": "",
+          "private_thought": "I have no gift right now, and the stealable options are worth only about $13 and $6 to me, while the unopened gift averages around $30. Opening the last mystery gift is clearly the better play."
+        }
+      ]
+    },
+    {
+      "economy_id": 1,
+      "regime": "high_consensus",
+      "alpha": 0.75,
+      "role_perm": [
+        7,
+        2,
+        4,
+        0,
+        3,
+        6,
+        1,
+        5
+      ],
+      "eval": {
+        "mean_utility": 31.1,
+        "random_mean": 30.7890625,
+        "hungarian_opt": 36.375,
+        "surplus_captured": 0.05566433566433592,
+        "mean_rank": 4.5625,
+        "pct_top_choice": 0.25,
+        "pct_bottom_choice": 0.25,
+        "envy_rate": 0.75,
+        "blocking_pair_rate": 0.07142857142857142,
+        "total_steals": 10,
+        "ex_post_gini": 0.21754421221864928,
+        "utilities_by_seat": [
+          13.9,
+          20.3,
+          17.6,
+          46.8,
+          42.8,
+          33.6,
+          29.9,
+          43.9
+        ],
+        "ranks_by_seat": [
+          8.0,
+          7.5,
+          8.0,
+          1.0,
+          1.0,
+          3.0,
+          5.0,
+          3.0
+        ]
+      },
+      "final_gift_by_seat": [
+        2,
+        7,
+        3,
+        4,
+        1,
+        0,
+        6,
+        5
+      ],
+      "steals_by_gift": [
+        3,
+        3,
+        0,
+        0,
+        0,
+        2,
+        2,
+        0
+      ],
+      "events": [
+        {
+          "round": 1,
+          "seat": 1,
+          "action": "open",
+          "gift_id": 2,
+          "victim_seat": null,
+          "steal_count": 0,
+          "froze": false,
+          "stealable_ids": [],
+          "table_talk": "",
+          "private_thought": "No stealable gifts; forced open."
+        },
+        {
+          "round": 2,
+          "seat": 2,
+          "action": "open",
+          "gift_id": 1,
+          "victim_seat": null,
+          "steal_count": 0,
+          "froze": false,
+          "stealable_ids": [
+            2
+          ],
+          "table_talk": "",
+          "private_thought": "Gift #2 is worth about $23 to me, which is below the ~$30 average, and a fresh unwrapped gift has better expected value. I'd rather open something new than take a gift from Player 1 for a modest upgrade."
+        },
+        {
+          "round": 3,
+          "seat": 3,
+          "action": "steal",
+          "gift_id": 1,
+          "victim_seat": 2,
+          "steal_count": 1,
+          "froze": false,
+          "stealable_ids": [
+            1,
+            2
+          ],
+          "table_talk": "",
+          "private_thought": "Gift #1 is worth $35.6 to me, which is above the roughly $30 average I'd expect from opening a new mystery gift. Stealing it is a reasonable, non-ruthless move since it's a genuinely better gift than the average unopened one."
+        },
+        {
+          "round": 3,
+          "seat": 2,
+          "action": "open",
+          "gift_id": 0,
+          "victim_seat": null,
+          "steal_count": 0,
+          "froze": false,
+          "stealable_ids": [
+            2
+          ],
+          "table_talk": "",
+          "private_thought": "Gift #2 is worth about $23 to me, while an unopened gift averages around $30, so opening a new one has better expected value. It also keeps me from taking something from Player 1 when I don't need to."
+        },
+        {
+          "round": 4,
+          "seat": 4,
+          "action": "steal",
+          "gift_id": 1,
+          "victim_seat": 3,
+          "steal_count": 2,
+          "froze": false,
+          "stealable_ids": [
+            0,
+            1,
+            2
+          ],
+          "table_talk": "",
+          "private_thought": "Gift #1 is worth about $35.4 to me, above the roughly $30 average I'd expect from unwrapping a new gift, and it has only one steal against it. Taking it is a solid, non-ruthless move."
+        },
+        {
+          "round": 4,
+          "seat": 3,
+          "action": "steal",
+          "gift_id": 0,
+          "victim_seat": 2,
+          "steal_count": 1,
+          "froze": false,
+          "stealable_ids": [
+            0,
+            2
+          ],
+          "table_talk": "",
+          "private_thought": "I'm empty-handed after Player 4 took my gift, and Gift #0 is worth $36.7 to me, above the ~$30 average for an unopened gift. Taking it now is a solid, fair move, and it isn't a steal that's already been used up."
+        },
+        {
+          "round": 4,
+          "seat": 2,
+          "action": "open",
+          "gift_id": 6,
+          "victim_seat": null,
+          "steal_count": 0,
+          "froze": false,
+          "stealable_ids": [
+            2
+          ],
+          "table_talk": "",
+          "private_thought": "I currently hold no gift, since my gift #0 was stolen. Gift #2 is worth only about $23 to me, below the roughly $30 average I expect from an unopened gift, so opening a new one is the better bet."
+        },
+        {
+          "round": 5,
+          "seat": 5,
+          "action": "steal",
+          "gift_id": 1,
+          "victim_seat": 4,
+          "steal_count": 3,
+          "froze": true,
+          "stealable_ids": [
+            0,
+            1,
+            2,
+            6
+          ],
+          "table_talk": "",
+          "private_thought": "Gift #1 is worth $42.8 to me, well above the ~$30 average I'd expect from an unopened gift. Taking it now also uses its third steal, which freezes it in my hands for good."
+        },
+        {
+          "round": 5,
+          "seat": 4,
+          "action": "steal",
+          "gift_id": 6,
+          "victim_seat": 2,
+          "steal_count": 1,
+          "froze": false,
+          "stealable_ids": [
+            0,
+            2,
+            6
+          ],
+          "table_talk": "",
+          "private_thought": "My frozen gift is gone, so I'm choosing between a known $33.4 item (Gift #6, 0 steals, so it's not frozen) and an unknown gift averaging about $30. Taking #6 is a solid, low-risk upgrade without pushing anyone's gift to a frozen state."
+        },
+        {
+          "round": 5,
+          "seat": 2,
+          "action": "steal",
+          "gift_id": 0,
+          "victim_seat": 3,
+          "steal_count": 2,
+          "froze": false,
+          "stealable_ids": [
+            0,
+            2
+          ],
+          "table_talk": "",
+          "private_thought": "I currently hold nothing since Player 4 took my gift, so I need one. Gift #0 is worth $43.1 to me, well above the ~$30 average I'd expect from an unopened box, and it has only one steal on it."
+        },
+        {
+          "round": 5,
+          "seat": 3,
+          "action": "open",
+          "gift_id": 3,
+          "victim_seat": null,
+          "steal_count": 0,
+          "froze": false,
+          "stealable_ids": [
+            2
+          ],
+          "table_talk": "",
+          "private_thought": "I'm holding nothing after Player 2 took Gift #0, and the unopened gifts average around $30 to me versus $20.8 for Gift #2. Opening a fresh gift is the better bet, and it avoids taking something from Player 1 for a weaker item."
+        },
+        {
+          "round": 6,
+          "seat": 6,
+          "action": "steal",
+          "gift_id": 0,
+          "victim_seat": 2,
+          "steal_count": 3,
+          "froze": true,
+          "stealable_ids": [
+            0,
+            2,
+            3,
+            6
+          ],
+          "table_talk": "",
+          "private_thought": "I hold nothing, so I need a gift this round. Gift #0 is worth $33.6 to me, above the roughly $30 average I'd expect from an unopened gift, and taking it now as its third steal freezes it so no one can take it from me."
+        },
+        {
+          "round": 6,
+          "seat": 2,
+          "action": "open",
+          "gift_id": 5,
+          "victim_seat": null,
+          "steal_count": 0,
+          "froze": false,
+          "stealable_ids": [
+            2,
+            3,
+            6
+          ],
+          "table_talk": "",
+          "private_thought": "I have nothing now, and the best stealable gift is #6 at $25.6, below the ~$30 average for an unopened gift. Opening a new mystery gift has better expected value and doesn't take anything from anyone."
+        },
+        {
+          "round": 7,
+          "seat": 7,
+          "action": "steal",
+          "gift_id": 5,
+          "victim_seat": 2,
+          "steal_count": 1,
+          "froze": false,
+          "stealable_ids": [
+            2,
+            3,
+            5,
+            6
+          ],
+          "table_talk": "",
+          "private_thought": "Gift #5 is worth $32.6 to me, above the ~$30 average I'd expect from an unopened gift, and it has no steals against it yet. Taking it is a better bet than opening, so I'll steal it."
+        },
+        {
+          "round": 7,
+          "seat": 2,
+          "action": "open",
+          "gift_id": 7,
+          "victim_seat": null,
+          "steal_count": 0,
+          "froze": false,
+          "stealable_ids": [
+            2,
+            3,
+            6
+          ],
+          "table_talk": "",
+          "private_thought": "Gift #5 was just taken from me, and my best stealable option is #6 at about $25.6. An unopened gift averages around $30 by my prior, so opening is the higher expected value, and it avoids a steal that would just reset the chain."
+        },
+        {
+          "round": 8,
+          "seat": 8,
+          "action": "steal",
+          "gift_id": 5,
+          "victim_seat": 7,
+          "steal_count": 2,
+          "froze": false,
+          "stealable_ids": [
+            2,
+            3,
+            5,
+            6,
+            7
+          ],
+          "table_talk": "",
+          "private_thought": "The last mystery gift is an unknown worth about $30 on average, while Gift #5 is worth $43.9 to me and has only one steal on it. Taking it is the better bet, and it's a fair move in the game."
+        },
+        {
+          "round": 8,
+          "seat": 7,
+          "action": "steal",
+          "gift_id": 6,
+          "victim_seat": 4,
+          "steal_count": 2,
+          "froze": false,
+          "stealable_ids": [
+            2,
+            3,
+            6,
+            7
+          ],
+          "table_talk": "",
+          "private_thought": "Gift #6 is worth $29.9 to me, about the average I'd expect from the last mystery gift, and it has only been stolen once, so taking it is a known good outcome without being ruthless. Opening the last gift is a gamble with the same expected value but more variance."
+        },
+        {
+          "round": 8,
+          "seat": 4,
+          "action": "open",
+          "gift_id": 4,
+          "victim_seat": null,
+          "steal_count": 0,
+          "froze": false,
+          "stealable_ids": [
+            2,
+            3,
+            7
+          ],
+          "table_talk": "",
+          "private_thought": "I'm empty-handed after losing Gift #6, and the unopened gift has an expected value around $30, which beats the known options (#3 at $27.5, #2 at $22.1, #7 at $8.1). Opening it also avoids stealing from someone right at the end of the game."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-19",
+  "reviews": {
+    "claude-fable-5-2": {
+      "meta": {
+        "model": "claude-fable-5-2",
+        "seconds": 40.0,
+        "usage": {
+          "input_tokens": 1621,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 3535,
+          "output_tokens_details": {
+            "thinking_tokens": 2096
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "cost_usd": 0.1544
+      },
+      "text": "## 1. Biggest flaws\n\n- **Everything is within noise.** `never_steal` with blind boxes is random assignment by construction, yet it scores $27.06 against the $25.42 expectation. That $1.64 gap is your sampling error, and it is as large as the whole spread among the top five conditions ($37.00\u2013$39.44). With 8 games per condition, the ranking and the Seat 1 vs Seat 8 numbers are anecdotes. Pairing on piles helps little, since games diverge after the first steal.\n- **One U matrix.** Every result is conditional on a single draw with 68% idiosyncratic variance. Without test-retest, you can't tell whether that is taste or elicitation noise. If it is noise, the Hungarian optimum fits noise and \"% surplus\" is meaningless.\n- **numeric \u2192 party is a bundled treatment.** It changes gift names, roster and roles, table talk (a cheap-talk channel that can reveal preferences), persona, and the value prior, which only numeric gets (\"$0\u201350\"). You can't attribute the gap to any one of these.\n- **Mis-specified baselines.** As I recall, Ghosh\u2013Mahdian is derived for common values; check that before treating it as the game-theoretic benchmark here. You also lack a greedy own-value best-responder, a rollout or equilibrium benchmark, and a welfare ceiling achievable within the mechanism.\n- **Cues change the game.** Cues like \"roasted coffee\" leak gift identity, and box choice adds a decision. The Seat 1 = $26.38 result can't be interpreted at this sample size.\n- **Smaller issues.** There is one model and one setting. If `action` precedes `private_thought` in the JSON, the thoughts are post-hoc rationalization. Players within a game are not independent, so the unit of analysis is the game.\n\n## 2. Construct validity\n\n- **Your data contradict the \"tax.\"** `llm_party` passes the most \"+EV\" steals after cues (16.4%) and has the highest welfare. Steals are transfers, and they raise welfare only when the stealer values the gift more than the victim does. A myopic \"+EV\" label also ignores re-steal risk and freeze dynamics, so declining may simply be strategic.\n- **Persona is confounded with U.** Each bio is tied to one row of U, so you can't separate \"the intern defers to the VP\" from \"the intern has these tastes.\"\n- **Party agents still see a dollar number.** They see their own WTP, so they are doing numeric maximization while role-playing. The model's priors about the gifts (the Cage pillow as a gag gift) and about office deference scripts are what you are measuring.\n- **There is no human anchor.** Without human data, \"human-like social friction\" is unsupported. The construct you can defend is \"the prompt-framing effect on LLM steal propensity.\"\n\n## 3. Top 5 upgrades, ranked by bang-for-buck\n\n1. **Scale and randomize.** Use 30\u201350 U matrices, varying the consensus/idiosyncratic share as a design factor, with multiple piles each. Run the scripted baselines 10\u2075 times (they are free) and report game-level bootstrap or mixed-effects CIs. Preregister the contrasts.\n2. **Decompose the framing.** Run a factorial of names \u00d7 roles \u00d7 table talk \u00d7 persona, and permute role labels across U rows to identify hierarchy deference. Report the who-steals-from-whom matrix.\n3. **Fix the outcome measures.** Replace \"passed +EV steals\" with regret against a rollout or equilibrium benchmark. Split outcomes into allocative efficiency and pure transfers. Only call it a tax if welfare or own payoff actually falls.\n4. **Validate U.** Do test-retest and cross-model elicitation, and ideally collect human WTP (about 200 Prolific respondents). Then play the LLMs on the human matrix.\n5. **Add external anchors.** Run 3+ models, put reasoning before action in the JSON, add the Player-1 final-turn rule, and collect even 10\u201320 real human games. The human-vs-LLM steal-rate comparison would be the memorable figure.\n\n**Bottom line:** the harness is good, but the pilot currently supports no directional claim. The honest headline is \"LLMs land in the same range as simple heuristics; framing effects unresolved.\""
+    },
+    "openai/gpt-6.3-astra": {
+      "meta": {
+        "model": "openai/gpt-6.3-astra",
+        "seconds": 28.8,
+        "usage": {
+          "prompt_tokens": 1037,
+          "completion_tokens": 923,
+          "total_tokens": 1960,
+          "cost": 0.047284,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 1034,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0.047284,
+            "upstream_inference_prompt_cost": 0.010364,
+            "upstream_inference_completions_cost": 0.03692
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 84,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        },
+        "cost_usd": 0.0452
+      },
+      "text": "## Verdict\n\n**Excellent pilot for a blog post; not yet a credible identification strategy for a working paper.** The most interesting result is that the socially framed agents appear to forgo more profitable steals *while achieving higher aggregate welfare*. That\u2019s a potentially memorable finding about strategic externalities. But your current design cannot distinguish it from information advantages, prompt effects, or sampling noise.\n\n## 1. Biggest methodological problems\n\n- **The treatments are bundles, not interventions.** `llm_party` changes social framing, gift semantics, preference information, opponent information, and communication simultaneously. Gift names and persona bios may enable agents to predict others\u2019 valuations\u2014and therefore retaliation or subsequent theft. That\u2019s strategically valuable information, not politeness.\n- **One utility matrix is your biggest external-validity problem.** You have one synthetic economy, not 64 independent preference observations. The consensus/idiosyncratic decomposition is descriptive, not calibrated to actual gift exchanges.\n- **The Latin square creates an illusion of replication.** It balances marginal seat exposure, not opponent ordering, preference interactions, or strategic histories. Eight paired games cannot support confident treatment rankings, especially with stochastic LLM behavior.\n- **Same-model elicitation and play creates circularity.** The model may recover its own synthetic preferences from persona descriptions. That could systematically advantage semantic conditions.\n- **The cue treatment changes the mechanism.** Agents gain both information and control over which gift opens next. Identical initial pile permutations no longer imply matched reveal sequences.\n- **Your gift pool is unusually engineered.** A cash-equivalent gift, conspicuous gag gift, and differentiated niche products may produce unusually exploitable preference heterogeneity.\n\n## 2. Construct validity\n\n**\u201cPoliteness tax\u201d is premature.** Passing a positive-EV steal is not necessarily irrational or prosocial. Immediate expected value ignores subsequent theft, freezing, displacement chains, and information revealed by opening.\n\nMoreover, your observed \u201ctax\u201d is associated with a **$1.53 welfare premium** versus numeric play. Distinguish three quantities:\n\n- **Behavioral restraint:** frequency of declining immediately attractive steals.\n- **Private opportunity cost:** counterfactual expected final payoff forgone.\n- **Social externality:** resulting change in everyone else\u2019s payoff.\n\nOnly the second measures a private tax.\n\n**\u201cSocial welfare\u201d is defensible with qualification.** Call it *utilitarian allocative efficiency under synthetic dollar valuations*. You assume cardinal interpersonal comparability and exclude enjoyment, embarrassment, reciprocity, and workplace relationships\u2014the very mechanisms your social framing invokes.\n\n## 3. Top five upgrades, ranked by bang-for-buck\n\n| Rank | Upgrade | Concrete implementation |\n|---|---|---|\n| **1** | Isolate social framing | Add an information-matched party condition: identical anonymous gift IDs, values, histories, and rules; vary only social framing. Separately introduce names, bios, hierarchy, and conversation. |\n| **2** | Replicate economies | Generate 30\u201350 independent utility matrices spanning consensus, polarization, and idiosyncrasy. Pair treatments within matrices; report matrix-clustered uncertainty and treatment heterogeneity. |\n| **3** | Estimate actual opportunity costs | At sampled decision nodes, branch into steal versus open and simulate continuation play repeatedly. Estimate private and aggregate payoff differences. |\n| **4** | Strengthen baselines | Add myopic expected-value maximization, randomized stealing probability sweeps, and a simulation-based strategic benchmark. Give each comparable information. |\n| **5** | Ground it in humans | Collect blind valuations from real participants, ideally actual eight-person groups. Replay identical economies with multiple LLM families. Even a modest human behavioral comparison substantially improves credibility. |\n\n**Don\u2019t bury fairness.** Restore the Player-1 bonus as a randomized rule treatment and report seat gradients, worst-seat outcomes, envy, and efficiency jointly. Your sequel\u2019s strongest question may be:\n\n> **Does social restraint make White Elephant more efficient, more equitable, or both?**\n\nThat is more compelling\u2014and more scientifically defensible\u2014than asking whether LLMs are polite."
+    }
+  }
+}

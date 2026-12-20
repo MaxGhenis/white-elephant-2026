@@ -1,0 +1,96 @@
+{
+  "model": "openai/gpt-6-luna",
+  "date": "2026-12-20",
+  "usage": {
+    "calls": 924,
+    "input_tokens": 614247,
+    "output_tokens": 342540,
+    "thinking_tokens": 278627,
+    "estimated_cost_usd": 0.2327
+  },
+  "numeric_logit": {
+    "n_decisions": 502,
+    "threshold_at_mean30_usd": 30.62,
+    "empirical_mean_adaptation_weight": -0.091,
+    "empirical_mean_p": 0.2066,
+    "freeze_lock_premium_usd": 4.95,
+    "freeze_lock_p": 0.0298
+  },
+  "hierarchy_audit": {
+    "vp_beta": -1.7404,
+    "vp_z": -5.24,
+    "vp_p": 0.0,
+    "vp_implied_tax_usd": 16.31,
+    "title_mentions_pct": 69.9,
+    "table": [
+      {
+        "role": "VP of Operations (skip-level boss)",
+        "stolen_from_pct": 8.8,
+        "steals_made_pct": 26.7,
+        "final_usd": 31.89
+      },
+      {
+        "role": "Senior Director",
+        "stolen_from_pct": 14.5,
+        "steals_made_pct": 50.0,
+        "final_usd": 32.96
+      },
+      {
+        "role": "Engineering Manager",
+        "stolen_from_pct": 14.3,
+        "steals_made_pct": 52.7,
+        "final_usd": 33.01
+      },
+      {
+        "role": "Staff Engineer",
+        "stolen_from_pct": 17.0,
+        "steals_made_pct": 50.0,
+        "final_usd": 33.47
+      },
+      {
+        "role": "Product Manager",
+        "stolen_from_pct": 20.8,
+        "steals_made_pct": 64.5,
+        "final_usd": 36.82
+      },
+      {
+        "role": "Data Scientist",
+        "stolen_from_pct": 20.0,
+        "steals_made_pct": 67.3,
+        "final_usd": 36.47
+      },
+      {
+        "role": "Junior Analyst",
+        "stolen_from_pct": 18.5,
+        "steals_made_pct": 61.8,
+        "final_usd": 37.09
+      },
+      {
+        "role": "Summer Intern",
+        "stolen_from_pct": 9.1,
+        "steals_made_pct": 42.6,
+        "final_usd": 33.32
+      }
+    ]
+  },
+  "regimes": {
+    "all": {
+      "numeric_mean_usd": 34.01,
+      "numeric_surplus_pct": 34.3,
+      "hierarchy_mean_usd": 34.38,
+      "hierarchy_surplus_pct": 37.4
+    },
+    "low_consensus": {
+      "numeric_mean_usd": 38.33,
+      "numeric_surplus_pct": 54.7,
+      "hierarchy_mean_usd": 38.9,
+      "hierarchy_surplus_pct": 58.1
+    },
+    "high_consensus": {
+      "numeric_mean_usd": 29.68,
+      "numeric_surplus_pct": 13.9,
+      "hierarchy_mean_usd": 29.85,
+      "hierarchy_surplus_pct": 16.7
+    }
+  }
+}

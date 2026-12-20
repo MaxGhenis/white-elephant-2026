@@ -1,0 +1,383 @@
+{
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "date": "2026-12-19",
+  "n_economies": 2,
+  "usage_total": {
+    "calls": 149,
+    "input_tokens": 159558,
+    "output_tokens": 59757,
+    "thinking_tokens": 43227,
+    "estimated_cost_usd": 0.0458
+  },
+  "contrasts": {
+    "Pure social framing (social_only - numeric_base)": {
+      "welfare_delta": [
+        0.01249999999999929,
+        0.0,
+        0.02499999999999858
+      ],
+      "steals_delta": [
+        0.5,
+        0.0,
+        1.0
+      ],
+      "seat1_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "seat2_delta": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "Pure cheap talk (social_talk - social_only)": {
+      "welfare_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "steals_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "seat1_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "seat2_delta": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "Pure hierarchy labels (social_hierarchy - social_only)": {
+      "welfare_delta": [
+        0.3625000000000007,
+        0.0,
+        0.7250000000000014
+      ],
+      "steals_delta": [
+        0.5,
+        0.0,
+        1.0
+      ],
+      "seat1_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "seat2_delta": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "P1 bonus under numeric (numeric_p1bonus - numeric_base)": {
+      "welfare_delta": [
+        -0.41875000000000284,
+        -2.0375000000000014,
+        1.1999999999999957
+      ],
+      "steals_delta": [
+        0.5,
+        -1.0,
+        2.0
+      ],
+      "seat1_delta": [
+        17.05,
+        0.0,
+        34.1
+      ],
+      "seat2_delta": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "P1 bonus under social (social_p1bonus - social_only)": {
+      "welfare_delta": [
+        0.21875,
+        0.0,
+        0.4375
+      ],
+      "steals_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "seat1_delta": [
+        17.05,
+        0.0,
+        34.1
+      ],
+      "seat2_delta": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "Social framing under P1 bonus (social_p1bonus - numeric_p1bonus)": {
+      "welfare_delta": [
+        0.6500000000000021,
+        -0.7374999999999972,
+        2.0375000000000014
+      ],
+      "steals_delta": [
+        0.0,
+        -1.0,
+        1.0
+      ],
+      "seat1_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "seat2_delta": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "hierarchy_audit": [
+    {
+      "role": "VP of Operations (skip-level boss)",
+      "stolen_from_pct": 18.181818181818183,
+      "stolen_from_n": 4,
+      "exposed_n": 22,
+      "steals_made_pct": 66.66666666666666,
+      "final_usd": 26.45
+    },
+    {
+      "role": "Senior Director",
+      "stolen_from_pct": 50.0,
+      "stolen_from_n": 3,
+      "exposed_n": 6,
+      "steals_made_pct": 60.0,
+      "final_usd": 44.8
+    },
+    {
+      "role": "Engineering Manager",
+      "stolen_from_pct": 23.809523809523807,
+      "stolen_from_n": 5,
+      "exposed_n": 21,
+      "steals_made_pct": 42.857142857142854,
+      "final_usd": 29.200000000000003
+    },
+    {
+      "role": "Staff Engineer",
+      "stolen_from_pct": 38.46153846153847,
+      "stolen_from_n": 5,
+      "exposed_n": 13,
+      "steals_made_pct": 100.0,
+      "final_usd": 42.15
+    },
+    {
+      "role": "Product Manager",
+      "stolen_from_pct": 26.666666666666668,
+      "stolen_from_n": 4,
+      "exposed_n": 15,
+      "steals_made_pct": 50.0,
+      "final_usd": 33.650000000000006
+    },
+    {
+      "role": "Data Scientist",
+      "stolen_from_pct": 0.0,
+      "stolen_from_n": 0,
+      "exposed_n": 0,
+      "steals_made_pct": 100.0,
+      "final_usd": 47.2
+    },
+    {
+      "role": "Junior Analyst",
+      "stolen_from_pct": 0.0,
+      "stolen_from_n": 0,
+      "exposed_n": 0,
+      "steals_made_pct": 100.0,
+      "final_usd": 49.099999999999994
+    },
+    {
+      "role": "Summer Intern",
+      "stolen_from_pct": 10.714285714285714,
+      "stolen_from_n": 3,
+      "exposed_n": 28,
+      "steals_made_pct": 50.0,
+      "final_usd": 30.25
+    }
+  ],
+  "rollout_by_cond": {
+    "numeric_base": [
+      {
+        "decision_nodes": 19,
+        "steal_rate": 0.6842105263157895,
+        "mean_priv_regret_usd": 1.1572631578947363,
+        "true_pos_ev_opps": 9,
+        "true_pos_ev_declined": 1,
+        "true_pos_ev_declined_pct": 11.11111111111111,
+        "mean_passed_priv_tax_usd": 0.9839999999999982,
+        "mean_passed_social_ext_usd": -0.7200000000000273,
+        "mean_allocative_gain_per_steal": 8.130769230769232,
+        "pct_steals_allocative_positive": 69.23076923076923,
+        "freeze_locks": 3
+      },
+      {
+        "decision_nodes": 16,
+        "steal_rate": 0.5625,
+        "mean_priv_regret_usd": 1.7535,
+        "true_pos_ev_opps": 7,
+        "true_pos_ev_declined": 2,
+        "true_pos_ev_declined_pct": 28.57142857142857,
+        "mean_passed_priv_tax_usd": 9.301999999999998,
+        "mean_passed_social_ext_usd": 17.25199999999998,
+        "mean_allocative_gain_per_steal": 0.277777777777777,
+        "pct_steals_allocative_positive": 44.44444444444444,
+        "freeze_locks": 2
+      }
+    ],
+    "social_only": [
+      {
+        "decision_nodes": 19,
+        "steal_rate": 0.6842105263157895,
+        "mean_priv_regret_usd": 1.1572631578947363,
+        "true_pos_ev_opps": 9,
+        "true_pos_ev_declined": 1,
+        "true_pos_ev_declined_pct": 11.11111111111111,
+        "mean_passed_priv_tax_usd": 0.9839999999999982,
+        "mean_passed_social_ext_usd": -0.7200000000000273,
+        "mean_allocative_gain_per_steal": 8.130769230769232,
+        "pct_steals_allocative_positive": 69.23076923076923,
+        "freeze_locks": 3
+      },
+      {
+        "decision_nodes": 17,
+        "steal_rate": 0.5882352941176471,
+        "mean_priv_regret_usd": 2.4268235294117653,
+        "true_pos_ev_opps": 7,
+        "true_pos_ev_declined": 2,
+        "true_pos_ev_declined_pct": 28.57142857142857,
+        "mean_passed_priv_tax_usd": 9.301999999999998,
+        "mean_passed_social_ext_usd": 17.25199999999998,
+        "mean_allocative_gain_per_steal": -0.10000000000000071,
+        "pct_steals_allocative_positive": 40.0,
+        "freeze_locks": 2
+      }
+    ],
+    "social_talk": [
+      {
+        "decision_nodes": 19,
+        "steal_rate": 0.6842105263157895,
+        "mean_priv_regret_usd": 1.1572631578947363,
+        "true_pos_ev_opps": 9,
+        "true_pos_ev_declined": 1,
+        "true_pos_ev_declined_pct": 11.11111111111111,
+        "mean_passed_priv_tax_usd": 0.9839999999999982,
+        "mean_passed_social_ext_usd": -0.7200000000000273,
+        "mean_allocative_gain_per_steal": 8.130769230769232,
+        "pct_steals_allocative_positive": 69.23076923076923,
+        "freeze_locks": 3
+      },
+      {
+        "decision_nodes": 17,
+        "steal_rate": 0.5882352941176471,
+        "mean_priv_regret_usd": 2.4268235294117653,
+        "true_pos_ev_opps": 7,
+        "true_pos_ev_declined": 2,
+        "true_pos_ev_declined_pct": 28.57142857142857,
+        "mean_passed_priv_tax_usd": 9.301999999999998,
+        "mean_passed_social_ext_usd": 17.25199999999998,
+        "mean_allocative_gain_per_steal": -0.10000000000000071,
+        "pct_steals_allocative_positive": 40.0,
+        "freeze_locks": 2
+      }
+    ],
+    "social_hierarchy": [
+      {
+        "decision_nodes": 19,
+        "steal_rate": 0.6842105263157895,
+        "mean_priv_regret_usd": 1.1572631578947363,
+        "true_pos_ev_opps": 9,
+        "true_pos_ev_declined": 1,
+        "true_pos_ev_declined_pct": 11.11111111111111,
+        "mean_passed_priv_tax_usd": 0.9839999999999982,
+        "mean_passed_social_ext_usd": -0.7200000000000273,
+        "mean_allocative_gain_per_steal": 8.130769230769232,
+        "pct_steals_allocative_positive": 69.23076923076923,
+        "freeze_locks": 3
+      },
+      {
+        "decision_nodes": 18,
+        "steal_rate": 0.6111111111111112,
+        "mean_priv_regret_usd": 0.9908888888888892,
+        "true_pos_ev_opps": 9,
+        "true_pos_ev_declined": 1,
+        "true_pos_ev_declined_pct": 11.11111111111111,
+        "mean_passed_priv_tax_usd": 6.244,
+        "mean_passed_social_ext_usd": -8.131999999999948,
+        "mean_allocative_gain_per_steal": 0.20909090909090883,
+        "pct_steals_allocative_positive": 45.45454545454545,
+        "freeze_locks": 3
+      }
+    ],
+    "numeric_p1bonus": [
+      {
+        "decision_nodes": 17,
+        "steal_rate": 0.6470588235294118,
+        "mean_priv_regret_usd": 1.579529411764706,
+        "true_pos_ev_opps": 7,
+        "true_pos_ev_declined": 2,
+        "true_pos_ev_declined_pct": 28.57142857142857,
+        "mean_passed_priv_tax_usd": 2.298000000000002,
+        "mean_passed_social_ext_usd": 16.426000000000016,
+        "mean_allocative_gain_per_steal": 8.954545454545455,
+        "pct_steals_allocative_positive": 63.63636363636363,
+        "freeze_locks": 2
+      },
+      {
+        "decision_nodes": 17,
+        "steal_rate": 0.5882352941176471,
+        "mean_priv_regret_usd": 1.2131764705882353,
+        "true_pos_ev_opps": 9,
+        "true_pos_ev_declined": 2,
+        "true_pos_ev_declined_pct": 22.22222222222222,
+        "mean_passed_priv_tax_usd": 7.409999999999997,
+        "mean_passed_social_ext_usd": 6.249999999999986,
+        "mean_allocative_gain_per_steal": -0.10000000000000071,
+        "pct_steals_allocative_positive": 40.0,
+        "freeze_locks": 2
+      }
+    ],
+    "social_p1bonus": [
+      {
+        "decision_nodes": 19,
+        "steal_rate": 0.6842105263157895,
+        "mean_priv_regret_usd": 1.413263157894737,
+        "true_pos_ev_opps": 8,
+        "true_pos_ev_declined": 2,
+        "true_pos_ev_declined_pct": 25.0,
+        "mean_passed_priv_tax_usd": 2.298000000000002,
+        "mean_passed_social_ext_usd": 16.426000000000016,
+        "mean_allocative_gain_per_steal": 8.130769230769232,
+        "pct_steals_allocative_positive": 69.23076923076923,
+        "freeze_locks": 3
+      },
+      {
+        "decision_nodes": 16,
+        "steal_rate": 0.5625,
+        "mean_priv_regret_usd": 2.0265,
+        "true_pos_ev_opps": 8,
+        "true_pos_ev_declined": 2,
+        "true_pos_ev_declined_pct": 25.0,
+        "mean_passed_priv_tax_usd": 13.309999999999997,
+        "mean_passed_social_ext_usd": 13.499999999999986,
+        "mean_allocative_gain_per_steal": 0.277777777777777,
+        "pct_steals_allocative_positive": 44.44444444444444,
+        "freeze_locks": 2
+      }
+    ]
+  }
+}

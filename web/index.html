@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How Fair Is White Elephant? (2026 Edition) — Max Ghenis</title>
+  <meta name="description" content="Thirteen years after the 2013 White Elephant simulation: auditing 3 R bugs, a live Monte Carlo lab, and a 180-game LLM-agent mechanism-design study." />
+  <meta property="og:title" content="How Fair Is White Elephant? (2026 Edition)" />
+  <meta property="og:description" content="Auditing the 2013 R simulation, live in-browser Monte Carlo lab, and 180 unbundled LLM-agent games revealing a $4.62 Boss Immunity Tax." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Crect x='7' y='13' width='18' height='13' rx='2' fill='%23faf9f6'/%3E%3Crect x='14.5' y='13' width='3' height='13' fill='%23c2410c'/%3E%3Crect x='5.5' y='9' width='21' height='4.5' rx='1.5' fill='%23faf9f6'/%3E%3Crect x='14.5' y='9' width='3' height='4.5' fill='%23c2410c'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="eyebrow">Max Ghenis · December 2026 · 13-Year Sequel</div>
+      <h1>How Fair Is White Elephant—With Humans, Bots, and LLMs?</h1>
+      <p class="subtitle">
+        Re-examining my <a href="https://www.r-bloggers.com/2013/12/how-fair-is-white-elephant/" target="_blank" rel="noopener">December 2013 R simulation</a>
+        (<a href="https://github.com/analyzestuff/posts/blob/master/white_elephant/white_elephant.R" target="_blank" rel="noopener"><code>white_elephant.R</code></a>,
+        later extended by Ben Casselman's <a href="https://github.com/BenCasselman/YankeeSwap" target="_blank" rel="noopener">FiveThirtyEight model</a>):
+        three bugs uncovered in the 2013 code, a live browser Monte Carlo lab, and 180 unbundled LLM-agent games reviewed by Claude Fable 5.2 and GPT-6.3 Astra.
+      </p>
+      <div class="stamp-bar" id="stamp-bar"></div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="replay">1. Replay Theater &amp; Play</button>
+      <button class="tab-btn" data-tab="study">2. 30-Economy LLM Study</button>
+      <button class="tab-btn" data-tab="lab">3. Live Monte Carlo Lab</button>
+      <button class="tab-btn" data-tab="audit">4. 2013 Bug Audit</button>
+    </nav>
+
+    <!-- TAB 1: AUDIT -->
+    <section class="tab-panel" id="tab-audit">
+      <div class="grid-4" style="margin-bottom:20px;">
+        <div class="kpi coral">
+          <div class="kpi-label">2013 Bug Effect (Seat 6 #1 Fav)</div>
+          <div class="kpi-value">20.3% → 70.0%</div>
+          <div class="kpi-sub">Transposed RankMap hid a +50.1 pp advantage</div>
+        </div>
+        <div class="kpi navy">
+          <div class="kpi-label">P1 Final Turn Verdict</div>
+          <div class="kpi-value">+$14.70 / Seat 1</div>
+          <div class="kpi-sub">Pure redistribution (+$0.09 total); Seat 2 crushed</div>
+        </div>
+        <div class="kpi teal">
+          <div class="kpi-label">Boss Immunity Tax (p = 0.0011)</div>
+          <div class="kpi-value">+$4.62 Hurdle</div>
+          <div class="kpi-sub">VP stolen from least (17.2%) yet finished dead last</div>
+        </div>
+        <div class="kpi amber">
+          <div class="kpi-label">Full 180-Game Haiku 5.5 Spend</div>
+          <div class="kpi-value">$0.96 Total</div>
+          <div class="kpi-sub">3,181 calls across 30 paired economies</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="controls-row">
+          <div>
+            <h2>Re-running the 2013 N=6 Simulation (10,000 runs, α = 0.5)</h2>
+            <p class="card-desc" style="margin-bottom:0;">
+              Toggle between the exact 2013 buggy R logic, the fixed baseline, and Ben Casselman's mean-threshold strategy with and without the Player 1 final turn.
+            </p>
+          </div>
+          <div class="seg-group" id="audit-metric-seg">
+            <button class="seg-btn active" data-metric="mean_u">Mean Utility</button>
+            <button class="seg-btn" data-metric="pct_fav">% #1 Favorite</button>
+            <button class="seg-btn" data-metric="pct_worst">% #6 Worst</button>
+          </div>
+        </div>
+
+        <div class="seg-group" id="audit-scenario-seg" style="margin-bottom:16px;"></div>
+
+        <div class="grid-2" style="align-items:center;">
+          <div class="chart-box" id="audit-chart"></div>
+          <div>
+            <div id="audit-summary-kpis" class="grid-2" style="margin-bottom:14px;"></div>
+            <div class="callout" id="audit-insight"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>The 3 Bugs Found in <code>white_elephant.R</code> (2013)</h2>
+        <p class="card-desc">Every bug below was confirmed directly in the GitHub source and reproduced quantitatively above.</p>
+        <div class="grid-3">
+          <div class="bug-item">
+            <h3>1. Transposed <code>RankMap()</code></h3>
+            <p style="margin:0;font-size:13.5px;color:var(--ink-secondary);">
+              In R, <code>apply(U, 1, rank)</code> returns the transpose (gifts × players). Binding <code>melt()</code> without <code>t()</code> mapped
+              player <em>p</em>'s gift <em>g</em> to player <em>g</em>'s rank of gift <em>p</em>—creating the phantom "+0.6% more likely to get worst gift" result.
+            </p>
+          </div>
+          <div class="bug-item">
+            <h3>2. Stale <code>is.stealable</code> on Round Reset</h3>
+            <p style="margin:0;font-size:13.5px;color:var(--ink-secondary);">
+              <code>Play()</code> reset <code>stolen.this.round := F</code> at the start of a new round, but didn't recompute <code>is.stealable</code>
+              until <em>after</em> <code>ChooseGift()</code> ran—freezing prior-round steals for every incoming player's first move (costing Seat 6 0.054 utility).
+            </p>
+          </div>
+          <div class="bug-item">
+            <h3>3. Swapped <code>run</code> IDs</h3>
+            <p style="margin:0;font-size:13.5px;color:var(--ink-secondary);">
+              <code>sort(rep(seq(n.players), n.runs))</code> swapped arguments (needed <code>rep(seq(n.runs), each=n.players)</code>), which is why
+              the blog's printed table ends at <code>run = 20</code> instead of <code>10000</code>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LIVE LAB -->
+    <section class="tab-panel" id="tab-lab">
+      <div class="sim-layout">
+        <div class="card" style="margin-bottom:0;">
+          <h2 style="font-size:19px;">Game Controls</h2>
+          <p class="card-desc" style="font-size:13px;">Runs 1,200 live Monte Carlo games + exact Hungarian optimum right in your browser.</p>
+
+          <div class="control-block">
+            <div class="control-header">
+              <span class="label-with-tip">Party Size (N)
+                <span class="info-tip tip-right" tabindex="0" data-tip="Number of players and gifts. Larger parties create more steals and higher average utility, but widen the gap between early and late turns.">?</span>
+              </span>
+              <span class="control-val" id="lab-n-val">8</span>
+            </div>
+            <input type="range" id="lab-n" min="4" max="20" step="1" value="8" />
+          </div>
+
+          <div class="control-block">
+            <div class="control-header">
+              <span class="label-with-tip">Consensus Weight (α)
+                <span class="info-tip tip-right" tabindex="0" data-tip="How much players agree on gift quality: U_ij = $60 · (α·gift_quality + (1−α)·personal_taste). Low α = taste-matching market; high α = zero-sum musical chairs.">?</span>
+              </span>
+              <span class="control-val" id="lab-alpha-val">0.50</span>
+            </div>
+            <input type="range" id="lab-alpha" min="0" max="1" step="0.05" value="0.5" />
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink-muted);">
+              <span>0 = pure taste</span><span>1 = pure common value</span>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <div class="control-header">
+              <span class="label-with-tip">Player Strategy
+                <span class="info-tip tip-right" tabindex="0" data-tip="Decision rule every player follows on their turn: Casselman steals when best gift ≥ avg opened gift; Ghosh–Mahdian uses backward-induction thresholds; Freeze-Lock prioritizes locking a gift on its final allowed steal.">?</span>
+              </span>
+            </div>
+            <select id="lab-strategy">
+              <option value="eb_opt">Empirical-Bayes Option-Value (2026 New)</option>
+              <option value="casselman_mean" selected>Casselman Mean Threshold (538 #5)</option>
+              <option value="ghosh_mahdian">Ghosh–Mahdian Backward Induction</option>
+              <option value="freeze_lock">Freeze-Lock Priority (Final Steal)</option>
+              <option value="naive_2013">Max 2013 Naive (p = stealable/choosable)</option>
+              <option value="always_steal">Always Steal Best Available</option>
+              <option value="never_steal">Never Steal (Random Baseline)</option>
+            </select>
+          </div>
+
+          <div class="control-block">
+            <div class="control-header">
+              <span class="label-with-tip">Politeness Tax τ ($)
+                <span class="info-tip tip-right" tabindex="0" data-tip="Social awkwardness hurdle (Quigley-style): extra dollars above the break-even threshold a player demands before stealing someone else's gift. Applies to threshold strategies and the Player 1 bonus swap.">?</span>
+              </span>
+              <span class="control-val" id="lab-tau-val">$0</span>
+            </div>
+            <input type="range" id="lab-tau" min="0" max="18" step="1" value="0" />
+          </div>
+
+          <div class="control-block">
+            <div class="control-header">
+              <span class="label-with-tip">Max Steals per Gift
+                <span class="info-tip tip-right" tabindex="0" data-tip="Once a gift has been stolen this many times, it is permanently frozen with its owner and cannot be stolen again. Classic house rule is 3 steals.">?</span>
+              </span>
+              <span class="control-val" id="lab-maxs-val">3</span>
+            </div>
+            <input type="range" id="lab-maxs" min="1" max="6" step="1" value="3" />
+          </div>
+
+          <div class="control-block">
+            <div class="control-header">
+              <span class="label-with-tip">Steal-Back Restriction
+                <span class="info-tip tip-right" tabindex="0" data-tip="'Once per round' locks a stolen gift until someone opens a new box. 'No immediate steal-back' only prevents the victim from immediately taking the same gift right back.">?</span>
+              </span>
+            </div>
+            <select id="lab-restrict">
+              <option value="once_per_round">Once per round (Max 2013)</option>
+              <option value="no_immediate_steal_back">No immediate steal-back (Casselman)</option>
+            </select>
+          </div>
+
+          <label class="toggle-row">
+            <span class="label-with-tip"><strong>Player 1 Final Turn</strong>
+              <span class="info-tip tip-right" tabindex="0" data-tip="Popular house rule: after the last gift is unwrapped, Seat 1 gets one final chance to swap with any unfrozen gift. Rockets Seat 1 to #1 while pushing the worst seat onto Seat 2.">?</span>
+            </span>
+            <input type="checkbox" id="lab-p1bonus" />
+          </label>
+
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn primary" id="lab-rerun">Re-simulate (New Seed)</button>
+            <button class="btn" id="lab-preset-market">Market (α=0.15)</button>
+            <button class="btn" id="lab-preset-chairs">Musical Chairs (α=0.90)</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="grid-4" id="lab-kpis" style="margin-bottom:16px;"></div>
+          <div class="card">
+            <div class="controls-row" style="margin-bottom:8px;">
+              <div>
+                <h2 style="margin:0;">Expected Final Gift Value by Turn Order</h2>
+                <p class="card-desc" style="margin:2px 0 0;" id="lab-timing"></p>
+              </div>
+            </div>
+            <div class="chart-box" id="lab-chart"></div>
+            <div class="callout navy" id="lab-callout" style="margin-bottom:0;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 30-ECONOMY LLM STUDY -->
+    <section class="tab-panel" id="tab-study">
+      <div class="card">
+        <div class="controls-row">
+          <div>
+            <h2>Unbundled 30-Economy Experiment (Claude Haiku 5.5, 180 Games)</h2>
+            <p class="card-desc" style="margin-bottom:0;">
+              Built directly on independent design critiques from <strong>Claude Fable 5.2</strong> &amp; <strong>GPT-6.3 Astra</strong>:
+              30 independent 8×8 economies, identical priors, <code>private_thought</code> before <code>action</code>, and continuation-value rollout regret.
+            </p>
+          </div>
+          <div class="seg-group" id="study-regime-seg">
+            <button class="seg-btn active" data-regime="all">All 30 Economies</button>
+            <button class="seg-btn" data-regime="low_consensus">Low Consensus (α=0.25)</button>
+            <button class="seg-btn" data-regime="high_consensus">High Consensus (α=0.75)</button>
+          </div>
+        </div>
+        <div class="table-wrap" id="study-table-wrap"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Paired Treatment Contrasts (95% Matrix-Clustered Bootstrap CIs)</h2>
+          <p class="card-desc">Every contrast is paired on the exact same 30 utility matrices and mystery-box orders.</p>
+          <div class="chart-box" id="contrast-chart"></div>
+          <div class="callout" style="margin-bottom:0;">
+            <strong>Key takeaway:</strong> Pure social framing shifts the 50% steal threshold up by <strong>+$0.82</strong> (p = 0.025) and cuts P1 bonus swaps from <strong>97% → 73%</strong>, while leaving aggregate welfare nearly unchanged (+$0.42, 95% CI [-0.25, +1.23]).
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>The Boss Immunity Tax: Replicates Across Labs (Permuted Titles)</h2>
+          <p class="card-desc">
+            Controlling for exact gift value, prior steals, unopened count, and seat:
+            <strong>Claude Haiku 5.5</strong> β = -1.80 (<strong>+$4.62 tax, p = 0.0011</strong>) ·
+            <strong>OpenAI GPT-6 Luna</strong> β = -1.74 (<strong>+$16.31 tax, p &lt; 0.0001</strong>).
+          </p>
+          <div class="seg-group" id="hier-model-seg" style="margin-bottom:10px;">
+            <button class="seg-btn active" data-hmodel="haiku">Claude Haiku 5.5 ($4.62 tax)</button>
+            <button class="seg-btn" data-hmodel="luna">OpenAI GPT-6 Luna ($16.31 tax)</button>
+          </div>
+          <div class="chart-box" id="hierarchy-chart"></div>
+          <div class="callout coral" id="hierarchy-callout" style="margin-bottom:0;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Do LLMs Beat the Classical Strategies?</h2>
+        <p class="card-desc">
+          Two tests on the exact same 30 economies (zero table talk): <strong>(Left)</strong> All-LLM table vs. All-Bot table paired differences on identical box piles;
+          <strong>(Right)</strong> 4v4 <strong>Same-Table Mirrored Arena</strong> (60 games, $0.17) where 4 Claude Haiku 5.5 seats play directly against 4 Casselman Mean bots with every seat 1–8 mirrored.
+        </p>
+        <div class="grid-2">
+          <div>
+            <h3>All-LLM vs. All-Bot Paired Diffs (<span id="vs-bots-regime-label">All 30 Economies</span>)</h3>
+            <div class="table-wrap" id="vs-bots-table"></div>
+            <div class="callout" style="margin-top:12px;margin-bottom:0;">
+              <strong>Consensus crossover:</strong> In low-consensus taste markets (α=0.25), LLMs crush Max 2013 Naive &amp; Ghosh–Mahdian (winning 80% of economies by +$1.87 to +$2.51). In high-consensus musical chairs (α=0.75), LLMs <em>lose</em> to Casselman (-$0.54 to -$0.85, p&lt;0.05) because Casselman adapts its threshold to opened gifts while the LLM anchors to the $30 prior.
+            </div>
+          </div>
+          <div>
+            <h3>4v4 Same-Table Arena: Haiku 5.5 vs. Casselman Mean</h3>
+            <div class="grid-3" id="mixed-arena-kpis" style="margin-bottom:12px;"></div>
+            <div class="chart-box" id="mixed-arena-chart"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Does a 40× Smarter Model Get Higher Total Utility? (Opus 5.5 vs. Haiku 5.5)</h2>
+        <p class="card-desc">
+          Pure within-family scaling on all 30 paired economies (<code>numeric_base</code>, effort=medium): <strong>Claude Opus 5.5</strong> ($4/$20, $4.65 total)
+          vs. <strong>Claude Haiku 5.5</strong> ($0.10/$0.50, $0.16 total) vs. <strong>Casselman Mean</strong>.
+        </p>
+        <div class="grid-4" id="opus-scaling-kpis" style="margin-bottom:14px;"></div>
+        <div class="table-wrap" id="opus-scaling-table"></div>
+        <div class="callout navy" style="margin-top:12px;margin-bottom:0;">
+          <strong>Why Opus beats Haiku in High Consensus (+$0.44, p&lt;0.05) yet still trails Casselman (-$0.33):</strong>
+          Logit diagnostics show Opus 5.5 values <strong>3rd-steal freeze-locking 2.5× more strongly</strong> (+$4.76 hurdle bonus, p=0.0005 vs. Haiku's +$1.92)
+          and lowers its base threshold to <strong>$29.19</strong> (capturing option value)—yet <em>neither</em> Opus nor Haiku updates its threshold from opened gifts
+          (empirical-mean adaptation slope ≈ 0.00 for both), clinging to the fixed $30 prior in cheap/expensive high-consensus economies.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Cross-Paper Literature Benchmark (4 Published Models, 6 Environments)</h2>
+        <p class="card-desc">
+          Replicating the exact published valuation formulas, party sizes ($N=6$ to $29$), steal caps ($\sigma=3$ vs. $\infty$), and house rules of
+          <strong>Ghosh &amp; Mahdian (2010)</strong>, <strong>Ghenis (2013)</strong>, <strong>Casselman / FiveThirtyEight (2014)</strong>, and <strong>Quigley (2026)</strong>
+          in mixed-table head-to-head tournaments (plus all-table surplus).
+        </p>
+        <div class="table-wrap" id="lit-benchmark-table"></div>
+        <div class="callout" style="margin-top:12px;margin-bottom:0;">
+          <strong>Why the literature disagreed for 16 years:</strong> Ghosh–Mahdian wins #1 only under pure common values (α=1); Quigley's <code>N=29, max_steals=∞</code> turns off 3rd-steal freeze-locking so simple mean/EV rules dominate. Under realistic finite steals (<code>max_steals=3</code>), our closed-form <strong>EB-OPT</strong> beats every published non-oracle strategy—finishing <strong>#1 in Ghenis (2013)</strong>, <strong>#1 non-oracle in Casselman (2014)</strong>, <strong>#2 behind exact equilibrium in Ghosh–Mahdian (2010)</strong>, and <strong>#1 overall in Quigley Polarized</strong>.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Model Comparison: Gemini 4 Helium vs. Claude Haiku 5.5 (Office-Party Pilot)</h2>
+        <p class="card-desc">
+          Same 8×8 real-gift WTP matrix ($30 Visa, Heated Blanket, AeroPress, Nic Cage Pillow) &amp; Latin-square seat orders (24 games each).
+          Haiku 5.5 cost <strong>$0.19</strong> vs. Helium's ~$2.75—and revealed that Haiku barely hesitated socially (1.9% passed +EV) yet still beat numeric play via cheap talk &amp; taste inference.
+        </p>
+        <div class="table-wrap" id="pilot-compare-table"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: REPLAY & PLAY (Default landing tab) -->
+    <section class="tab-panel active" id="tab-replay">
+      <div class="controls-row">
+        <div class="seg-group" id="replay-submode-seg">
+          <button class="seg-btn active" data-sub="theater">Transcript Replay Theater (All 378 Recorded LLM Games)</button>
+          <button class="seg-btn" data-sub="play">Play a 1-Minute Round Yourself</button>
+        </div>
+      </div>
+
+      <!-- Sub-view A: Replay Theater -->
+      <div id="sub-theater">
+        <div class="card">
+          <div class="controls-row" style="align-items:flex-end;">
+            <div style="flex:1;min-width:240px;">
+              <label style="font-size:11.5px;color:var(--ink-muted);font-weight:600;text-transform:uppercase;">Experiment Pack (378 Recorded LLM Games)</label>
+              <select id="replay-pack-select" style="margin-top:4px;"></select>
+            </div>
+            <div style="flex:1;min-width:240px;">
+              <label style="font-size:11.5px;color:var(--ink-muted);font-weight:600;text-transform:uppercase;">Game in Pack</label>
+              <select id="replay-select" style="margin-top:4px;"></select>
+            </div>
+            <div>
+              <button class="btn" id="replay-random" title="Jump to a random game in the current pack">Random Game</button>
+            </div>
+          </div>
+
+          <div class="controls-row" style="margin-top:-4px;">
+            <p class="card-desc" id="replay-subtitle" style="margin:0;flex:1;"></p>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <div class="seg-group" id="replay-layout-seg" style="margin-right:4px;">
+                <button class="seg-btn active" data-layout="circle">Circle</button>
+                <button class="seg-btn" data-layout="grid">Grid</button>
+              </div>
+              <button class="btn" id="replay-prev">Prev</button>
+              <button class="btn primary" id="replay-play">Play</button>
+              <button class="btn" id="replay-next">Next</button>
+              <button class="btn" id="replay-reset">Reset</button>
+              <label style="display:flex;align-items:center;gap:6px;font-size:13px;margin-left:6px;cursor:pointer;">
+                <input type="checkbox" id="replay-xray" checked />
+                <span>Private Thought X-Ray</span>
+              </label>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+            <input type="range" id="replay-scrubber" min="0" max="1" value="0" style="flex:1;" />
+            <span class="control-val" id="replay-step-label" style="min-width:95px;text-align:right;">Turn 0 / 0</span>
+          </div>
+
+          <div class="event-spotlight" id="replay-spotlight"></div>
+          <div id="replay-stage"></div>
+
+          <div class="matrix-panel">
+            <div class="matrix-header-row">
+              <div>
+                <h3 style="margin:0;">Live Valuation Matrix (Person × Gift)</h3>
+                <div style="font-size:12.5px;color:var(--ink-muted);">
+                  Click any <strong>person</strong> (row or seat card) to rank all gifts for them, or click any <strong>gift</strong> (column) to see who wants it most.
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;font-size:11.5px;font-family:var(--font-mono);color:var(--ink-muted);">
+                <span><strong style="color:var(--teal);">■</strong> Held</span>
+                <span><strong style="color:var(--navy);">■</strong> Frozen 3/3</span>
+                <span><strong style="color:var(--coral);">■</strong> Current Move</span>
+                <button class="btn" id="replay-clear-inspect" style="padding:4px 9px;font-size:12px;display:none;">Clear Selection</button>
+              </div>
+            </div>
+            <div id="replay-inspect-banner"></div>
+            <div class="table-wrap" id="replay-matrix"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-view B: Play Yourself -->
+      <div id="sub-play" style="display:none;">
+        <div class="card">
+          <div class="controls-row">
+            <div>
+              <h2>Play an 8-Player Office White Elephant</h2>
+              <p class="card-desc" style="margin-bottom:0;">
+                Uses our real pre-elicited ~$30 gift WTPs. Pick your seat and play against Casselman Mean or Social-Cost bots.
+              </p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <label style="font-size:13px;">Seat:
+                <select id="play-seat-select" style="width:auto;display:inline-block;margin-left:4px;">
+                  <option value="0">Seat 1 (First)</option>
+                  <option value="1">Seat 2</option>
+                  <option value="2">Seat 3</option>
+                  <option value="3">Seat 4</option>
+                  <option value="4">Seat 5</option>
+                  <option value="5">Seat 6</option>
+                  <option value="6">Seat 7</option>
+                  <option value="7" selected>Seat 8 (Last)</option>
+                </select>
+              </label>
+              <label style="font-size:13px;display:flex;align-items:center;gap:4px;">
+                <input type="checkbox" id="play-p1bonus" /> P1 Final Turn
+              </label>
+              <button class="btn primary" id="play-start-btn">Start New Game</button>
+            </div>
+          </div>
+
+          <div id="play-arena"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      As of December 19, 2026 · Static site (no live LLM calls; the Monte Carlo lab and playable game run locally in your browser).
+      Pre-computed empirical datasets: 2013 audit (10,000 runs, seed 2013), office-party pilot on <code>gemini-4-helium</code> (medium) and <code>claude-haiku-5-5</code> (medium),
+      and 30-economy × 6-condition unbundled study on <code>claude-haiku-5-5</code> (effort=medium, 180 games, 3,181 calls, $0.96 total).
+      Related literature: <a href="https://www.r-bloggers.com/2013/12/how-fair-is-white-elephant/" target="_blank" rel="noopener">Ghenis (2013)</a> ·
+      <a href="https://github.com/BenCasselman/YankeeSwap" target="_blank" rel="noopener">Casselman / FiveThirtyEight</a> ·
+      <a href="https://arxiv.org/abs/2206.08495" target="_blank" rel="noopener">Viswanathan &amp; Zick (AAMAS 2023)</a> ·
+      <a href="https://arxiv.org/abs/2604.05219" target="_blank" rel="noopener">Quigley (2026)</a>.
+    </footer>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="sim.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

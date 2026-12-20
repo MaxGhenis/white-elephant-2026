@@ -1,0 +1,188 @@
+{
+  "model": "gemini-4-helium",
+  "date": "2026-12-19",
+  "personas": [
+    "Maya",
+    "Devon",
+    "Priya",
+    "Marcus",
+    "Elena",
+    "Sam",
+    "Rachel",
+    "Theo"
+  ],
+  "gifts": [
+    "AeroPress Coffee Maker + Local Beans",
+    "Heated Sherpa Throw Blanket",
+    "Brightland Artisanal Olive Oil Duo",
+    "Yeti Rambler 20oz Insulated Tumbler",
+    "$30 Visa Prepaid Gift Card",
+    "Trader Joe's Gourmet Holiday Snack Tower",
+    "Tabletop Concrete S'mores Fire Pit",
+    "Nicolas Cage Reversible Sequin Pillow"
+  ],
+  "U_persona": [
+    [
+      52.0,
+      24.0,
+      34.0,
+      38.0,
+      29.0,
+      4.0,
+      5.0,
+      0.0
+    ],
+    [
+      26.0,
+      52.0,
+      22.0,
+      38.0,
+      31.0,
+      28.0,
+      3.0,
+      0.0
+    ],
+    [
+      2.0,
+      26.0,
+      55.0,
+      5.0,
+      30.0,
+      22.0,
+      32.0,
+      0.0
+    ],
+    [
+      45.0,
+      26.0,
+      8.0,
+      50.0,
+      30.0,
+      36.0,
+      42.0,
+      2.0
+    ],
+    [
+      48.0,
+      56.0,
+      25.0,
+      36.0,
+      30.0,
+      28.0,
+      0.0,
+      2.0
+    ],
+    [
+      12.0,
+      36.0,
+      3.0,
+      26.0,
+      32.0,
+      48.0,
+      38.0,
+      55.0
+    ],
+    [
+      45.0,
+      24.0,
+      52.0,
+      48.0,
+      29.0,
+      5.0,
+      8.0,
+      0.0
+    ],
+    [
+      38.0,
+      14.0,
+      12.0,
+      44.0,
+      29.0,
+      5.0,
+      2.0,
+      0.0
+    ]
+  ],
+  "reasons": {
+    "Maya": {
+      "AeroPress Coffee Maker + Local Beans": "Obsessed with coffee; single-origin beans and compact brewer.",
+      "Heated Sherpa Throw Blanket": "Practical and cozy, though slightly bulky for minimalist space.",
+      "Brightland Artisanal Olive Oil Duo": "High-quality consumable with minimalist bottles; no lasting clutter.",
+      "Yeti Rambler 20oz Insulated Tumbler": "Sleek, practical charcoal tumbler perfect for keeping coffee hot.",
+      "$30 Visa Prepaid Gift Card": "Zero clutter and very practical; basically just cash.",
+      "Trader Joe's Gourmet Holiday Snack Tower": "Mildly allergic to tree nuts; oversized basket adds clutter.",
+      "Tabletop Concrete S'mores Fire Pit": "Impractical indoor gimmick that just creates apartment clutter.",
+      "Nicolas Cage Reversible Sequin Pillow": "Strongly dislike gag gifts and unnecessary apartment clutter."
+    },
+    "Devon": {
+      "AeroPress Coffee Maker + Local Beans": "Love the coffee, though manual cleanup feels slightly tiring.",
+      "Heated Sherpa Throw Blanket": "Ultimate cozy couch comfort when finally resting at home.",
+      "Brightland Artisanal Olive Oil Duo": "Nice pantry upgrade, though rarely cooking fancy meals now.",
+      "Yeti Rambler 20oz Insulated Tumbler": "Keeps coffee hot through endless interruptions with the baby.",
+      "$30 Visa Prepaid Gift Card": "Practical cash-equivalent for diapers, wipes, or takeout nights.",
+      "Trader Joe's Gourmet Holiday Snack Tower": "Great late-night snack fuel during exhausted baby shifts.",
+      "Tabletop Concrete S'mores Fire Pit": "Gimmicky fire hazard I will never use near baby.",
+      "Nicolas Cage Reversible Sequin Pillow": "Pointless gag gift that would immediately get thrown out."
+    },
+    "Priya": {
+      "AeroPress Coffee Maker + Local Beans": "I strictly drink tea and never touch coffee, instant regift.",
+      "Heated Sherpa Throw Blanket": "Cozy and practical for relaxing with hot tea after cooking.",
+      "Brightland Artisanal Olive Oil Duo": "Dream pantry staple for my cooking and food photography blogging.",
+      "Yeti Rambler 20oz Insulated Tumbler": "Already own way too many insulated tumblers in my cabinet.",
+      "$30 Visa Prepaid Gift Card": "Cash-equivalent value is always useful for buying groceries or ingredients.",
+      "Trader Joe's Gourmet Holiday Snack Tower": "Tasty treats to share, though less exciting than artisanal ingredients.",
+      "Tabletop Concrete S'mores Fire Pit": "Fun, interactive dessert centerpiece for hosting my upcoming dinner parties.",
+      "Nicolas Cage Reversible Sequin Pillow": "Tacky gag gift that ruins my home decor; immediately tossing."
+    },
+    "Marcus": {
+      "AeroPress Coffee Maker + Local Beans": "AeroPress makes amazing, easy camp coffee with rugged durability.",
+      "Heated Sherpa Throw Blanket": "Super cozy for relaxing indoors after a chilly weekend hike.",
+      "Brightland Artisanal Olive Oil Duo": "I rarely cook fancy meals, so this would gather dust.",
+      "Yeti Rambler 20oz Insulated Tumbler": "Rugged, durable Yeti gear I'll use daily and while camping.",
+      "$30 Visa Prepaid Gift Card": "Straightforward thirty bucks I can put toward new camping gear.",
+      "Trader Joe's Gourmet Holiday Snack Tower": "Love a huge snack spread for weekends and movie nights.",
+      "Tabletop Concrete S'mores Fire Pit": "Brings the bonfire and s'mores vibe right to my patio.",
+      "Nicolas Cage Reversible Sequin Pillow": "Funny gag once, but I would definitely regift this immediately."
+    },
+    "Elena": {
+      "AeroPress Coffee Maker + Local Beans": "Perfect upgrade for making good coffee working from home.",
+      "Heated Sherpa Throw Blanket": "Absolute dream gift for my chilly apartment workdays.",
+      "Brightland Artisanal Olive Oil Duo": "Cute aesthetic bottles, though I rarely buy fancy oils.",
+      "Yeti Rambler 20oz Insulated Tumbler": "Keeps my morning coffee hot at my chilly desk.",
+      "$30 Visa Prepaid Gift Card": "Always useful as cash, even if less personal.",
+      "Trader Joe's Gourmet Holiday Snack Tower": "Tasty desk snacks to enjoy during cozy winter afternoons.",
+      "Tabletop Concrete S'mores Fire Pit": "Completely unusable in my strict no-open-flame rental apartment.",
+      "Nicolas Cage Reversible Sequin Pillow": "Clashes completely with my cozy apartment design aesthetic."
+    },
+    "Sam": {
+      "AeroPress Coffee Maker + Local Beans": "Whole beans and manual brewing sounds like too much work.",
+      "Heated Sherpa Throw Blanket": "Cozy heated blanket is elite for late-night doomscrolling sessions.",
+      "Brightland Artisanal Olive Oil Duo": "I literally do not cook; immediate regift to mom.",
+      "Yeti Rambler 20oz Insulated Tumbler": "Useful for iced coffee in class, nothing too exciting.",
+      "$30 Visa Prepaid Gift Card": "Free money beats everything, instant DoorDash and snack fund.",
+      "Trader Joe's Gourmet Holiday Snack Tower": "Giant tower of junk food? Say less, I'm obsessed.",
+      "Tabletop Concrete S'mores Fire Pit": "Chaotic tabletop fire for late-night s'mores sounds dangerously fun.",
+      "Nicolas Cage Reversible Sequin Pillow": "Absolute masterpiece, straight onto my couch forever, pure chaos."
+    },
+    "Rachel": {
+      "AeroPress Coffee Maker + Local Beans": "Great travel-friendly coffee setup paired with quality local beans.",
+      "Heated Sherpa Throw Blanket": "Cozy and functional for winter evenings, though slightly bulky.",
+      "Brightland Artisanal Olive Oil Duo": "Elevated, tasteful culinary staple I will happily use daily.",
+      "Yeti Rambler 20oz Insulated Tumbler": "Understated, durable everyday-carry tumbler I will use constantly.",
+      "$30 Visa Prepaid Gift Card": "Cash-equivalent value is practical, though slightly impersonal holiday tin.",
+      "Trader Joe's Gourmet Holiday Snack Tower": "Too much sugary junk food; I would immediately regift.",
+      "Tabletop Concrete S'mores Fire Pit": "Gimmicky novelty item I would rarely ever actually use.",
+      "Nicolas Cage Reversible Sequin Pillow": "Zero interest in gag gifts; goes straight to donation."
+    },
+    "Theo": {
+      "AeroPress Coffee Maker + Local Beans": "Compact, durable, zero-electronics brewer with high daily utility.",
+      "Heated Sherpa Throw Blanket": "Bulky fabric with cheap wiring prone to early failure.",
+      "Brightland Artisanal Olive Oil Duo": "Usable staple, but massively overpays for artisanal branding hype.",
+      "Yeti Rambler 20oz Insulated Tumbler": "Indestructible minimalist daily driver; will outlast everything I own.",
+      "$30 Visa Prepaid Gift Card": "Optimal liquid cash equivalent, slightly discounted for prepaid friction.",
+      "Trader Joe's Gourmet Holiday Snack Tower": "Unnecessary sugar clutter; low utility and poor shelf stability.",
+      "Tabletop Concrete S'mores Fire Pit": "Heavy decor novelty introducing an avoidable indoor fire hazard.",
+      "Nicolas Cage Reversible Sequin Pillow": "Pure novelty waste; heading straight to donation or trash."
+    }
+  }
+}

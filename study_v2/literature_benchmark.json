@@ -1,0 +1,491 @@
+{
+  "date": "2026-12-19",
+  "environments": [
+    {
+      "id": "ghosh_mahdian_2010",
+      "label": "Ghosh & Mahdian (2010)",
+      "desc": "N=10, common value U(0,1), max_steals=\u221e, once/round, no P1 bonus",
+      "n": 10,
+      "n_runs": 600,
+      "rows": [
+        {
+          "id": "naive_2013",
+          "label": "Ghenis 2013 Naive",
+          "tournament_mean": 0.4174,
+          "tournament_rank": 8,
+          "all_table_mean": 0.516,
+          "surplus_pct": 0.0,
+          "avg_steals": 12.4
+        },
+        {
+          "id": "always_steal",
+          "label": "Always Steal",
+          "tournament_mean": 0.4863,
+          "tournament_rank": 7,
+          "all_table_mean": 0.516,
+          "surplus_pct": 0.0,
+          "avg_steals": 45.0
+        },
+        {
+          "id": "ghosh_mahdian",
+          "label": "Ghosh-Mahdian (2010)",
+          "tournament_mean": 0.5363,
+          "tournament_rank": 1,
+          "all_table_mean": 0.516,
+          "surplus_pct": 0.0,
+          "avg_steals": 31.6
+        },
+        {
+          "id": "casselman_mean",
+          "label": "Casselman Mean (2014)",
+          "tournament_mean": 0.5258,
+          "tournament_rank": 5,
+          "all_table_mean": 0.516,
+          "surplus_pct": 0.0,
+          "avg_steals": 23.1
+        },
+        {
+          "id": "quigley_thresh",
+          "label": "Quigley Thresh (\u03c4=.6)",
+          "tournament_mean": 0.5163,
+          "tournament_rank": 6,
+          "all_table_mean": 0.516,
+          "surplus_pct": 0.0,
+          "avg_steals": 18.8
+        },
+        {
+          "id": "quigley_ev_oracle",
+          "label": "Quigley EV Oracle*",
+          "tournament_mean": 0.5263,
+          "tournament_rank": 4,
+          "all_table_mean": 0.516,
+          "surplus_pct": 0.0,
+          "avg_steals": 23.4
+        },
+        {
+          "id": "eb_opt_zero",
+          "label": "NEW: EB-OPT (Zero-Prior)",
+          "tournament_mean": 0.528,
+          "tournament_rank": 3,
+          "all_table_mean": 0.516,
+          "surplus_pct": 0.0,
+          "avg_steals": 23.4
+        },
+        {
+          "id": "eb_opt_prior",
+          "label": "NEW: EB-OPT (Prior \u03bc\u2080)",
+          "tournament_mean": 0.5298,
+          "tournament_rank": 2,
+          "all_table_mean": 0.516,
+          "surplus_pct": 0.0,
+          "avg_steals": 23.7
+        }
+      ]
+    },
+    {
+      "id": "ghenis_2013",
+      "label": "Ghenis (2013)",
+      "desc": "N=6, additive 0.5g+0.5\u03b5, max_steals=3, once/round, no P1 bonus",
+      "n": 6,
+      "n_runs": 1000,
+      "rows": [
+        {
+          "id": "naive_2013",
+          "label": "Ghenis 2013 Naive",
+          "tournament_mean": 0.5212,
+          "tournament_rank": 8,
+          "all_table_mean": 0.5456,
+          "surplus_pct": 31.9,
+          "avg_steals": 5.0
+        },
+        {
+          "id": "always_steal",
+          "label": "Always Steal",
+          "tournament_mean": 0.5505,
+          "tournament_rank": 7,
+          "all_table_mean": 0.5384,
+          "surplus_pct": 26.9,
+          "avg_steals": 12.0
+        },
+        {
+          "id": "ghosh_mahdian",
+          "label": "Ghosh-Mahdian (2010)",
+          "tournament_mean": 0.5637,
+          "tournament_rank": 5,
+          "all_table_mean": 0.5656,
+          "surplus_pct": 44.8,
+          "avg_steals": 9.2
+        },
+        {
+          "id": "casselman_mean",
+          "label": "Casselman Mean (2014)",
+          "tournament_mean": 0.5726,
+          "tournament_rank": 2,
+          "all_table_mean": 0.5686,
+          "surplus_pct": 46.8,
+          "avg_steals": 8.1
+        },
+        {
+          "id": "quigley_thresh",
+          "label": "Quigley Thresh (\u03c4=.6)",
+          "tournament_mean": 0.564,
+          "tournament_rank": 4,
+          "all_table_mean": 0.5583,
+          "surplus_pct": 39.7,
+          "avg_steals": 4.7
+        },
+        {
+          "id": "quigley_ev_oracle",
+          "label": "Quigley EV Oracle*",
+          "tournament_mean": 0.5637,
+          "tournament_rank": 6,
+          "all_table_mean": 0.5667,
+          "surplus_pct": 45.6,
+          "avg_steals": 6.6
+        },
+        {
+          "id": "eb_opt_zero",
+          "label": "NEW: EB-OPT (Zero-Prior)",
+          "tournament_mean": 0.5722,
+          "tournament_rank": 3,
+          "all_table_mean": 0.5699,
+          "surplus_pct": 47.6,
+          "avg_steals": 7.8
+        },
+        {
+          "id": "eb_opt_prior",
+          "label": "NEW: EB-OPT (Prior \u03bc\u2080)",
+          "tournament_mean": 0.5824,
+          "tournament_rank": 1,
+          "all_table_mean": 0.5704,
+          "surplus_pct": 48.1,
+          "avg_steals": 7.5
+        }
+      ]
+    },
+    {
+      "id": "casselman_2014",
+      "label": "Casselman / 538 (2014)",
+      "desc": "N=15, multiplicative g\u00b7U(0.1,1.9), max_steals=3, no-steal-back, no P1 bonus",
+      "n": 15,
+      "n_runs": 600,
+      "rows": [
+        {
+          "id": "naive_2013",
+          "label": "Ghenis 2013 Naive",
+          "tournament_mean": 0.5088,
+          "tournament_rank": 8,
+          "all_table_mean": 0.684,
+          "surplus_pct": 45.6,
+          "avg_steals": 23.6
+        },
+        {
+          "id": "always_steal",
+          "label": "Always Steal",
+          "tournament_mean": 0.6173,
+          "tournament_rank": 7,
+          "all_table_mean": 0.5248,
+          "surplus_pct": 3.8,
+          "avg_steals": 40.8
+        },
+        {
+          "id": "ghosh_mahdian",
+          "label": "Ghosh-Mahdian (2010)",
+          "tournament_mean": 0.6467,
+          "tournament_rank": 6,
+          "all_table_mean": 0.6422,
+          "surplus_pct": 34.9,
+          "avg_steals": 24.8
+        },
+        {
+          "id": "casselman_mean",
+          "label": "Casselman Mean (2014)",
+          "tournament_mean": 0.6729,
+          "tournament_rank": 3,
+          "all_table_mean": 0.6621,
+          "surplus_pct": 39.9,
+          "avg_steals": 26.6
+        },
+        {
+          "id": "quigley_thresh",
+          "label": "Quigley Thresh (\u03c4=.6)",
+          "tournament_mean": 0.6639,
+          "tournament_rank": 4,
+          "all_table_mean": 0.6727,
+          "surplus_pct": 42.9,
+          "avg_steals": 22.2
+        },
+        {
+          "id": "quigley_ev_oracle",
+          "label": "Quigley EV Oracle*",
+          "tournament_mean": 0.6935,
+          "tournament_rank": 1,
+          "all_table_mean": 0.6623,
+          "surplus_pct": 40.2,
+          "avg_steals": 25.0
+        },
+        {
+          "id": "eb_opt_zero",
+          "label": "NEW: EB-OPT (Zero-Prior)",
+          "tournament_mean": 0.652,
+          "tournament_rank": 5,
+          "all_table_mean": 0.6644,
+          "surplus_pct": 40.3,
+          "avg_steals": 26.4
+        },
+        {
+          "id": "eb_opt_prior",
+          "label": "NEW: EB-OPT (Prior \u03bc\u2080)",
+          "tournament_mean": 0.6804,
+          "tournament_rank": 2,
+          "all_table_mean": 0.6625,
+          "surplus_pct": 39.9,
+          "avg_steals": 26.1
+        }
+      ]
+    },
+    {
+      "id": "quigley_2026_indep",
+      "label": "Quigley (2026) \u2014 Indep",
+      "desc": "N=29, i.i.d. U(0,1), max_steals=\u221e, once/round, P1 final turn",
+      "n": 29,
+      "n_runs": 400,
+      "rows": [
+        {
+          "id": "naive_2013",
+          "label": "Ghenis 2013 Naive",
+          "tournament_mean": 0.8527,
+          "tournament_rank": 8,
+          "all_table_mean": 0.8544,
+          "surplus_pct": 79.4,
+          "avg_steals": 62.1
+        },
+        {
+          "id": "always_steal",
+          "label": "Always Steal",
+          "tournament_mean": 0.8763,
+          "tournament_rank": 7,
+          "all_table_mean": 0.8599,
+          "surplus_pct": 80.6,
+          "avg_steals": 406.7
+        },
+        {
+          "id": "ghosh_mahdian",
+          "label": "Ghosh-Mahdian (2010)",
+          "tournament_mean": 0.8808,
+          "tournament_rank": 6,
+          "all_table_mean": 0.8794,
+          "surplus_pct": 85.0,
+          "avg_steals": 399.6
+        },
+        {
+          "id": "casselman_mean",
+          "label": "Casselman Mean (2014)",
+          "tournament_mean": 0.888,
+          "tournament_rank": 2,
+          "all_table_mean": 0.8783,
+          "surplus_pct": 84.7,
+          "avg_steals": 366.7
+        },
+        {
+          "id": "quigley_thresh",
+          "label": "Quigley Thresh (\u03c4=.6)",
+          "tournament_mean": 0.8869,
+          "tournament_rank": 3,
+          "all_table_mean": 0.8877,
+          "surplus_pct": 86.8,
+          "avg_steals": 322.2
+        },
+        {
+          "id": "quigley_ev_oracle",
+          "label": "Quigley EV Oracle*",
+          "tournament_mean": 0.8927,
+          "tournament_rank": 1,
+          "all_table_mean": 0.8809,
+          "surplus_pct": 85.3,
+          "avg_steals": 355.7
+        },
+        {
+          "id": "eb_opt_zero",
+          "label": "NEW: EB-OPT (Zero-Prior)",
+          "tournament_mean": 0.8868,
+          "tournament_rank": 4,
+          "all_table_mean": 0.8788,
+          "surplus_pct": 84.8,
+          "avg_steals": 371.7
+        },
+        {
+          "id": "eb_opt_prior",
+          "label": "NEW: EB-OPT (Prior \u03bc\u2080)",
+          "tournament_mean": 0.8817,
+          "tournament_rank": 5,
+          "all_table_mean": 0.8795,
+          "surplus_pct": 85.0,
+          "avg_steals": 370.5
+        }
+      ]
+    },
+    {
+      "id": "quigley_2026_corr",
+      "label": "Quigley (2026) \u2014 Corr \u03c1=.7",
+      "desc": "N=29, 0.7q+\u221a.51\u03b5, max_steals=\u221e, once/round, P1 final turn",
+      "n": 29,
+      "n_runs": 400,
+      "rows": [
+        {
+          "id": "naive_2013",
+          "label": "Ghenis 2013 Naive",
+          "tournament_mean": 0.8299,
+          "tournament_rank": 8,
+          "all_table_mean": 0.8781,
+          "surplus_pct": 53.4,
+          "avg_steals": 62.4
+        },
+        {
+          "id": "always_steal",
+          "label": "Always Steal",
+          "tournament_mean": 0.9257,
+          "tournament_rank": 6,
+          "all_table_mean": 0.9221,
+          "surplus_pct": 67.2,
+          "avg_steals": 406.9
+        },
+        {
+          "id": "ghosh_mahdian",
+          "label": "Ghosh-Mahdian (2010)",
+          "tournament_mean": 0.9298,
+          "tournament_rank": 5,
+          "all_table_mean": 0.9404,
+          "surplus_pct": 72.9,
+          "avg_steals": 390.5
+        },
+        {
+          "id": "casselman_mean",
+          "label": "Casselman Mean (2014)",
+          "tournament_mean": 0.9498,
+          "tournament_rank": 2,
+          "all_table_mean": 0.9389,
+          "surplus_pct": 72.4,
+          "avg_steals": 286.1
+        },
+        {
+          "id": "quigley_thresh",
+          "label": "Quigley Thresh (\u03c4=.6)",
+          "tournament_mean": 0.9224,
+          "tournament_rank": 7,
+          "all_table_mean": 0.8896,
+          "surplus_pct": 57.0,
+          "avg_steals": 198.5
+        },
+        {
+          "id": "quigley_ev_oracle",
+          "label": "Quigley EV Oracle*",
+          "tournament_mean": 0.9609,
+          "tournament_rank": 1,
+          "all_table_mean": 0.9351,
+          "surplus_pct": 71.2,
+          "avg_steals": 276.6
+        },
+        {
+          "id": "eb_opt_zero",
+          "label": "NEW: EB-OPT (Zero-Prior)",
+          "tournament_mean": 0.9496,
+          "tournament_rank": 3,
+          "all_table_mean": 0.9379,
+          "surplus_pct": 72.1,
+          "avg_steals": 298.9
+        },
+        {
+          "id": "eb_opt_prior",
+          "label": "NEW: EB-OPT (Prior \u03bc\u2080)",
+          "tournament_mean": 0.9459,
+          "tournament_rank": 4,
+          "all_table_mean": 0.937,
+          "surplus_pct": 71.8,
+          "avg_steals": 299.1
+        }
+      ]
+    },
+    {
+      "id": "quigley_2026_polar",
+      "label": "Quigley (2026) \u2014 Polarized",
+      "desc": "N=29, 2 opposing camps \u00b1N(0,0.2), max_steals=\u221e, once/round, P1 final turn",
+      "n": 29,
+      "n_runs": 400,
+      "rows": [
+        {
+          "id": "naive_2013",
+          "label": "Ghenis 2013 Naive",
+          "tournament_mean": 0.8508,
+          "tournament_rank": 8,
+          "all_table_mean": 0.839,
+          "surplus_pct": 74.6,
+          "avg_steals": 62.0
+        },
+        {
+          "id": "always_steal",
+          "label": "Always Steal",
+          "tournament_mean": 0.8741,
+          "tournament_rank": 6,
+          "all_table_mean": 0.8606,
+          "surplus_pct": 79.4,
+          "avg_steals": 406.6
+        },
+        {
+          "id": "ghosh_mahdian",
+          "label": "Ghosh-Mahdian (2010)",
+          "tournament_mean": 0.8743,
+          "tournament_rank": 5,
+          "all_table_mean": 0.8768,
+          "surplus_pct": 82.9,
+          "avg_steals": 388.2
+        },
+        {
+          "id": "casselman_mean",
+          "label": "Casselman Mean (2014)",
+          "tournament_mean": 0.8833,
+          "tournament_rank": 3,
+          "all_table_mean": 0.875,
+          "surplus_pct": 82.6,
+          "avg_steals": 318.8
+        },
+        {
+          "id": "quigley_thresh",
+          "label": "Quigley Thresh (\u03c4=.6)",
+          "tournament_mean": 0.8816,
+          "tournament_rank": 4,
+          "all_table_mean": 0.8874,
+          "surplus_pct": 85.3,
+          "avg_steals": 254.0
+        },
+        {
+          "id": "quigley_ev_oracle",
+          "label": "Quigley EV Oracle*",
+          "tournament_mean": 0.8841,
+          "tournament_rank": 2,
+          "all_table_mean": 0.879,
+          "surplus_pct": 83.4,
+          "avg_steals": 301.5
+        },
+        {
+          "id": "eb_opt_zero",
+          "label": "NEW: EB-OPT (Zero-Prior)",
+          "tournament_mean": 0.8872,
+          "tournament_rank": 1,
+          "all_table_mean": 0.8739,
+          "surplus_pct": 82.3,
+          "avg_steals": 329.9
+        },
+        {
+          "id": "eb_opt_prior",
+          "label": "NEW: EB-OPT (Prior \u03bc\u2080)",
+          "tournament_mean": 0.8688,
+          "tournament_rank": 7,
+          "all_table_mean": 0.8751,
+          "surplus_pct": 82.6,
+          "avg_steals": 327.4
+        }
+      ]
+    }
+  ]
+}

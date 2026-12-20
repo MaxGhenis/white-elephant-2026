@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.DS_Store
+web/.vercel/
+paper/*.aux
+paper/*.log
+paper/*.out
