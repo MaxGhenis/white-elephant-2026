@@ -21,12 +21,11 @@ cp "$TMPDIR/arxiv_source.tar.gz" out/arxiv_source.tar.gz
 cp "$TMPDIR/index.bbl" out/index.bbl
 cp index.tex out/index.tex
 
-# 3. Sync rendered artifacts into web/paper/web/ for static Vercel hosting
+# 3. Sync reader-facing HTML and PDF into web/paper/web/ (LaTeX/arXiv bundle stays in paper/out/)
 mkdir -p ../web/paper/web
 cp out/index.html ../web/paper/web/index.html
 cp out/index.pdf ../web/paper/web/index.pdf
-cp out/index.tex ../web/paper/web/index.tex
-cp out/arxiv_source.tar.gz ../web/paper/web/arxiv_source.tar.gz
+rm -f ../web/paper/web/index.tex ../web/paper/web/arxiv_source.tar.gz
 
-echo "Built Quarto HTML, PDF, and verified arXiv bundle:"
-ls -lh ../web/paper/web/
+echo "Built HTML & PDF (public) and verified arXiv bundle (paper/out/):"
+ls -lh out/ ../web/paper/web/

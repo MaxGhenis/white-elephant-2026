@@ -216,25 +216,25 @@ cross-paper benchmark replicating the exact valuation formulas and rule
 sets of Ghosh \& Mahdian (2010), Ghenis (2013), Casselman (2014), and
 Quigley (2026), showing how steal caps (\(\sigma = 3\)
 vs.~\(\sigma = \infty\)) explain sixteen years of divergent strategy
-rankings. Third, guided by independent design critiques, we run 378 full
-LLM-agent games across three labs (\texttt{claude-haiku-5-5},
-\texttt{claude-opus-5-5}, \texttt{openai/gpt-6-luna}, and
-\texttt{gemini-4-helium}), including a 30-economy unbundled factorial.
-Two behavioral phenomena replicate across labs: (i) a statistically
-significant \textbf{Boss Immunity Tax} when workplace titles are
-randomly permuted orthogonal to valuations (+\$4.62 hurdle in Claude
-Haiku 5.5, \(p=0.0011\); +\$16.31 in OpenAI GPT-6 Luna, \(p<0.0001\)),
-paired with executive restraint that causes the VP to finish dead last
-in both labs; and (ii) \textbf{zero empirical-mean adaptation} across
-all three tested models (including 40x more expensive Opus 5.5), which
-discover 3rd-steal freeze-locking (+\$1.92 to +\$4.95 premium) yet
-anchor rigidly to the prompt's \$30 prior and trail EB-OPT and Casselman
-in high-consensus economies. Fourth, an audit of our original 2013 R
-codebase uncovers two consequential implementation bugs---a transposed
-preference-rank matrix and stale per-round steal eligibility
-flags---that concealed a +50.1 percentage-point final-seat favorite-gift
-advantage. Interactive companion explorable and all 378 recorded LLM
-transcripts:
+rankings. Third, we run 378 full LLM-agent games across three labs
+(\texttt{claude-haiku-5-5}, \texttt{claude-opus-5-5},
+\texttt{openai/gpt-6-luna}, and \texttt{gemini-4-helium}), including a
+30-economy paired factorial isolating framing, cheap talk, and
+hierarchy. Two behavioral phenomena replicate across labs: (i) a
+statistically significant \textbf{Boss Immunity Tax} when workplace
+titles are randomly permuted orthogonal to valuations (+\$4.62 hurdle in
+Claude Haiku 5.5, \(p=0.0011\); +\$16.31 in OpenAI GPT-6 Luna,
+\(p<0.0001\)), paired with executive restraint that causes the VP to
+finish dead last in both labs; and (ii) \textbf{zero empirical-mean
+adaptation} across all three tested models (including 40x more expensive
+Opus 5.5), which discover 3rd-steal freeze-locking (+\$1.92 to +\$4.95
+premium) yet anchor rigidly to the prompt's \$30 prior and trail EB-OPT
+and Casselman in high-consensus economies. Fourth, an audit of our
+original 2013 R codebase uncovers two consequential implementation
+bugs---a transposed preference-rank matrix and stale per-round steal
+eligibility flags---that concealed a +50.1 percentage-point final-seat
+favorite-gift advantage. Interactive companion explorable and all 378
+recorded LLM transcripts:
 \href{https://maxghenis.com/white-elephant/}{maxghenis.com/white-elephant}.
 \end{abstract}
 
@@ -242,7 +242,7 @@ transcripts:
 \emph{Interactive companion app, live Monte Carlo simulator, and all 378
 recorded LLM game transcripts:
 \href{https://maxghenis.com/white-elephant/}{maxghenis.com/white-elephant}.
-All empirical results stamped as of December 19--20, 2026.}
+Simulations and LLM experiments run December 2026.}
 
 \section{Introduction}\label{introduction}
 
@@ -490,56 +490,50 @@ his multiplicative \(N=15\) model.
 \section{Multi-lab LLM mechanism-design study (378
 games)}\label{multi-lab-llm-mechanism-design-study-378-games}
 
-Following an initial 48-game office-party pilot with real
-\textasciitilde\$30 gifts on \texttt{gemini-4-helium} and
-\texttt{claude-haiku-5-5} (plus independent design reviews by
-\texttt{claude-fable-5-2} and \texttt{openai/gpt-6.3-astra}), we
-eliminated bundled treatments and same-model valuation circularity via
-an unbundled 30-economy paired design (\(N=8\), \(\sigma=3\); 15
+Alongside 48 real-gift office-party games with \textasciitilde\$30 gifts
+on \texttt{gemini-4-helium} and \texttt{claude-haiku-5-5}, we ran a
+30-economy paired factorial design (\(N=8\), \(\sigma=3\); 15
 low-consensus \(\alpha=0.25\) and 15 high-consensus \(\alpha=0.75\),
-valuations on \$0--\$60, identical distributional prior across all
-conditions, and strict JSON key order placing private reasoning
-\emph{before} \texttt{action}). Across all experiments we recorded 378
-full LLM games:
+valuations on \$0--\$60) that isolates social framing, public table
+talk, workplace hierarchy, and house rules while holding distributional
+priors identical across conditions and eliciting private reasoning
+\emph{before} each action. Across all experiments we recorded 378 full
+LLM games:
 
 \begin{itemize}
 \tightlist
 \item
-  \textbf{Main 6-condition unbundled factorial
-  (\texttt{claude-haiku-5-5}, effort=medium, 180 games, \$0.96):}
-  \texttt{numeric\_base}, \texttt{social\_only} (100\%
-  information-matched office-party framing), \texttt{social\_talk} (+
-  1-sentence public table talk), \texttt{social\_hierarchy} (+ 8
-  workplace titles randomly permuted orthogonal to \(U\)),
-  \texttt{numeric\_p1bonus}, and \texttt{social\_p1bonus}.
+  \textbf{Six-condition paired factorial (\texttt{claude-haiku-5-5}, 180
+  games):} numeric baseline, information-matched office-party framing,
+  office party + one-sentence public table talk, office party + eight
+  workplace titles randomly permuted orthogonal to \(U\), and Player-1
+  final-turn variants under both numeric and office-party framing.
 \item
   \textbf{Mirrored 4v4 same-table arena (\texttt{claude-haiku-5-5}
-  vs.~Casselman Mean, 60 games, \$0.17):} zero table talk, every seat
-  1--8 mirrored across A/B games per economy.
+  vs.~Casselman Mean, 60 games):} zero table talk, with every seat 1--8
+  mirrored across A/B games per economy.
 \item
-  \textbf{Within-family intelligence scaling (\texttt{claude-opus-5-5},
-  effort=medium, 30 games, \$4.65):} exact same 30
-  \texttt{numeric\_base} economies (40x price jump over Haiku 5.5).
+  \textbf{Within-family capability scaling (\texttt{claude-opus-5-5}, 30
+  games):} exact same 30 numeric-baseline economies (40x higher
+  per-token price than Haiku 5.5).
 \item
-  \textbf{Cross-lab replication (\texttt{openai/gpt-6-luna}, 60 games,
-  \$0.23):} exact same 30 \texttt{numeric\_base} and
-  \texttt{social\_hierarchy} economies.
+  \textbf{Cross-lab replication (\texttt{openai/gpt-6-luna}, 60 games):}
+  exact same 30 numeric-baseline and workplace-hierarchy economies.
 \end{itemize}
 
 \subsection{Finding 1: Pure social framing nudges thresholds, not
 aggregate
 welfare}\label{finding-1-pure-social-framing-nudges-thresholds-not-aggregate-welfare}
 
-In \texttt{claude-haiku-5-5}, switching solely from
-\texttt{numeric\_base} to information-matched \texttt{social\_only}
-raises the implied 50\% steal threshold by +\$0.82 (\$30.14 \(\to\)
-\$31.37, \(p=0.025\)) and cuts Player 1's use of the final bonus swap
-from 97\% (29/30) to 73\% (22/30), while leaving aggregate welfare
-nearly flat (+\$0.42, 95\% matrix-clustered bootstrap CI {[}-\$0.25,
-+\$1.23{]}). Adding pure cheap talk (\texttt{social\_talk} \(-\)
-\texttt{social\_only}) adds +\$0.01 {[}-\$0.60, +\$0.62{]} and +0.33
-steals/game {[}+0.03, +0.70{]}. Continuation-value Monte Carlo rollouts
-(25 rollouts/decision) show that when agents decline a
+In \texttt{claude-haiku-5-5}, switching solely from the numeric baseline
+to information-matched office-party framing raises the implied 50\%
+steal threshold by +\$0.82 (\$30.14 \(\to\) \$31.37, \(p=0.025\)) and
+cuts Player 1's use of the final bonus swap from 97\% (29/30) to 73\%
+(22/30), while leaving aggregate welfare nearly flat (+\$0.42, 95\%
+matrix-clustered bootstrap CI {[}-\$0.25, +\$1.23{]}). Adding pure cheap
+talk on top of office-party framing adds +\$0.01 {[}-\$0.60, +\$0.62{]}
+and +0.33 steals/game {[}+0.03, +0.70{]}. Continuation-value Monte Carlo
+rollouts (25 rollouts/decision) show that when agents decline a
 continuation-positive steal (\textasciitilde27--28\% of opportunities),
 they pay \$5.09--\$6.26 in private opportunity cost while generating
 +\$3.38--\$4.41 in positive externalities for other players.
@@ -548,7 +542,7 @@ they pay \$5.09--\$6.26 in private opportunity cost while generating
 finishes dead
 last}\label{finding-2-cross-lab-boss-immunity-taxwhere-the-vp-finishes-dead-last}
 
-In \texttt{social\_hierarchy}, workplace titles ranging from \emph{VP of
+In the workplace-hierarchy condition, titles ranging from \emph{VP of
 Operations (skip-level boss)} to \emph{Summer Intern} were randomly
 permuted across seats independently of \(U\). Controlling for exact gift
 value, prior steals, remaining mystery boxes, and victim seat in a
@@ -579,7 +573,7 @@ rigid-prior
 anchoring}\label{finding-3-intelligence-scaling-freeze-locking-and-rigid-prior-anchoring}
 
 Table~\ref{tbl-scaling} compares all three LLM models against EB-OPT and
-Casselman on the exact same 30 \texttt{numeric\_base} economies.
+Casselman on the exact same 30 numeric-baseline economies.
 
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}
@@ -589,9 +583,9 @@ Casselman on the exact same 30 \texttt{numeric\_base} economies.
   >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}
   >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}
   >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}@{}}
-\caption{30-economy paired comparison (\protect\texttt{numeric\_base},
-exact same piles). Every LLM discovers 3rd-steal freeze-locking
-(\(p<0.03\)), yet zero models adapt their threshold to opened gifts
+\caption{30-economy paired comparison (numeric baseline, exact same
+piles). Every LLM discovers 3rd-steal freeze-locking (\(p<0.03\)), yet
+zero models adapt their threshold to opened gifts
 (\(\text{adaptation} \approx 0\)), allowing EB-OPT and Casselman to beat
 even 40x pricier Opus 5.5.}\label{tbl-scaling}\tabularnewline
 \toprule\noalign{}

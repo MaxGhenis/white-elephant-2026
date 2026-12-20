@@ -48,11 +48,11 @@
         <div class="card">
           <div class="controls-row" style="align-items:flex-end;">
             <div style="flex:1;min-width:240px;">
-              <label style="font-size:11.5px;color:var(--ink-muted);font-weight:600;text-transform:uppercase;">Experiment pack (378 recorded LLM games)</label>
+              <label style="font-size:11.5px;color:var(--ink-muted);font-weight:600;text-transform:uppercase;">Game set (378 recorded LLM games)</label>
               <select id="replay-pack-select" style="margin-top:4px;"></select>
             </div>
             <div style="flex:1;min-width:240px;">
-              <label style="font-size:11.5px;color:var(--ink-muted);font-weight:600;text-transform:uppercase;">Game in pack</label>
+              <label style="font-size:11.5px;color:var(--ink-muted);font-weight:600;text-transform:uppercase;">Game</label>
               <select id="replay-select" style="margin-top:4px;"></select>
             </div>
             <div>
@@ -171,7 +171,7 @@
         <h2>Do LLMs beat classical strategies?</h2>
         <p class="card-desc">
           Two tests on the exact same 30 economies (zero table talk): <strong>(Left)</strong> All-LLM table vs. All-Bot table paired differences on identical box piles;
-          <strong>(Right)</strong> 4v4 <strong>same-table mirrored arena</strong> (60 games, $0.17) where 4 Claude Haiku 5.5 seats play directly against 4 Casselman Mean bots with every seat 1–8 mirrored.
+          <strong>(Right)</strong> 4v4 <strong>same-table mirrored arena</strong> (60 games) where 4 Claude Haiku 5.5 seats play directly against 4 Casselman Mean bots with every seat 1–8 mirrored.
         </p>
         <div class="grid-2">
           <div>
@@ -192,8 +192,7 @@
       <div class="card">
         <h2>Does a 40× pricier model get higher utility? (Opus 5.5 vs. Haiku 5.5)</h2>
         <p class="card-desc">
-          Within-family scaling on all 30 paired economies (<code>numeric_base</code>, effort=medium): <strong>Claude Opus 5.5</strong> ($4/$20, $4.65 total)
-          vs. <strong>Claude Haiku 5.5</strong> ($0.10/$0.50, $0.16 total) vs. <strong>Casselman Mean</strong>.
+          Within-family scaling across all 30 paired numeric-baseline economies: <strong>Claude Opus 5.5</strong> vs. <strong>Claude Haiku 5.5</strong> vs. <strong>Casselman Mean</strong>.
         </p>
         <div class="grid-4" id="opus-scaling-kpis" style="margin-bottom:14px;"></div>
         <div class="table-wrap" id="opus-scaling-table"></div>
@@ -208,9 +207,9 @@
         <div class="card">
           <h2>Boss Immunity Tax across labs (permuted titles)</h2>
           <p class="card-desc">
-            Workplace titles randomly permuted orthogonal to $U$. Controlling for gift value, steals, unopened boxes, and seat:
-            <strong>Claude Haiku 5.5</strong> β = -1.80 (<strong>+$4.62, p = 0.0011</strong>) ·
-            <strong>OpenAI GPT-6 Luna</strong> β = -1.74 (<strong>+$16.31, p &lt; 0.0001</strong>).
+            Workplace titles randomly permuted orthogonal to valuations <em>U</em>. Controlling for gift value, steals, unopened boxes, and seat:
+            <strong>Claude Haiku 5.5</strong> β = −1.80 (<strong>+$4.62, p = 0.0011</strong>) ·
+            <strong>OpenAI GPT-6 Luna</strong> β = −1.74 (<strong>+$16.31, p &lt; 0.0001</strong>).
           </p>
           <div class="seg-group" id="hier-model-seg" style="margin-bottom:10px;">
             <button class="seg-btn active" data-hmodel="haiku">Claude Haiku 5.5 ($4.62 tax)</button>
@@ -222,7 +221,7 @@
 
         <div class="card">
           <h2>Paired treatment contrasts (95% matrix-clustered CIs)</h2>
-          <p class="card-desc">Unbundled 6-condition factorial on Claude Haiku 5.5 (180 games, $0.96), paired on the exact same 30 utility matrices and mystery-box orders.</p>
+          <p class="card-desc">Six isolated experimental conditions on Claude Haiku 5.5 (180 games), paired on the exact same 30 valuation matrices and mystery-box orders.</p>
           <div class="chart-box" id="contrast-chart"></div>
           <div class="callout" style="margin-bottom:0;">
             <strong>Social framing vs. welfare:</strong> Pure social framing shifts the 50% steal threshold up by <strong>+$0.82</strong> (p = 0.025) and cuts P1 bonus swaps from <strong>97% → 73%</strong>, while aggregate welfare moves +$0.42 (95% CI [-0.25, +1.23]).
@@ -233,23 +232,22 @@
       <div class="card">
         <h2>Cross-paper literature benchmark (4 published models, 6 environments)</h2>
         <p class="card-desc">
-          Replicating the exact published valuation formulas, party sizes ($N=6$ to $29$), steal caps ($\sigma=3$ vs. $\infty$), and house rules of
+          Replicating the exact published valuation formulas, party sizes (<em>N</em> = 6 to 29), steal caps (σ = 3 vs. ∞), and house rules of
           <strong>Ghosh &amp; Mahdian (2010)</strong>, <strong>Ghenis (2013)</strong>, <strong>Casselman / FiveThirtyEight (2014)</strong>, and <strong>Quigley (2026)</strong>
           in mixed-table head-to-head tournaments.
         </p>
         <div class="table-wrap" id="lit-benchmark-table"></div>
         <div class="callout" style="margin-top:12px;margin-bottom:0;">
-          <strong>Why the papers disagreed:</strong> Ghosh–Mahdian wins #1 only under pure common values (α=1); Quigley's <code>N=29, max_steals=∞</code> removes 3rd-steal freeze-locking. Under realistic finite steals (<code>max_steals=3</code>), <strong>EB-OPT</strong> beats every published non-oracle strategy—finishing <strong>#1 in Ghenis (2013)</strong>, <strong>#1 non-oracle in Casselman (2014)</strong>, <strong>#2 behind analytical equilibrium in Ghosh–Mahdian (2010)</strong>, and <strong>#1 overall in Quigley Polarized</strong>.
+          <strong>Why the papers disagreed:</strong> Ghosh–Mahdian wins #1 only under pure common values (α = 1); Quigley's <em>N</em> = 29 with unlimited steals removes 3rd-steal freeze-locking. Under realistic finite steals (3-steal cap), <strong>EB-OPT</strong> beats every published non-oracle strategy—finishing <strong>#1 in Ghenis (2013)</strong>, <strong>#1 non-oracle in Casselman (2014)</strong>, <strong>#2 behind analytical equilibrium in Ghosh–Mahdian (2010)</strong>, and <strong>#1 overall in Quigley Polarized</strong>.
         </div>
       </div>
 
       <div class="card">
         <div class="controls-row">
           <div>
-            <h2>Full 30-economy unbundled factorial (Claude Haiku 5.5)</h2>
+            <h2>All six experimental conditions (30 paired economies, Claude Haiku 5.5)</h2>
             <p class="card-desc" style="margin-bottom:0;">
-              Built on design reviews from <strong>Claude Fable 5.2</strong> &amp; <strong>GPT-6.3 Astra</strong>:
-              30 independent 8×8 economies, identical priors, <code>private_thought</code> before <code>action</code>, and 25-rollout continuation regret.
+              30 independent 8×8 economies with matched distributional priors across conditions, private reasoning logged before each action, and 25-rollout continuation-value regret.
             </p>
           </div>
           <div class="seg-group" id="study-regime-seg">
@@ -262,9 +260,9 @@
       </div>
 
       <div class="card">
-        <h2>Office-party pilot: Gemini 4 Helium vs. Claude Haiku 5.5</h2>
+        <h2>Real-gift office party: Gemini 4 Helium vs. Claude Haiku 5.5</h2>
         <p class="card-desc">
-          Identical 8×8 real-gift WTP matrix ($30 Visa, Heated Blanket, AeroPress + Beans, Nic Cage Pillow) &amp; Latin-square seat orders (24 games each; $0.19 on Haiku 5.5 vs. ~$2.75 on Helium).
+          Identical 8×8 real-gift valuation matrix ($30 Visa, Heated Blanket, AeroPress + Beans, Nic Cage Pillow) and Latin-square seat orders (24 games per model).
         </p>
         <div class="table-wrap" id="pilot-compare-table"></div>
       </div>
@@ -449,7 +447,6 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <a class="btn primary" href="paper/web/index.html?v=20261220" target="_blank" rel="noopener" style="text-decoration:none;">Open full screen</a>
             <a class="btn" href="paper/web/index.pdf?v=20261220" target="_blank" rel="noopener" style="text-decoration:none;">Download PDF</a>
-            <a class="btn" href="paper/web/arxiv_source.tar.gz?v=20261220" style="text-decoration:none;">LaTeX source (.tar.gz)</a>
             <a class="btn" href="paper/" style="text-decoration:none;">Paper page</a>
           </div>
         </div>
@@ -465,9 +462,8 @@
     </section>
 
     <footer class="footer-note">
-      As of December 20, 2026 · Static site (no live LLM calls; the Monte Carlo lab and playable game run locally in your browser).
-      Pre-computed datasets: 378 recorded LLM games across <code>claude-haiku-5-5</code>, <code>claude-opus-5-5</code>, <code>openai/gpt-6-luna</code>, and <code>gemini-4-helium</code>;
-      6-environment literature benchmark; and 10,000-run 2013 audit.
+      December 2026 · Interactive games and Monte Carlo simulations run locally in your browser; LLM transcripts come from 378 simulated games across
+      <code>claude-haiku-5-5</code>, <code>claude-opus-5-5</code>, <code>openai/gpt-6-luna</code>, and <code>gemini-4-helium</code>.
       References: <a href="https://www.r-bloggers.com/2013/12/how-fair-is-white-elephant/" target="_blank" rel="noopener">Ghenis (2013)</a> ·
       <a href="https://github.com/BenCasselman/YankeeSwap" target="_blank" rel="noopener">Casselman / FiveThirtyEight (2014)</a> ·
       <a href="https://arxiv.org/abs/2206.08495" target="_blank" rel="noopener">Viswanathan &amp; Zick (AAMAS 2023)</a> ·

@@ -13,10 +13,10 @@
 
   function renderStampBar() {
     const pills = [
-      `378 recorded LLM games (Anthropic, OpenAI, Google)`,
+      `378 simulated LLM games (Anthropic, OpenAI, Google)`,
       `EB-OPT: #1 across 30 economies ($34.81)`,
       `Cross-lab Boss Immunity Tax: +$4.62 Claude · +$16.31 OpenAI`,
-      `As of Dec 20, 2026`,
+      `December 2026`,
     ];
     document.getElementById("stamp-bar").innerHTML = pills
       .map((p) => `<span class="stamp-pill">${esc(p)}</span>`)
@@ -439,7 +439,7 @@
   function renderPilotCompare() {
     const rows = DATA.pilot.pilot_compare;
     let html = `<table><thead><tr>
-      <th>Pilot Mode (Real ~$30 Gifts, 8 Games Each)</th>
+      <th>Condition (Real ~$30 Gifts, 8 Games Each)</th>
       <th>Helium Mean $</th><th>Helium Surplus</th><th>Helium Pass+EV</th>
       <th>Haiku 5.5 Mean $</th><th>Haiku 5.5 Surplus</th><th>Haiku 5.5 Pass+EV</th>
     </tr></thead><tbody>`;
@@ -560,7 +560,7 @@
     };
 
     let html = `<table><thead><tr>
-      <th>Regime (numeric_base)</th>
+      <th>Regime (Numeric baseline)</th>
       <th>Opus 5.5 $ (Surplus)</th>
       <th>Haiku 5.5 $ (Surplus)</th>
       <th>Casselman $</th>
@@ -859,7 +859,7 @@
         `Recent history:\n${recentLog}\n\n` +
         `Return ONLY raw JSON with keys in this exact order:\n${schema}`;
 
-      return { meta: `Exact Study v2 prompt · ${game.model} · condition=${condition}`, system, user };
+      return { meta: `Prompt · ${game.model} · ${condition.replace(/_/g, " ")}`, system, user };
     }
 
     // Office-party Pilot packs (pilot_helium / pilot_haiku)
@@ -913,7 +913,7 @@
         `Choose either action='open' (unwrap a mystery gift) or action='steal' with gift_id in [${stealableIds.join(", ")}].\n` +
         `Return JSON: {"action": "open" | "steal", "gift_id": <int or null>, "private_thought": "<1-2 concise sentences>"}`;
 
-      return { meta: `Exact Pilot prompt · ${game.model} · mode=llm_numeric`, system, user };
+      return { meta: `Prompt · ${game.model} · numeric baseline`, system, user };
     }
 
     // Office party pilot (llm_party or llm_party_cues)
@@ -971,7 +971,7 @@
       `Legal stealable gift_ids: [${stealableIds.join(", ")}]\n` +
       `Return JSON: {"action": "open" | "steal", "gift_id": <int or null>, "table_talk": "<1 natural spoken sentence>", "private_thought": "<1-2 honest private sentences>"}`;
 
-    return { meta: `Exact Pilot prompt · ${game.model} · mode=${useCues ? "llm_party_cues" : "llm_party"}`, system, user };
+    return { meta: `Prompt · ${game.model} · ${useCues ? "office party + physical cues" : "office party"}`, system, user };
   }
 
   function getActiveGame() {
