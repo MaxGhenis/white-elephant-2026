@@ -1,0 +1,4 @@
+project:
+  output-dir: out
+  render:
+    - index.qmd

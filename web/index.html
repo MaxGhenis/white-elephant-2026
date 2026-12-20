@@ -14,7 +14,11 @@
 <body>
   <div class="container">
     <header class="hero">
-      <div class="eyebrow">Max Ghenis · December 2026</div>
+      <div class="eyebrow">
+        <a href="https://maxghenis.com/" style="color:inherit;text-decoration:none;">Max Ghenis</a> · December 2026 ·
+        <a href="paper/" style="color:var(--accent);text-decoration:none;">Working paper &rarr;</a> ·
+        <a href="paper/web/index.pdf?v=20261220" style="color:var(--accent);text-decoration:none;">PDF</a>
+      </div>
       <h1>White Elephant: AI agents, Bayesian strategy, and 378 simulated games</h1>
       <p class="subtitle">
         Start at the living-room table—watch LLM agents from Anthropic, OpenAI, and Google swap real ~$30 gifts or play a 1-minute round yourself—then zoom out to aggregate performance across 30 economies, four published papers, and a new 15-line Empirical-Bayes strategy (EB-OPT).
@@ -27,6 +31,7 @@
       <button class="tab-btn" data-tab="study">2. Aggregate performance &amp; LLM study</button>
       <button class="tab-btn" data-tab="lab">3. Live Monte Carlo lab</button>
       <button class="tab-btn" data-tab="audit">4. 2013 origin &amp; code notes</button>
+      <button class="tab-btn" data-tab="paper">5. Working paper</button>
     </nav>
 
     <!-- TAB 1 (MICRO): REPLAY THEATER & PLAY YOURSELF -->
@@ -427,6 +432,34 @@
               <code>sort(rep(seq(n.players), n.runs))</code> swapped arguments (needed <code>rep(seq(n.runs), each=n.players)</code>), leaving the blog's printed table ending at <code>run = 20</code> instead of <code>10000</code>.
             </p>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: EMBEDDED QUARTO WORKING PAPER -->
+    <section class="tab-panel" id="tab-paper">
+      <div class="card">
+        <div class="controls-row" style="justify-content:space-between;align-items:flex-start;margin-bottom:14px;">
+          <div>
+            <h2 style="margin-bottom:4px;">Working paper: How fair is White Elephant?</h2>
+            <p class="card-desc" style="margin:0;">
+              Rendered from a single Quarto source (<code>paper/index.qmd</code> + <code>references.bib</code>) into self-contained HTML, <code>pdflatex</code> PDF, and an arXiv-ready LaTeX bundle.
+            </p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="btn primary" href="paper/web/index.html?v=20261220" target="_blank" rel="noopener" style="text-decoration:none;">Standalone HTML</a>
+            <a class="btn" href="paper/web/index.pdf?v=20261220" target="_blank" rel="noopener" style="text-decoration:none;">Download PDF</a>
+            <a class="btn" href="paper/web/arxiv_source.tar.gz?v=20261220" style="text-decoration:none;">arXiv LaTeX (.tar.gz)</a>
+            <a class="btn" href="paper/" style="text-decoration:none;">Dedicated paper page</a>
+          </div>
+        </div>
+        <div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#ffffff;">
+          <iframe src="paper/web/index.html?v=20261220"
+                  title="How fair is White Elephant? — Quarto working paper"
+                  loading="lazy"
+                  sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+                  referrerpolicy="same-origin"
+                  style="display:block;width:100%;height:calc(100vh - 14rem);min-height:740px;border:0;background:#ffffff;"></iframe>
         </div>
       </div>
     </section>

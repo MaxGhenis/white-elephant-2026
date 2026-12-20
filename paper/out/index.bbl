@@ -1,0 +1,54 @@
+\begin{thebibliography}{7}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Apagodu et~al.(2017)Apagodu, Applegate, Sloane, and
+  Zeilberger]{apagodu2017}
+Moa Apagodu, David Applegate, N.~J.~A. Sloane, and Doron Zeilberger.
+\newblock Analysis of the gift exchange problem.
+\newblock \emph{Electronic Journal of Combinatorics}, 24\penalty0 (3), 2017.
+\newblock arXiv:1701.08394.
+
+\bibitem[Applegate and Sloane(2009)]{applegate2009}
+David Applegate and N.~J.~A. Sloane.
+\newblock The gift exchange problem.
+\newblock \emph{arXiv preprint arXiv:0907.0513}, 2009.
+\newblock URL \url{https://arxiv.org/abs/0907.0513}.
+
+\bibitem[Casselman(2014)]{casselman2014}
+Ben Casselman.
+\newblock The game theory of the yankee swap.
+\newblock FiveThirtyEight, 2014.
+\newblock URL \url{https://github.com/BenCasselman/YankeeSwap}.
+
+\bibitem[Ghenis(2013)]{ghenis2013}
+Max Ghenis.
+\newblock How fair is white elephant?
+\newblock analyze stuff / R-bloggers, December 2013.
+\newblock December 24, 2013.
+
+\bibitem[Ghosh and Mahdian(2010)]{ghosh2010}
+Arpita Ghosh and Mohammad Mahdian.
+\newblock Christmas gift exchange games.
+\newblock In \emph{Algorithmic Game Theory (SAGT 2010)}, volume 6386 of
+  \emph{Lecture Notes in Computer Science}, pages 189--200. Springer, 2010.
+
+\bibitem[Quigley(2026)]{quigley2026}
+Dan Quigley.
+\newblock Formal specification and behavioral simulation of the holiday gift
+  exchange game.
+\newblock \emph{arXiv preprint arXiv:2604.05219}, April 2026.
+\newblock URL \url{https://arxiv.org/abs/2604.05219}.
+
+\bibitem[Viswanathan and Zick(2023)]{viswanathan2023}
+Vignesh Viswanathan and Yair Zick.
+\newblock Yankee swap: A fast and simple fair allocation mechanism for matroid
+  rank valuations.
+\newblock In \emph{Proceedings of the 22nd International Conference on
+  Autonomous Agents and Multiagent Systems (AAMAS)}, 2023.
+\newblock arXiv:2206.08495.
+
+\end{thebibliography}
