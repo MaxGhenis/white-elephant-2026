@@ -1,6 +1,6 @@
 # White Elephant 2026: 13-Year Audit, EB-OPT Strategy & Multi-Lab LLM Study
 
-Live interactive app & 378 recorded LLM game replays: **https://white-elephant-2026-ten.vercel.app**
+Live interactive app & 378 recorded LLM game replays: **https://maxghenis.com/white-elephant/**
 
 A 13-year sequel to Max Ghenis's December 2013 *analyze stuff* post ([How fair is White Elephant?](https://www.r-bloggers.com/2013/12/how-fair-is-white-elephant/)), combining:
 - **2013 R code audit** ([audit_2013.py](audit_2013.py)): reproduces and fixes 3 bugs in `white_elephant.R` (transposed `RankMap()`, stale `is.stealable` on round resets, swapped `run` labels).

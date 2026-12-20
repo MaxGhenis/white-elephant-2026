@@ -12,13 +12,11 @@
   }
 
   function renderStampBar() {
-    const m = DATA.study_v2.meta;
     const pills = [
-      `Data stamp: ${DATA.generated_at}`,
-      `2013 Audit: 10,000 runs (N=6)`,
-      `Study v2: ${m.model} (${m.effort}), ${m.n_economies} economies × 6 conditions = 180 games`,
-      `Actual LLM spend: $${m.usage.estimated_cost_usd.toFixed(2)}`,
-      `Reviewed by: claude-fable-5-2 & gpt-6.3-astra`,
+      `378 recorded LLM games (Anthropic, OpenAI, Google)`,
+      `EB-OPT: #1 across 30 economies ($34.81)`,
+      `Cross-lab Boss Immunity Tax: +$4.62 Claude · +$16.31 OpenAI`,
+      `As of Dec 20, 2026`,
     ];
     document.getElementById("stamp-bar").innerHTML = pills
       .map((p) => `<span class="stamp-pill">${esc(p)}</span>`)
@@ -1005,7 +1003,7 @@
 
   function shortGiftName(name) {
     return name
-      .replace("AeroPress Coffee Maker + Local Beans", "AeroPress")
+      .replace("AeroPress Coffee Maker + Local Beans", "AeroPress + Beans")
       .replace("Heated Sherpa Throw Blanket", "Heated Blanket")
       .replace("Brightland Artisanal Olive Oil Duo", "Olive Oil")
       .replace("Yeti Rambler 20oz Insulated Tumbler", "Yeti Tumbler")

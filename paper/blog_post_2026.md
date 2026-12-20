@@ -1,7 +1,7 @@
 # How Fair Is White Elephant? Thirteen Years Later—Bugs, Bots, LLMs, and a New Strategy
 
 *Max Ghenis · December 20, 2026*  
-*Interactive app, live Monte Carlo lab, and all 378 recorded LLM games: [white-elephant-2026-ten.vercel.app](https://white-elephant-2026-ten.vercel.app)*
+*Interactive app, live Monte Carlo lab, and all 378 recorded LLM games: [maxghenis.com/white-elephant](https://maxghenis.com/white-elephant/)*
 
 ---
 
@@ -9,7 +9,7 @@ Thirteen years ago, on Christmas Eve 2013, I published my very first post on *an
 
 This holiday season I went back to redo the whole project with 2026 tools—and stumbled onto **three bugs in my own 2013 R code**, a **\$4.62–\$16.31 "Boss Immunity Tax"** across Claude and OpenAI agents where the VP finishes dead last, a surprising reason **Claude Opus 5.5 still loses to a 1-line average**, and a new **15-line Empirical-Bayes strategy (EB-OPT)** that beats every published non-oracle rule in realistic parties.
 
-You can explore every chart, run live in-browser simulations, and replay all **378 recorded LLM games** (with a circular living-room table, studio gift images, editorial portraits, a live valuation heatmap, and a hidden "Raw Prompt" inspector) at **[white-elephant-2026-ten.vercel.app](https://white-elephant-2026-ten.vercel.app)**.
+You can explore every chart, run live in-browser simulations, and replay all **378 recorded LLM games** (with a circular living-room table, studio gift images, editorial portraits, a live valuation heatmap, and a hidden "Raw Prompt" inspector) at **[maxghenis.com/white-elephant](https://maxghenis.com/white-elephant/)**.
 
 ---
 
@@ -71,4 +71,4 @@ Testing EB-OPT in a unified cross-paper benchmark replicating the exact rules of
 
 ---
 
-*Try EB-OPT yourself in the live Monte Carlo lab, play an 8-player office round, or scrub through all 378 recorded LLM games at [white-elephant-2026-ten.vercel.app](https://white-elephant-2026-ten.vercel.app). All empirical figures stamped as of December 19–20, 2026.*
+*Try EB-OPT yourself in the live Monte Carlo lab, play an 8-player office round, or scrub through all 378 recorded LLM games at [maxghenis.com/white-elephant](https://maxghenis.com/white-elephant/). All empirical figures stamped as of December 19–20, 2026.*
