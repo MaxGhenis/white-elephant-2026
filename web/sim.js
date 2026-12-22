@@ -223,6 +223,7 @@ window.WESim = (function () {
     let sumRandU = 0;
     let sumOptU = 0;
     let sumSurplus = 0;
+    let validSurplusCount = 0;
     let sumSteals = 0;
     let sumEnvy = 0;
     let sumSwap = 0;
@@ -270,7 +271,7 @@ window.WESim = (function () {
             if (owner[g] >= 0) {
               opened.push(g);
               if (
-                chain < 40 &&
+                chain < 50 &&
                 owner[g] !== seat &&
                 steals[g] < maxSteals &&
                 !(stealRestriction === "once_per_round" && stolenR[g]) &&
@@ -372,7 +373,10 @@ window.WESim = (function () {
 
       const meanU = gameU / nPlayers;
       sumMeanU += meanU;
-      sumSurplus += optMean > randMean + 1e-9 ? (meanU - randMean) / (optMean - randMean) : 0;
+      if (optMean > randMean + 1e-9) {
+        sumSurplus += (meanU - randMean) / (optMean - randMean);
+        validSurplusCount += 1;
+      }
       sumSteals += gameSteals;
       sumEnvy += envy / nPlayers;
       sumSwap += blocking / totalPairs;
@@ -392,7 +396,7 @@ window.WESim = (function () {
       meanU: sumMeanU / nRuns,
       randMean: sumRandU / nRuns,
       optMean: sumOptU / nRuns,
-      surplusPct: (sumSurplus / nRuns) * 100,
+      surplusPct: validSurplusCount > 0 ? (sumSurplus / validSurplusCount) * 100 : null,
       avgSteals: sumSteals / nRuns,
       envyPct: (sumEnvy / nRuns) * 100,
       swapPct: (sumSwap / nRuns) * 100,

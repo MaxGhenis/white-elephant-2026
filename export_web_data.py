@@ -13,11 +13,11 @@ import numpy as np
 from audit_2013 import generate_2013_utility_matrix, play_2013_buggy
 from baselines import make_policy
 from bayesian_strategies import make_eb_opt_policy
-from engine import GameRules, evaluate_game, hungarian_optimal_mean, play_game
+from engine import GameRules, compute_ranks, evaluate_game, hungarian_optimal_mean, play_game
 from personas import GIFTS, PERSONAS
 from study_v2 import paired_bootstrap_ci
 
-ROOT = Path("/Users/maxghenis/.gemini/antigravity/scratch/white-elephant-2026")
+ROOT = Path(__file__).resolve().parent
 STUDY_DIR = ROOT / "study_v2"
 WEB_DIR = ROOT / "web"
 
@@ -43,6 +43,7 @@ def run_2013_audit_data(n: int = 6, n_runs: int = 10000, alpha: float = 0.5, see
 
     buckets = {
         "buggy_2013": {"u": np.zeros((n_runs, n)), "r": np.zeros((n_runs, n)), "surplus": []},
+        "rank_fixed_2013": {"u": np.zeros((n_runs, n)), "r": np.zeros((n_runs, n)), "surplus": []},
         "fixed_2013": {"u": np.zeros((n_runs, n)), "r": np.zeros((n_runs, n)), "surplus": []},
         "casselman_std": {"u": np.zeros((n_runs, n)), "r": np.zeros((n_runs, n)), "surplus": []},
         "casselman_p1": {"u": np.zeros((n_runs, n)), "r": np.zeros((n_runs, n)), "surplus": []},
@@ -54,10 +55,17 @@ def run_2013_audit_data(n: int = 6, n_runs: int = 10000, alpha: float = 0.5, see
         rand_m = float(U.mean())
         opt_m = hungarian_optimal_mean(U)
 
-        _, bu, br = play_2013_buggy(U, rng)
+        # Exact 2013 buggy game: record both transposed ranks (both bugs) and true ranks (stale-flag bug only)
+        bfg, bu, br_trans = play_2013_buggy(U, rng, transpose_ranks=True)
+        true_r_mat = compute_ranks(U)
+        br_true = [float(true_r_mat[p, bfg[p]]) for p in range(n)]
+        surp_b = (float(np.mean(bu)) - rand_m) / (opt_m - rand_m)
         buckets["buggy_2013"]["u"][i] = bu
-        buckets["buggy_2013"]["r"][i] = br
-        buckets["buggy_2013"]["surplus"].append((float(np.mean(bu)) - rand_m) / (opt_m - rand_m))
+        buckets["buggy_2013"]["r"][i] = br_trans
+        buckets["buggy_2013"]["surplus"].append(surp_b)
+        buckets["rank_fixed_2013"]["u"][i] = bu
+        buckets["rank_fixed_2013"]["r"][i] = br_true
+        buckets["rank_fixed_2013"]["surplus"].append(surp_b)
 
         for key, strat, rules in [
             ("fixed_2013", "naive_2013", rules_std),
@@ -72,7 +80,8 @@ def run_2013_audit_data(n: int = 6, n_runs: int = 10000, alpha: float = 0.5, see
 
     out = {"n_players": n, "n_runs": n_runs, "alpha": alpha, "seed": seed, "scenarios": {}}
     labels = {
-        "buggy_2013": "2013 buggy R port",
+        "buggy_2013": "2013 buggy R port (both bugs)",
+        "rank_fixed_2013": "2013 rank fixed, stale flags kept",
         "fixed_2013": "2013 fixed (naive rule)",
         "casselman_std": "Casselman Mean (strict >, no P1 turn)",
         "casselman_p1": "Casselman Mean + P1 final turn",
@@ -143,17 +152,16 @@ def build_study_v2_tables() -> dict:
         for econ in econs:
             U = np.array(econ["U"], dtype=float)
             us, ss, sts, envs, sws, s1s, s2s, s8s = [], [], [], [], [], [], [], []
-            for rep in range(100):
-                r_rng = np.random.default_rng(50000 + econ["economy_id"] * 1000 + rep)
-                pile = econ["pile"] if rep == 0 else r_rng.permutation(8).tolist()
+            for rep in range(1):
+                r_rng = np.random.default_rng(7000 + econ["economy_id"])
+                pile = econ["pile"]
                 if strat == "eb_opt_prior":
                     pols = [make_eb_opt_policy(U[s], max_steals=3, prior_mean=30.0) for s in range(8)]
                 else:
                     pols = [make_policy(strat, U[s], r_rng, max_steals=3, u_min=0.0, u_max=60.0) for s in range(8)]
                 res = play_game(8, pols, rules, unopened_order=pile, rng=r_rng)
                 ev = evaluate_game(U, res)
-                if rep == 0:
-                    exact_u.append(ev["mean_utility"])
+                exact_u.append(ev["mean_utility"])
                 us.append(ev["mean_utility"])
                 ss.append(ev["surplus_captured"])
                 sts.append(ev["total_steals"])

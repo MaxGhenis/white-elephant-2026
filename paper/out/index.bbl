@@ -33,8 +33,11 @@ Max Ghenis.
 \bibitem[Ghosh and Mahdian(2010)]{ghosh2010}
 Arpita Ghosh and Mohammad Mahdian.
 \newblock Christmas gift exchange games.
-\newblock In \emph{Algorithmic Game Theory (SAGT 2010)}, volume 6386 of
-  \emph{Lecture Notes in Computer Science}, pages 189--200. Springer, 2010.
+\newblock In \emph{Fun with Algorithms (FUN 2010)}, volume 6099 of
+  \emph{Lecture Notes in Computer Science}, pages 228--236. Springer, 2010.
+\newblock \doi{10.1007/978-3-642-13122-6_23}.
+\newblock Expanded journal version in Theory of Computing Systems, 2011,
+  doi:10.1007/s00224-011-9342-7.
 
 \bibitem[Quigley(2026)]{quigley2026}
 Daniel Quigley.

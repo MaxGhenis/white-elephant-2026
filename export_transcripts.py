@@ -1,4 +1,5 @@
-"""Export all 228 recorded LLM games into lazy-loaded JSON packs under web/transcripts/."""
+"""Legacy helper for exporting the initial 228 pilot + Haiku transcripts.
+Use export_web_data.py as the canonical manifest exporter for all 378 recorded games."""
 
 from __future__ import annotations
 
@@ -7,7 +8,7 @@ from pathlib import Path
 
 from personas import GIFTS, PERSONAS
 
-ROOT = Path("/Users/maxghenis/.gemini/antigravity/scratch/white-elephant-2026")
+ROOT = Path(__file__).resolve().parent
 STUDY_DIR = ROOT / "study_v2"
 WEB_DIR = ROOT / "web"
 TRANS_DIR = WEB_DIR / "transcripts"

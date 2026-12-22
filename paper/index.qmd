@@ -1,6 +1,6 @@
 ---
 title: "How fair is White Elephant?"
-subtitle: "An Empirical-Bayes strategy, cross-paper benchmark, multi-lab LLM study, and 13-year code audit"
+subtitle: "Threshold strategies, a harmonized cross-paper benchmark, a multi-lab LLM study, and a 13-year code audit"
 author:
   - name: Max Ghenis
     url: https://maxghenis.com
@@ -8,7 +8,7 @@ date: 2026-12-22
 bibliography: references.bib
 bibliography-title: References
 abstract: |
-  The White Elephant (Yankee Swap / Dirty Santa) gift exchange is a sequential incomplete-information allocation game studied across combinatorics, algorithmic game theory, data journalism, and behavioral simulation. Thirteen years after our original 2013 discrete-event simulation (*How fair is White Elephant?*), we revisit the game with four contributions. First, we introduce **EB-OPT** (Empirical-Bayes Option-Value with Smart Freeze-Locking), a closed-form strategy building on Ben Casselman's own-gift and freeze-locking ideas. On 500 out-of-sample 8-player economies per consensus regime, EB-OPT beats Casselman's strict-`>` mean-threshold rule head-to-head by +\$0.70 [+\$0.37, +\$1.04] at $\alpha=0.25$, +\$0.97 [+\$0.63, +\$1.31] at $\alpha=0.50$, and +\$2.35 [+\$1.97, +\$2.72] at $\alpha=0.75$, while edging out a fixed population-mean threshold (+\$0.37 [+\$0.06, +\$0.68]) at high consensus through 3rd-steal freeze-locking. Second, we present a unified cross-paper benchmark comparing nine strategies across six environments modeled on Ghosh & Mahdian (2010), Ghenis (2013), Casselman (2014), and Quigley (2026) with explicit standard errors, separating an unopened-box oracle from fixed-prior and prior-free rules; EB-OPT achieves the best average non-oracle rank across all six environments (3.00 with a known mean prior; 4.17 prior-free using only the player's own brought gift). Third, we run 378 full LLM-agent games across Anthropic (`claude-haiku-5-5`, `claude-opus-5-5`), OpenAI (`openai/gpt-6-luna`), and Google (`gemini-4-helium`), including a 30-economy paired factorial. Two clean empirical patterns emerge: (i) in numeric play, LLMs roughly match simple threshold heuristics (zero updating from opened gifts is Bayes-optimal for i.i.d. draws from a known \$30 mean, and freeze-locking appears when prompted to consider it), with 40x pricier Opus 5.5 adding only +\$0.12 [-\$0.21, +\$0.55] overall over Haiku 5.5; and (ii) randomly permuting workplace titles orthogonal to valuations creates a robust **Boss Immunity Tax** on stealing the VP's top gift across both labs (+\$4.62 [\$1.06, \$8.57] in Haiku 5.5; +\$16.31 [\$11.60, \$22.08] in GPT-6 Luna; vanishing when titles are hidden), even though titles do not significantly alter the VP's final payoff. Fourth, an audit of our 2013 R codebase documents two implementation bugs that concealed a +50.1 percentage-point final-seat favorite-gift advantage. Interactive companion app and all 378 recorded LLM game transcripts: [maxghenis.com/white-elephant](https://maxghenis.com/white-elephant/).
+  The White Elephant (Yankee Swap / Dirty Santa) gift exchange is a sequential incomplete-information allocation game studied across combinatorics, algorithmic game theory, data journalism, and behavioral simulation. Thirteen years after our original 2013 discrete-event simulation (*How fair is White Elephant?*), we revisit the game with four contributions. First, we evaluate Bayesian-inspired shrinkage and freeze-locking heuristics against Ben Casselman's strict-`>` mean-threshold rule and a fixed population-mean threshold across 5,000 out-of-sample 8-player economies per consensus regime (10,000 mirrored games per head-to-head comparison). A fixed threshold at the known distribution mean (\$30) is remarkably hard to beat: it matches or beats our full shrinkage rule (EB-OPT) under low and mixed consensus because updating from independent draws adds noise, while adding 3rd-steal freeze-locking to a fixed \$30 threshold adds +\$0.15 at mixed consensus and +\$0.35 at high consensus. Second, we compare nine strategies across 27,000 simulated games in six harmonized environments modeled on Ghosh & Mahdian (FUN 2010), Ghenis (2013), Casselman (2014), and Quigley (2026) using game-clustered standard errors. Among legal rules, a fixed population-mean threshold and EB-OPT sit at the top with overlapping rank confidence intervals, and top-two legal gaps within each environment are within ~1.5 clustered standard errors. Third, across 378 full LLM-agent games spanning Anthropic (`claude-haiku-5-5`, `claude-opus-5-5`), OpenAI (`openai/gpt-6-luna`), and Google (`gemini-4-helium`), LLMs roughly match simple thresholds in numeric play—with ~29x higher actual spend on Opus 5.5 yielding no statistically reliable overall gain—while randomly assigned workplace titles produce a strong conditional Boss Immunity Tax against targeting the VP in both Claude Haiku 5.5 and OpenAI GPT-6 Luna, with no detectable shift in the VP's final payoff. Fourth, an audit of our 2013 R codebase separates a transposed rank-reporting bug from a stale steal-flag gameplay bug, decomposing a concealed +50.1 percentage-point final-seat favorite-gift advantage. Interactive app and all 378 recorded LLM game transcripts: [maxghenis.com/white-elephant](https://maxghenis.com/white-elephant/).
 format:
   html:
     toc: true
@@ -34,7 +34,6 @@ format:
         \usepackage{microtype}
         \usepackage{booktabs}
         \usepackage{amsthm}
-        \newtheorem{proposition}{Proposition}
 ---
 
 *Interactive companion app, live Monte Carlo simulator, and all 378 recorded LLM game transcripts: [maxghenis.com/white-elephant](https://maxghenis.com/white-elephant/). Simulations and LLM experiments run December 2026.*
@@ -45,40 +44,42 @@ In a White Elephant gift exchange, $N$ participants each contribute a wrapped gi
 
 Four distinct traditions have studied the game over the past sixteen years:
 
-1. **Combinatorics and exact equilibrium:** @applegate2009 and @apagodu2017 count valid stealing-chain trajectories; @ghosh2010 derive the exact backward-induction threshold $\theta_k = \theta_{k-1} - \theta_{k-1}^2/2$ under pure common values ($U_{ij} = g_j \sim U(0,1)$) and unbounded steals.
+1. **Combinatorics and analytical thresholds:** @applegate2009 and @apagodu2017 count valid stealing-chain trajectories; @ghosh2010 analyze common-value gift exchange ($U_{ij} = g_j \sim U(0,1)$) and derive the backward-induction threshold recurrence $\theta_k = \theta_{k-1} - \theta_{k-1}^2/2$ in the single-steal setting (alongside a multiple-steal extension in their FUN 2010 / *Theory of Computing Systems* 2011 papers).
 2. **Fairness and data-journalism simulations:** @ghenis2013 introduced discrete-event simulation with mixed common/idiosyncratic valuations ($U_{ij} = 0.5 g_j + 0.5 \varepsilon_{ij}$) and finite steals ($\sigma = 3$), later extended by @casselman2014 at FiveThirtyEight using multiplicative valuations ($N=15$) and seven heuristic strategies including an empirical mean-threshold rule, a freeze-locking rule, and an own-gift benchmark.
 3. **Algorithmic fair division:** @viswanathan2023 adapted Yankee Swap stealing chains into a fast polynomial-time algorithm for Lorenz-dominating allocations under matroid rank valuations.
 4. **Behavioral simulation:** @quigley2026 formalized stealing chains and ran a 240,000-game factorial at $N=29$ with unlimited steals ($\sigma = \infty$) and a Player-1 final turn, finding that parameterized social costs reduce stealing by 27--48% and valuation consensus amplifies conflict.
 
-This paper unifies these threads, proposes a closed-form Empirical-Bayes strategy (EB-OPT) evaluated head-to-head and collectively against published rules, benchmarks all four literatures in one tournament engine with explicit standard errors, tests how frontier LLM agents from Anthropic, OpenAI, and Google behave under numeric and social framing, and documents a code audit of our original 2013 R simulation.
+This paper unifies these threads, evaluates a Bayesian-inspired shrinkage and freeze-locking heuristic (EB-OPT) alongside its ablations against fixed-mean and empirical-mean rules, benchmarks all four literatures in one harmonized tournament engine with game-clustered standard errors, tests how frontier LLM agents from Anthropic, OpenAI, and Google behave under numeric and social prompts, and documents a code audit of our original 2013 R simulation.
 
 ## Formal mechanics and welfare benchmarks
 
-Let $N$ players indexed by seat $s \in \{1,\dots,N\}$ hold private cardinal valuations $U_{s,g} \ge 0$ for gifts $g \in \{1,\dots,N\}$. A rule set specifies the per-gift lifetime steal cap $\sigma \in \mathbb{N} \cup \{\infty\}$, the within-round restriction (*once per round* vs. *no immediate steal-back*), and an optional Player-1 final swap turn after the $N$-th gift is unwrapped.
+Let $N$ players indexed by seat $s \in \{1,\dots,N\}$ hold private cardinal valuations $U_{s,g} \ge 0$ for gifts $g \in \{1,\dots,N\}$. A rule set specifies the per-gift lifetime steal cap $\sigma \in \mathbb{N} \cup \{\infty\}$, the within-round restriction (*once per round* vs. *no immediate steal-back*, with a safety cap of 50 steals per round in both our Python and browser engines), and an optional Player-1 final swap turn after the $N$-th gift is unwrapped.
 
-We evaluate any final permutation $\pi$ against two exact benchmarks on the same valuation matrix $U$: random assignment $\bar{U}_{\mathrm{rand}} = \frac{1}{N^2}\sum_{s,g} U_{s,g}$ and the maximum-weight bipartite matching $\bar{U}_{\mathrm{opt}} = \frac{1}{N}\max_\pi \sum_s U_{s,\pi(s)}$ (solved via the Hungarian algorithm). Allocative efficiency is the *surplus captured*:
+We evaluate any final permutation $\pi$ against two exact benchmarks on the same valuation matrix $U$: random assignment $\bar{U}_{\mathrm{rand}} = \frac{1}{N^2}\sum_{s,g} U_{s,g}$ and the maximum-weight bipartite matching $\bar{U}_{\mathrm{opt}} = \frac{1}{N}\max_\pi \sum_s U_{s,\pi(s)}$ (solved via the Hungarian algorithm). When $\bar{U}_{\mathrm{opt}} > \bar{U}_{\mathrm{rand}}$ (i.e., whenever preferences are not identical across all players), allocative efficiency is the *surplus captured*:
 
 $$
 S(\pi) = \frac{\bar{U}(\pi) - \bar{U}_{\mathrm{rand}}}{\bar{U}_{\mathrm{opt}} - \bar{U}_{\mathrm{rand}}}.
 $$
 
-## Empirical-Bayes option-value strategy (EB-OPT)
+Under pure common values ($\alpha = 1$), $\bar{U}_{\mathrm{opt}} = \bar{U}_{\mathrm{rand}}$, so $S(\pi)$ is undefined.
+
+## Shrinkage, option-value, and freeze-locking heuristics (EB-OPT)
 
 ### Round-2 boundary behavior of empirical mean thresholds
 
 In @casselman2014 (`yankee_swap.R`), Strategy #5 steals the best available gift iff its value is strictly greater than the empirical mean of all opened gifts: $\max_{g \in \mathcal{S}} U_{i,g} > \frac{1}{|\mathcal{O}|}\sum_{g \in \mathcal{O}} U_{i,g}$. On Round 2 ($|\mathcal{O}| = 1$, single opened gift $g_1$), the condition reduces to $U_{2,g_1} > U_{2,g_1}$, which is **always false**: Seat 2 *never* steals Gift 1 even if $U_{2,g_1}$ is at the top of the scale. Conversely, changing `>` to `>=` flips the degeneracy to the opposite extreme: Seat 2 *always* steals Gift 1 even if $U_{2,g_1} = 0$. More generally, with only $k = 1$ or $2$ opened gifts, the sample mean is noisy relative to either a known budget prior $\mu_0$ or the player's own brought gift (the idea behind Casselman's Strategy #7, alongside Strategy #6's focus on locking gifts).
 
-Building on Casselman's Strategies #5--#7, we define **EB-OPT** using only a player's legal private information:
+Building on Casselman's Strategies #5--#7, we define **EB-OPT** as a Bayesian-inspired shrinkage heuristic with empirically chosen tuning constants ($\kappa = 1.5$, $c_{\mathrm{opt}} = 0.28$, $c_{\mathrm{freeze}} = 0.25$, $c_{\mathrm{heat}} = 0.12$; not an analytical equilibrium derivation) using only a player's legal private information:
 
-1. **Empirical-Bayes posterior mean:** Shrink the opened-gift mean $\bar{u}_k$ ($k = |\mathcal{O}|$) toward a budget/population prior $\mu_0$ with strength $\kappa = 1.5$—or, in a strictly prior-free variant, toward the player's own brought gift $u_{i,\mathrm{own}}$ with weight 1 until that gift is opened:
+1. **Shrinkage mean:** Blend the opened-gift mean $\bar{u}_k$ ($k = |\mathcal{O}|$) with a budget/population prior $\mu_0$ using weight $\kappa = 1.5$—giving empirical weight $k / (k + 1.5)$, ranging from $0.40$ at $k = 1$ to $0.82$ at $k = 7$—or, in a prior-free variant, blend with the player's own brought gift $u_{i,\mathrm{own}}$ with weight 1 until that gift is opened (note that knowing one's own unopened gift carries private information about the remaining pool):
 
    $$
    \hat{\mu}_k = \frac{\kappa \mu_0 + k \bar{u}_k}{\kappa + k},
    $$
 
-   with sample dispersion $\hat{\sigma}_k$ computed as the sample standard deviation (`ddof = 1`) over $\mathcal{O} \cup \{\mu_0\}$ (or $\mathcal{O} \cup \{u_{i,\mathrm{own}}\}$).
+   with sample dispersion $\hat{\sigma}_k$ computed as the sample standard deviation (`ddof = 1`) over $\mathcal{O} \cup \{\mu_0\}$ (or $\mathcal{O} \cup \{u_{i,\mathrm{own}}\}$; if the player's own gift is the sole opened gift, we fall back to $0.30\,|\hat{\mu}_k|$).
 
-2. **Option-value reservation threshold:** Let $f = \frac{r - 1}{N - 1} \in [0,1]$ denote the fraction of mystery boxes remaining. Opening early carries asymmetric risk—high draws are likely to be stolen while low draws stick—so the steal hurdle starts slightly below $\hat{\mu}_k$ early and converges to $\hat{\mu}_k$ on the final box:
+2. **Option-value reservation threshold:** Let $r = |\mathcal{U}|$ be the number of remaining unopened mystery boxes and $f = \frac{r - 1}{N - 1} \in [0,1]$. Because opening early risks being stuck with a low-value gift nobody steals while high draws are vulnerable to theft, the steal hurdle starts slightly below $\hat{\mu}_k$ early and converges to $\hat{\mu}_k$ on the final box:
 
    $$
    \tau_k = \hat{\mu}_k - c_{\mathrm{opt}}\,\hat{\sigma}_k f \qquad (c_{\mathrm{opt}} = 0.28).
@@ -98,113 +99,116 @@ Building on Casselman's Strategies #5--#7, we define **EB-OPT** using only a pla
 
    Steal $\arg\max_g \mathrm{score}(g)$ if its score exceeds $\tau_k$; otherwise unwrap.
 
-### Out-of-sample head-to-head vs. collective performance
+### Large-sample out-of-sample evaluation and freeze-locking ablation
 
-A key distinction in White Elephant is **individual head-to-head performance** (4v4 mirrored seats at the same table) versus **collective social welfare** (all eight seats running the same rule). @tbl-oos reports 500 out-of-sample 8-player economies per consensus regime ($\alpha \in \{0.25, 0.50, 0.75\}$, $\sigma = 3$, valuations on \$0--\$60 with true mean \$30).
+A critical distinction in White Elephant is **individual head-to-head performance** (4v4 mirrored seats at the same table) versus **collective social welfare** (all eight seats running the same rule). To avoid small-sample noise, @tbl-oos evaluates **5,000 fresh out-of-sample economies** per consensus regime (10,000 mirrored games per head-to-head cell, $N=8$, $\sigma=3$, valuations on \$0--\$60 with true mean \$30; completely independent of the 30 economies used in the LLM study), together with two ablations: disabling freeze-locking (`EB-OPT no freeze`) and holding $\mu = \$30$ fixed while keeping the freeze-locking and option-value terms (`Fixed $30 + Freeze`).
 
-| Regime ($\alpha$) | All-same: Casselman (`>`) | All-same: Fixed \$30 | All-same: EB-OPT ($\mu_0$) | 4v4: EB-OPT vs. Casselman | 4v4: EB-OPT (own) vs. Casselman | 4v4: EB-OPT vs. Fixed \$30 |
-|:---|---:|---:|---:|---:|---:|---:|
-| Low ($\alpha=0.25$) | \$39.28 | **\$40.04** | \$39.32 | **+\$0.70** [+\$0.37, +\$1.04] | **+\$0.73** [+\$0.39, +\$1.07] | +\$0.12 [-\$0.20, +\$0.43] |
-| Mixed ($\alpha=0.50$) | \$34.91 | \$34.74 | \$34.75 | **+\$0.97** [+\$0.63, +\$1.31] | **+\$0.95** [+\$0.61, +\$1.28] | +\$0.01 [-\$0.29, +\$0.32] |
-| High ($\alpha=0.75$) | \$31.07 | \$30.97 | \$31.07 | **+\$2.35** [+\$1.97, +\$2.72] | **+\$1.75** [+\$1.35, +\$2.18] | **+\$0.37** [+\$0.06, +\$0.68] |
+| Regime ($\alpha$) | Collective: Casselman / Fixed \$30 / EB-OPT | 4v4: EB-OPT vs. Casselman (`>`) | 4v4: EB-OPT vs. Fixed \$30 | Freeze ablation (EB-OPT $-$ No Freeze) | 4v4: Fixed \$30 + Freeze vs. Fixed \$30 |
+|:---|---:|---:|---:|---:|---:|
+| Low ($\alpha=0.25$) | \$39.46 / **\$40.10** / \$39.46 | **+\$0.54** $\pm$.05 | **-\$0.14** $\pm$.05 | +\$0.04 $\pm$.03 | +\$0.02 $\pm$.03 |
+| Mixed ($\alpha=0.50$) | **\$34.83** / \$34.78 / \$34.79 | **+\$1.18** $\pm$.06 | -\$0.09 $\pm$.05 | +\$0.03 $\pm$.03 | **+\$0.15** $\pm$.04 |
+| High ($\alpha=0.75$) | **\$30.93** / \$30.79 / \$30.90 | **+\$2.17** $\pm$.06 | **+\$0.12** $\pm$.05 | **+\$0.17** $\pm$.03 | **+\$0.35** $\pm$.04 |
 
-: Out-of-sample evaluation (`bayesian_strategies.py`, 500 economies per regime, $N=8$, $\sigma=3$, 95% paired bootstrap CIs). Bold entries have 95% CIs excluding zero (or highest collective mean). {#tbl-oos}
+: Large-sample out-of-sample evaluation (`bayesian_strategies.py`, 5,000 economies per regime = 10,000 mirrored 4v4 games per cell, $N=8$, $\sigma=3$). Values show mean $\pm$ SE; bold entries have 95% CIs excluding zero (or highest collective mean in the row). {#tbl-oos}
 
-Three lessons stand out. First, a sensible fixed population-mean threshold (\$30) is hard to beat under i.i.d. gift draws: it beats strict-`>` Casselman head-to-head across all three regimes (+\$0.39, +\$1.07, +\$2.24) and achieves the highest *collective* welfare at $\alpha = 0.25$ (\$40.04 vs. \$39.32 for EB-OPT, a -\$0.72 collective tradeoff when everyone plays more aggressively early). Second, both EB-OPT ($\mu_0$) and prior-free EB-OPT (own-gift) decisively beat strict-`>` Casselman head-to-head in every regime (+\$0.70 to +\$2.35). Third, EB-OPT ($\mu_0$) ties Fixed \$30 at $\alpha = 0.25$ and $0.50$ and beats Fixed \$30 at high consensus (+\$0.37 [+\$0.06, +\$0.68]) by exploiting 3rd-steal freeze-locking.
+Three crisp lessons emerge from the ablation:
 
-## Unified cross-paper literature benchmark
+1. **A fixed threshold at the known mean (\$30) is hard to beat under i.i.d. draws.** Plain `Fixed $30` beats strict-`>` Casselman head-to-head by +\$0.59, +\$1.18, and +\$2.07 across the three regimes—virtually identical to EB-OPT's +\$0.54, +\$1.18, and +\$2.17—and achieves the highest collective welfare at $\alpha=0.25$ (\$40.10 vs. \$39.46).
+2. **Updating the mean from opened gifts hurts under known-mean i.i.d. draws.** Holding $\mu = \$30$ fixed (`Fixed $30 + Freeze`) beats full `EB-OPT` head-to-head by **+\$0.22 $\pm$ \$0.05** across *every* consensus regime (and shrinks the collective shortfall at $\alpha=0.25$ from -\$0.64 to -\$0.16), confirming that chasing sample-mean noise on small $k$ is counterproductive when the prior mean is already exact.
+3. **3rd-steal freeze-locking provides a genuine, modest edge under shared tastes.** On EB-OPT, disabling freeze-locking drops its high-consensus edge over Fixed \$30 from +\$0.12 $\pm$ \$0.05 to -\$0.05 $\pm$ \$0.05 (paired freeze contribution **+\$0.17 $\pm$ \$0.03**). Without noisy updating, `Fixed $30 + Freeze` beats plain `Fixed $30` cleanly at mixed consensus (**+\$0.15 $\pm$ \$0.04**) and high consensus (**+\$0.35 $\pm$ \$0.04**, $t = 10.0$), with zero loss at low consensus (+\$0.02 $\pm$ \$0.03).
 
-To examine why sixteen years of White Elephant studies favored different strategies, we compared nine rules inside a single mixed-table tournament engine across six environments modeled on @ghosh2010, @ghenis2013, @casselman2014, and @quigley2026 (@tbl-lit). To avoid unfair oracle comparisons, we separate **Quigley Unopened Oracle\*** (which peeks at the true mean of the remaining wrapped gifts, matching Quigley's `expected_value` specification) from **Fixed Prior ($\mu_0$)** and **EB-OPT (Known Mean $\mu_0$)** (both using only the known distribution mean) and strictly prior-free rules (**Casselman Mean**, **EB-OPT Own-Gift**). Note two modeling notes: Quigley's correlated environment uses unnormalized $0.7 q_j + \sqrt{0.51}\,\varepsilon_{ij}$ with fixed $\tau=0.60$, and Ghosh--Mahdian uses its unscaled $U(0,1)$ thresholds in Casselman's multiplicative model (matching Casselman's script).
+## Harmonized cross-paper literature benchmark
+
+To compare strategies across sixteen years of White Elephant papers inside one shared engine, we built six harmonized environments modeled on @ghosh2010, @ghenis2013, @casselman2014, and @quigley2026 (27,000 total mixed-table games, fixed seeds `202601`--`202606`; @tbl-lit). Several implementation choices differ from the original scripts and should be noted explicitly: all nine strategies—including the **Unopened Oracle\*** (which peeks at the true mean of remaining wrapped boxes, matching Quigley's `expected_value`)—compete at the same mixed tables; Ghosh--Mahdian indexes $\theta_k$ by remaining unopened boxes (whereas Casselman's `yankee_swap.R` Strategy #8 indexes by acting player, which differs after displacement) and uses unscaled $U(0,1)$ thresholds in Casselman's multiplicative model; Quigley's correlated environment uses unnormalized $0.7 q_j + \sqrt{0.51}\,\varepsilon_{ij}$ with fixed $\tau=0.60$; and polarized camps alternate by seat with values clipped to $[0,1]$. Because multiple seats in one game share valuations and interact, all standard errors and average-rank confidence intervals are **game-clustered** (1,000 game-level bootstrap replicates).
 
 | Environment (runs) | GM (2010) | Casselman (`>`) | Quigley ($\tau=.6$) | Fixed Prior ($\mu_0$) | EB-OPT (Own) | EB-OPT ($\mu_0$) | Unopened Oracle\* |
 |:---|---:|---:|---:|---:|---:|---:|---:|
-| Ghosh--Mahdian ($N=10, \sigma=\infty$, 2.5k) | 0.5118 $\pm$.0050 (#3) | 0.5059 $\pm$.0056 (#5) | 0.4819 $\pm$.0059 (#8) | 0.5039 $\pm$.0055 (#6) | 0.5083 $\pm$.0055 (#4) | **0.5164 $\pm$.0054 (#2)** | 0.5560 $\pm$.0053 (#1) |
-| Ghenis 2013 ($N=6, \sigma=3$, 4k) | **0.5783 $\pm$.0036 (#2)** | 0.5670 $\pm$.0038 (#6) | 0.5573 $\pm$.0043 (#7) | 0.5764 $\pm$.0038 (#4) | 0.5753 $\pm$.0037 (#5) | 0.5770 $\pm$.0038 (#3) | 0.6045 $\pm$.0035 (#1) |
-| Casselman 2014 ($N=15, \sigma=3$, 2k) | 0.6469 $\pm$.0067 (#6) | 0.6495 $\pm$.0075 (#5) | 0.6401 $\pm$.0082 (#7) | 0.6568 $\pm$.0077 (#4) | **0.6762 $\pm$.0073 (#2)** | 0.6662 $\pm$.0075 (#3) | 0.6921 $\pm$.0074 (#1) |
-| Quigley Indep ($N=29, \sigma=\infty$, 1k) | 0.8873 $\pm$.0026 (#5) | 0.8826 $\pm$.0027 (#7) | 0.8884 $\pm$.0026 (#3) | 0.8877 $\pm$.0025 (#4) | 0.8811 $\pm$.0027 (#8) | **0.8894 $\pm$.0024 (#2)** | 0.8986 $\pm$.0024 (#1) |
-| Quigley Corr ($N=29, \sigma=\infty$, 1k) | 0.9221 $\pm$.0042 (#7) | 0.9504 $\pm$.0043 (#4) | 0.9448 $\pm$.0040 (#6) | 0.9504 $\pm$.0042 (#5) | 0.9507 $\pm$.0043 (#3) | **0.9562 $\pm$.0043 (#2)** | 0.9737 $\pm$.0043 (#1) |
-| Quigley Polar ($N=29, \sigma=\infty$, 1k) | 0.8785 $\pm$.0028 (#7) | 0.8813 $\pm$.0029 (#5) | **0.8875 $\pm$.0028 (#2)** | 0.8819 $\pm$.0029 (#4) | 0.8842 $\pm$.0028 (#3) | 0.8800 $\pm$.0028 (#6) | 0.8946 $\pm$.0028 (#1) |
-| **Average rank (out of 9)** | **5.00** | **5.33** | **5.50** | **4.50** | **4.17** | **3.00** | **1.00\*** |
+| Ghosh--Mahdian ($N=10, \sigma=\infty$, 6k) | **0.5165 $\pm$.0031 (#2)** | 0.5047 $\pm$.0035 (#6) | 0.4836 $\pm$.0040 (#7) | 0.5068 $\pm$.0037 (#5) | 0.5137 $\pm$.0035 (#3) | 0.5125 $\pm$.0035 (#4) | 0.5555 $\pm$.0034 (#1) |
+| Ghenis 2013 ($N=6, \sigma=3$, 10k) | 0.5775 $\pm$.0022 (#4) | 0.5709 $\pm$.0024 (#6) | 0.5585 $\pm$.0027 (#7) | **0.5804 $\pm$.0025 (#2)** | 0.5759 $\pm$.0022 (#5) | 0.5790 $\pm$.0024 (#3) | 0.6022 $\pm$.0023 (#1) |
+| Casselman 2014 ($N=15, \sigma=3$, 5k) | 0.6516 $\pm$.0045 (#5) | 0.6493 $\pm$.0046 (#6) | 0.6398 $\pm$.0052 (#7) | 0.6600 $\pm$.0049 (#4) | **0.6664 $\pm$.0047 (#2)** | 0.6631 $\pm$.0050 (#3) | 0.6980 $\pm$.0047 (#1) |
+| Quigley Indep ($N=29, \sigma=\infty$, 2k) | 0.8848 $\pm$.0017 (#6) | 0.8892 $\pm$.0017 (#4) | 0.8868 $\pm$.0018 (#5) | 0.8893 $\pm$.0017 (#3) | 0.8821 $\pm$.0018 (#7) | **0.8900 $\pm$.0018 (#2)** | 0.8921 $\pm$.0017 (#1) |
+| Quigley Corr ($N=29, \sigma=\infty$, 2k) | 0.9246 $\pm$.0027 (#7) | 0.9515 $\pm$.0031 (#3) | 0.9420 $\pm$.0027 (#6) | **0.9579 $\pm$.0030 (#2)** | 0.9473 $\pm$.0030 (#5) | 0.9501 $\pm$.0030 (#4) | 0.9735 $\pm$.0029 (#1) |
+| Quigley Polar ($N=29, \sigma=\infty$, 2k) | 0.8802 $\pm$.0020 (#5) | 0.8824 $\pm$.0020 (#4) | 0.8842 $\pm$.0021 (#3) | **0.8843 $\pm$.0019 (#2)** | 0.8793 $\pm$.0020 (#7) | 0.8795 $\pm$.0020 (#6) | 0.8941 $\pm$.0019 (#1) |
+| **Avg rank [95% CI]** | **4.83** [4.33, 5.67] | **4.83** [4.00, 5.33] | **5.83** [5.33, 6.33] | **3.00** [2.67, 4.00] | **4.83** [3.83, 5.33] | **3.67** [2.83, 4.50] | **1.00** [1.00, 1.50] |
 
-: Mixed-table tournament means $\pm$ SE (rank out of 9 strategies; bold marks highest non-oracle mean in each row). Fixed seeds `202601`--`202606`. Ghenis 2013 Naive ranked #9/9 and Always Steal #6--8 in every environment. {#tbl-lit}
+: Harmonized mixed-table tournament means $\pm$ game-clustered SE (rank out of 9 strategies; bold marks highest legal mean per row). Ghenis 2013 Naive ranked #9/9 [9.00, 9.00] and Always Steal #8/9 [7.50, 8.00] in every environment. {#tbl-lit}
 
-Reporting standard errors clarifies what is real versus noise:
+Game-clustered uncertainty keeps the interpretation grounded:
 
-- **Unopened Oracle\* always finishes #1**, because peeking at the exact mean of remaining wrapped boxes is strictly stronger than knowing only the population mean $\mu_0$.
-- **Among legal strategies, EB-OPT ($\mu_0$) has the strongest average rank (3.00)** across all six environments, ahead of Fixed Prior (4.50), Ghosh--Mahdian (5.00), strict Casselman (5.33), and Quigley $\tau=0.6$ (5.50).
-- **Prior-free EB-OPT (Own-Gift) averages 4.17** and leads every legal strategy in Casselman's multiplicative $N=15$ model ($0.6762 \pm 0.0073$ vs. $0.6495 \pm 0.0075$ for strict Casselman).
-- **In Ghenis 2013 ($N=6$), four rules tie within 1 SE:** Ghosh--Mahdian ($0.5783$), EB-OPT $\mu_0$ ($0.5770$), Fixed Prior ($0.5764$), and EB-OPT Own-Gift ($0.5753$) are statistically indistinguishable—all ahead of strict Casselman ($0.5670 \pm 0.0038$) because strict `>` never steals on Round 2.
+- **Fixed Prior ($\mu_0$) and EB-OPT ($\mu_0$) lead legal strategies with overlapping rank CIs** (average ranks 3.00 [2.67, 4.00] and 3.67 [2.83, 4.50]), while Ghosh--Mahdian leads its own pure-common-value game ($0.5165 \pm 0.0031$).
+- **Top-two legal gaps within every environment are small** (within ~1.5 game-clustered SE: $+0.0028 \pm .0047$ in Ghosh--Mahdian, $+0.0014 \pm .0035$ in Ghenis 2013, $+0.0033 \pm .0068$ in Casselman 2014, $+0.0008 \pm .0025$ in Quigley Indep, $+0.0064 \pm .0042$ in Quigley Corr, and $+0.0000 \pm .0029$ in Quigley Polarized). Rather than crowning a single universal winner, the benchmark shows that any sensible threshold near the distribution mean dramatically outperforms naive stealing (#9/9) and always-steal (#8/9), while finite steal caps and valuation structure shift which refined heuristic edges ahead.
 
 ## Multi-lab LLM mechanism-design study (378 games)
 
 We recorded 378 full LLM-agent games across three labs:
 
-- **Six-condition paired factorial (`claude-haiku-5-5`, 180 games):** 30 independent 8-player economies ($\sigma = 3$; 15 low-consensus $\alpha = 0.25$ and 15 high-consensus $\alpha = 0.75$, valuations on \$0--\$60 with an identical distributional prior stated in every prompt). The six conditions isolate: (1) numeric baseline, (2) information-matched office-party framing, (3) office party + one-sentence public table talk, (4) office party + eight workplace titles randomly permuted orthogonal to $U$, and (5--6) Player-1 final-turn variants under both framings.
-- **Mirrored 4v4 same-table arena (`claude-haiku-5-5` vs. Casselman `>=` variant, 60 games):** zero table talk, every seat 1--8 mirrored across A/B games per economy. *(Note: these 60 recorded arena games used the `>=` mean-threshold variant rather than strict `>`.)*
-- **Within-family scaling (`claude-opus-5-5`, 30 games):** exact same 30 numeric-baseline economies (40x higher per-token price than Haiku 5.5).
-- **Cross-lab replication (`openai/gpt-6-luna`, 60 games):** exact same 30 numeric-baseline and workplace-hierarchy economies (sharing the same `role_perm` vector as Haiku 5.5).
+- **Six-condition paired multi-condition study (`claude-haiku-5-5`, 180 games):** 30 independent 8-player economies ($\sigma = 3$; 15 low-consensus $\alpha = 0.25$ and 15 high-consensus $\alpha = 0.75$, valuations on \$0--\$60 with an identical distributional prior stated in every prompt). The six conditions (not a fully crossed factorial) cover: (1) numeric baseline, (2) office-party framing (same distributional prior, social objective), (3) office party + one-sentence public table talk, (4) office party + eight workplace titles randomly permuted orthogonal to $U$, and (5--6) Player-1 final-turn variants under both framings.
+- **Mirrored 4v4 same-table arena (`claude-haiku-5-5` vs. Casselman `>=` variant, 60 games):** zero table talk, every seat 1--8 mirrored across A/B games per economy. *(These 60 historical arena games used the `>=` mean-threshold variant rather than strict `>`.)*
+- **Within-family scaling (`claude-opus-5-5`, 30 games):** exact same 30 numeric-baseline economies (~29x actual estimated spend: \$4.65 vs. \$0.16; 40x configured per-token price).
+- **Cross-lab replication (`openai/gpt-6-luna`, 60 games):** exact same 30 numeric-baseline and workplace-hierarchy economies (sharing the same `role_perm` vector as Haiku 5.5, and without a separate `social_only` control).
 - **Office-party gift comparison (`gemini-4-helium` and `claude-haiku-5-5`, 48 games):** 24 paired games each using an $8 \times 8$ valuation matrix elicited via `gemini-4-helium` for eight fictional office personas over real ~\$30 gifts. `gemini-4-helium` appears only in this 24-game set.
 
-*Implementation disclosures:* In `claude-opus-5-5`, the JSON schema key `private_thought` was renamed to `reasoning` to avoid a false-positive refusal; across all runs, any illegal or unparseable steal falls back cleanly to opening the next wrapped box.
+*Implementation disclosures:* In `claude-opus-5-5`, the JSON field `private_thought` was renamed to `reasoning` (and its output ceiling was 3,072 tokens vs. Haiku's 2,048) to avoid a false-positive refusal. Across runs, unparseable responses were retried with exponential backoff, while any parsed illegal steal target (or exhausted retry) defaulted to opening the next wrapped box. All logistic regressions below use weak $L_2$ regularization ($\lambda = 10^{-4}$), verified full-sample BFGS convergence, CR1 economy-clustered sandwich standard errors with a $t_{29}$ reference distribution, and 1,500 economy-clustered bootstrap replicates (100% retained).
 
-### Finding 1: Cross-lab Boss Immunity Tax on *who gets targeted*
+### Finding 1: Cross-lab Boss Immunity Tax on targeting the VP
 
-In the workplace-hierarchy condition, eight titles ranging from *VP of Operations (skip-level boss)* to *Summer Intern* were randomly assigned to seats independently of $U$. Controlling for best stealable gift value, steal count, remaining unopened boxes, and victim seat in a logistic regression on stealing the actor's #1 stealable gift (with economy-clustered bootstrap 95% CIs):
+In the workplace-hierarchy condition, eight titles ranging from *VP of Operations (skip-level boss)* to *Summer Intern* were randomly assigned to seats independently of $U$. We define the **Boss Immunity Tax** as the fitted logistic coefficient ratio $-\beta_{\mathrm{VP}} / \beta_{\mathrm{val}}$—a model-implied dollar-equivalent hurdle (not an observed monetary transfer)—controlling for best stealable gift value, steal count, remaining unopened boxes, and victim seat. Because who holds the best gift later in a game depends on earlier moves, these regressions measure conditional behavioral associations rather than fully unconditional causal effects:
 
-- **Claude Haiku 5.5:** `victim_is_VP` $\beta = -1.80$ ($z = -3.27$, $p = 0.0011$), implying a **+\$4.62 [\$1.06, \$8.57]** Boss Immunity Tax. When titles are hidden on the exact same seats (placebo check), the effect vanishes ($\beta = +0.61$, $-\$1.09$ [-\$3.44, +\$0.55]). Notably, Haiku's tax on stealing *anything at all* is near zero (+\$0.66 [-\$1.05, +\$2.57])—coworkers redirect steals away from the VP onto other seats rather than refraining from stealing altogether.
-- **OpenAI GPT-6 Luna:** `victim_is_VP` $\beta = -1.74$ ($z = -5.24$, $p < 0.0001$), implying a **+\$16.31 [\$11.60, \$22.08]** Boss Immunity Tax (placebo without titles: $\beta = +0.55$, $-\$2.47$ [-\$5.69, +\$1.30]). The two models have nearly identical log-odds effects ($\beta \approx -1.8$); Luna's implied dollar tax is larger because Luna responds less steeply to gift value ($\beta_{\mathrm{val}} = 0.107$ vs. $0.390$). Luna also reduces stealing overall when the VP holds the best gift (+\$6.87 [\$3.40, \$10.03]), spares the Intern at a similar rate (9.1% vs. 8.8% for the VP), and cites titles on 69.9% of turns (vs. 30.0% in Haiku).
+- **Claude Haiku 5.5:** `victim_is_VP` $\beta = -1.80$ (economy-clustered $t_{29} = -2.29$, $p = 0.0294$), implying a **+\$4.62 [\$1.06, \$8.57]** Boss Immunity Tax on stealing the VP's top gift. In the matched `social_only` control without titles, the same seats show no penalty ($\beta = +0.61$, $p = 0.195$, $-\$1.09$ [-\$3.44, +\$0.55]). Haiku's tax on stealing *anything at all* is near zero (+\$0.66 [-\$1.05, +\$2.57]), indicating coworkers redirected steals to other seats rather than stealing less overall.
+- **OpenAI GPT-6 Luna:** `victim_is_VP` $\beta = -1.74$ (economy-clustered $t_{29} = -6.20$, $p < 0.0001$), implying a **+\$16.31 [\$11.60, \$22.08]** Boss Immunity Tax within the randomized-title hierarchy games (vs. $\beta = +0.55$, $p = 0.161$ on the same seats in `numeric_base`). Both labs exhibit nearly identical log-odds effects ($\beta \approx -1.8$); Luna's dollar equivalent is larger because it responds less steeply to gift value ($\beta_{\mathrm{val}} = 0.107$ vs. $0.390$). Unlike Haiku, Luna also steals less overall when the VP holds the best gift (+\$6.87 [\$3.40, \$10.03]), spares the Intern at a similar rate (9.1% vs. 8.8% for the VP), and cites titles on 69.9% of turns (vs. 30.0% in Haiku).
 
-**Crucial negative result on final payoffs:** Although the VP seat averaged \$32.61 in Haiku and \$31.89 in Luna, **titles did not cause those low scores.** Both labs used the same `role_perm`, and without titles those exact seats already averaged \$31.73 (Haiku) and \$31.40 (Luna). The paired causal effect of adding titles on the VP seat's final payoff is **+\$0.88 [-\$2.41, +\$4.42]** in Haiku (whose VP stole on 66.1% of turns) and **+\$0.49 [-\$5.85, +\$6.89]** in Luna (whose VP stole on only 26.7% of turns).
+**Unconditional paired checks and final payoffs:** Avoiding conditioning on game state, the mean number of steals suffered by the assigned VP seat moved from 1.53 to 1.33 in Haiku (paired $\Delta = -0.20$ [-0.57, +0.17]) and from 1.30 to 0.70 in Luna ($\Delta = -0.60$ [-1.07, -0.13], alongside 3.57 fewer total steals/game under Luna's hierarchy prompt vs. numeric baseline—note that Luna lacked a `social_only` control, so its between-condition comparison bundles titles with office-party framing). Neither lab shows a detectable shift in the VP seat's final payoff: **+\$0.88 [-\$2.41, +\$4.42]** in Haiku (\$32.61 vs. \$31.73; VP stole 66.1%) and **+\$0.49 [-\$5.85, +\$6.89]** in Luna (\$31.89 vs. \$31.40; VP stole 26.7%). Both intervals remain wide enough to include modest gains or losses.
 
-### Finding 2: Pure social framing nudges thresholds and bonus swaps, not total welfare
+### Finding 2: Social-prompt framing shifts Player-1 bonus swaps, not total welfare
 
-Switching Haiku 5.5 solely from the numeric baseline to information-matched office-party framing shifts the raw 50% steal threshold from \$29.98 to \$30.94 (+\$0.96 raw; covariate-adjusted shift +\$0.77, economy-clustered 95% CI [-\$0.09, +\$1.47]) and cuts Player 1's use of the final bonus swap from 97% (29/30) to 73% (22/30), while aggregate welfare moves +\$0.42 [-\$0.25, +\$1.23]. Adding one-sentence cheap talk adds +\$0.01 [-\$0.60, +\$0.62]. In 25-rollout full-information continuation rollouts (assuming Casselman opponents, so partly reflecting hindsight over unopened gifts), declining a hindsight-positive steal carries \$5.09--\$6.26 in actor opportunity cost alongside +\$3.38--\$4.41 in gains for the other seven players.
+Switching Haiku 5.5 from the numeric-maximization prompt (which explicitly mentions re-steal risk and freeze-locking) to the office-party prompt (same distributional prior, balancing gift value against awkwardness and fairness) cuts Player 1's use of the final bonus swap from 97% (29/30) to 73% (22/30; exact paired McNemar $p = 0.039$), shifts the raw 50% steal threshold from \$29.98 to \$30.94 (covariate-adjusted shift +\$0.77, economy-clustered CI [-\$0.09, +\$1.47]), and leaves aggregate welfare statistically flat (+\$0.42 [-\$0.25, +\$1.23]; adding one-sentence cheap talk adds +\$0.01 [-\$0.60, +\$0.62]). Adding the Player-1 bonus turn lifts Seat 1 by +\$14.69 while changing per-person table welfare by +\$0.10 (CI spanning zero). In exploratory 25-rollout full-information continuation diagnostics (counting steals with estimated advantage $> \$0.50$ under Casselman `>=` opponents, sharing the same 25 draws for selection and estimation, and averaging game-level conditional means), declined steals carried \$5.09--\$6.26 in estimated actor cost alongside +\$3.38--\$4.41 in gains for other players.
 
-### Finding 3: LLMs roughly match simple thresholds; 40x spend adds little
+### Finding 3: LLMs roughly match simple thresholds; 29x spend adds little
 
-@tbl-scaling compares all three LLMs against classical and Empirical-Bayes rules on the exact same 30 numeric-baseline economies.
+@tbl-scaling compares all three LLMs against classical and shrinkage rules on the exact same 30 numeric-baseline economies and box piles.
 
 | Agent / strategy | All 30 (\$) | Low $\alpha$ (\$) | High $\alpha$ (\$) | 50% thresh | Adapt slope [95% CI] | Freeze prem. [95% CI] |
 |:---|---:|---:|---:|---:|---:|---:|
 | Casselman Mean (strict `>`) | 34.87 | 39.84 | 29.90 | adaptive | 1.00 | \$0.00 |
-| EB-OPT (Known Mean $\mu_0$) | 34.81 | 39.46 | 30.16 | adaptive | $\sim 0.75$ | $+0.25\hat{\sigma}$ |
+| EB-OPT (Known Mean $\mu_0$) | 34.81 | 39.46 | 30.16 | adaptive | 0.40--0.82 | $+0.25\hat{\sigma}$ |
 | Fixed \$30 Prior | 34.62 | 39.46 | 29.77 | \$30.00 | 0.00 | \$0.00 |
 | `claude-opus-5-5` (cued numeric) | 34.43 | 39.15 | 29.72 | \$29.20 | $-0.021$ [-0.140, 0.085] | +\$4.76 [0.69, 8.10] |
 | `claude-haiku-5-5` (cued numeric) | 34.31 | 39.34 | 29.28 | \$30.33 | $+0.020$ [-0.092, 0.107] | +\$1.92 [0.40, 6.14] |
 | `openai/gpt-6-luna` (cued numeric) | 34.01 | 38.33 | 29.68 | \$30.60 | $-0.091$ [-0.219, 0.018] | +\$4.94 [3.87, 13.05] |
 | Ghosh--Mahdian (2010) | 33.94 | 37.79 | 30.08 | $\theta_k$ | 0.00 | \$0.00 |
-| Ghenis 2013 Naive | 34.00 | 38.38 | 29.61 | random | 0.00 | \$0.00 |
+| Ghenis 2013 Naive | 33.54 | 37.38 | 29.69 | random | 0.00 | \$0.00 |
 
-: 30-economy paired all-same-strategy comparison (numeric baseline, exact same box piles; economy-clustered bootstrap 95% CIs on adaptation slope and freeze-lock premium). {#tbl-scaling}
+: 30-economy paired all-same-strategy comparison on exact shared box piles (numeric baseline; economy-clustered bootstrap 95% CIs on adaptation slope and freeze-lock premium). {#tbl-scaling}
 
-Three nuances guard against over-interpreting @tbl-scaling:
+Three patterns stand out (all subgroup contrasts below are exploratory without multiplicity adjustment):
 
-1. **All-same-table differences among top rules are small:** Across these 30 economies, EB-OPT minus strict Casselman is $-\$0.06$ [-\$0.76, +\$0.70] (a statistical tie), and Haiku 5.5 finished in a dead heat in our 60-game 4v4 same-table arena against the `>=` Casselman bot (\$34.49 vs. \$34.53; $\Delta = -\$0.05$ [-\$1.96, +\$1.97]). Only at high consensus ($\alpha=0.75$) does EB-OPT significantly outperform Haiku (+\$0.87 [+\$0.31, +\$1.49]) and Opus (+\$0.44 [+\$0.02, +\$0.88]).
-2. **Zero updating from opened gifts is Bayes-optimal here:** Because gifts in our synthetic economies are independent draws with known population mean \$30 (stated in the prompt), opened gifts carry no information about remaining unopened boxes. All three LLMs stay near a \$30 threshold with ~0 adaptation slope—which is rational for i.i.d. draws rather than a cognitive error.
-3. **Freeze-locking was prompt-cued, and Opus's edge is fragile:** The numeric system prompt explicitly instructed agents to consider `"freeze-locking (3rd steal makes a gift permanently safe)"`. Under office-party framing without that hint, Haiku's freeze-lock premium drops to +\$0.29 [-\$1.23, +\$1.72]. Meanwhile, spending 40x more on Opus 5.5 yields +\$0.12 [-\$0.21, +\$0.55] overall (paired $t$-test $p=0.532$); its +\$0.44 [+\$0.03, +\$1.09] bootstrap edge in high consensus comes from 9/15 exact ties, with a single economy driving 71.1% of the difference (paired $t$-test $p=0.182$).
+1. **Top rules cluster closely:** Across all 30 economies, EB-OPT minus strict Casselman is $-\$0.06$ [-\$0.76, +\$0.70], Haiku 5.5 tied the `>=` Casselman bot in our 60-game 4v4 arena (\$34.49 vs. \$34.53; $\Delta = -\$0.05$ [-\$1.96, +\$1.97]), and GPT-6 Luna trailed EB-OPT overall ($-\$0.80$ [-\$1.53, -\$0.11]). In high consensus ($\alpha=0.75$), EB-OPT outperformed Haiku (+\$0.87 [+\$0.31, +\$1.49], paired $t$-test $p = 0.018$) and edged out Opus (+\$0.44 [+\$0.02, +\$0.88], paired $t$-test $p = 0.079$, sensitive to inference method).
+2. **Near-zero empirical-mean updating makes sense for i.i.d. draws:** When gifts are independent draws with stated mean ~\$30, opened gifts carry no information about the raw expected value of the next wrapped box (though they can still affect continuation values and re-steal risk). All three LLMs keep thresholds near \$30 with ~0 adaptation slopes.
+3. **Freeze-locking was prompt-cued, and Opus's edge over Haiku is fragile:** The numeric prompt explicitly asked agents to reason about `"freeze-locking (3rd steal makes a gift permanently safe)"`. Under office-party framing without that hint, Haiku's freeze-lock premium drops to +\$0.29 [-\$1.23, +\$1.72]. Spending ~29x more on Opus 5.5 yields +\$0.12 [-\$0.21, +\$0.55] overall (paired $t$-test $p = 0.532$); its +\$0.44 [+\$0.03, +\$1.09] bootstrap edge in high consensus comes from 9/15 exact ties, with one economy accounting for 71.1% of the gain (paired $t$-test $p = 0.182$).
 
 ## Appendix: Audit of `white_elephant.R` (2013)
 
 Re-inspecting our December 2013 R implementation (@ghenis2013) revealed three bugs:
 
-1. **Transposed `RankMap()`:** In R, `apply(U, 1, function(x) rank(-x))` returns a transposed $N \times N$ matrix (gifts $\times$ players). Binding `melt()` columns without `t()` paired player $p$'s gift $g$ with player $g$'s rank of gift $p$, creating the 2013 post's anomalous claim that Seat 6 was slightly *more* likely to get their least-favorite gift (+0.6% in the 2013 run; +0.23 pp in our seed-2013 port).
-2. **Stale `is.stealable` on round reset:** At the start of each new round, `Play()` reset `stolen.this.round := F` before calling `ChooseGift()`, but only recomputed `is.stealable` *after* `ChooseGift()` returned—blocking every incoming player from stealing any gift stolen in the prior round.
+1. **Transposed `RankMap()` (reporting bug):** In R, `apply(U, 1, function(x) rank(-x))` returns a transposed $N \times N$ matrix (gifts $\times$ players). Binding `melt()` columns without `t()` paired player $p$'s gift $g$ with player $g$'s rank of gift $p$, creating the 2013 post's anomalous claim that Seat 6 was slightly *more* likely to get their least-favorite gift (+0.6% in the 2013 run; +0.23 pp in our seed-2013 port).
+2. **Stale `is.stealable` on round reset (gameplay bug):** At the start of each new round, `Play()` reset `stolen.this.round := F` before calling `ChooseGift()`, but only recomputed `is.stealable` *after* `ChooseGift()` returned—blocking every incoming player from stealing any gift stolen in the prior round.
 3. **Swapped `run` labels:** `sort(rep(seq(n.players), n.runs))` swapped arguments.
 
-@tbl-audit reports 10,000 paired simulations ($N=6$, $\alpha=0.5$, seed 2013) comparing the buggy port, the fixed 2013 baseline, and Casselman's strict-`>` mean-threshold rule with and without the Player-1 final turn.
+@tbl-audit reports 10,000 paired simulations ($N=6$, $\alpha=0.5$, seed 2013), decomposing the reporting bug from the gameplay bug and comparing against Casselman's strict-`>` mean-threshold rule.
 
 | Scenario | Mean $U$ | Surplus | Seat 1 | Seat 2 | Seat 6 | S6 vs 1--5 (#1) | S6 vs 1--5 (#6) |
 |:---|---:|---:|---:|---:|---:|---:|---:|
-| 2013 buggy R port | 0.5466 | 30.9% | 0.5104 | 0.5090 | 0.6385 | +2.05 pp | +0.23 pp |
+| 2013 buggy R port (both bugs) | 0.5466 | 30.9% | 0.5104 | 0.5090 | 0.6385 | +2.05 pp | +0.23 pp |
+| 2013 rank fixed, stale flags kept | 0.5466 | 30.9% | 0.5104 | 0.5090 | 0.6385 | +26.43 pp | $-8.16$ pp |
 | 2013 fixed (naive rule) | 0.5505 | 33.6% | 0.4961 | 0.4923 | 0.6923 | +50.12 pp | $-9.87$ pp |
 | Casselman Mean (strict `>`, no P1) | 0.5696 | 46.0% | 0.4972 | 0.4967 | 0.6950 | +37.81 pp | $-10.93$ pp |
 | Casselman + P1 final turn | 0.5710 | 46.9% | **0.7010** | **0.4700** | 0.6128 | +14.47 pp | $-3.22$ pp |
 
-: Audit of Ghenis (2013) ($N=6$, 10,000 runs, $\alpha=0.5$, $\sigma=3$, seed 2013). Fixing the two gameplay/reporting bugs reveals a +50.1 pp favorite-gift advantage for Seat 6. Adding the Player-1 final turn lifts Seat 1 by +0.204 to #1 while taking the largest bite out of Seat 6 ($-0.082$); Seat 2 loses only $-0.027$ yet ends up worst because it started near the bottom. {#tbl-audit}
+: Audit of Ghenis (2013) ($N=6$, 10,000 runs, $\alpha=0.5$, $\sigma=3$, seed 2013). Fixing the transposed rank matrix alone shifts Seat 6's favorite-gift advantage from +2.05 pp to +26.43 pp; fixing stale steal flags doubles it again to +50.12 pp. Adding the Player-1 final turn lifts Seat 1 by +0.204 to #1 while taking the largest bite out of Seat 6 ($-0.082$); Seat 2 loses $-0.027$ (comparable to Seat 3's $-0.023$) yet finishes lowest because it started near the bottom. {#tbl-audit}
 
 ## Limitations and future work
 
-Our LLM experiments measure prompt-framed behavior in synthetic economies (and LLM-elicited persona valuations in the 48-game office-party set) rather than incentivized human play; collecting human valuation matrices and live human games remains an important validation step. Testing whether LLMs update empirically when gift means are *unknown* or drawn from a random-effects hyperprior—where updating from opened gifts is actually Bayes-optimal—and deriving exact Bayes--Nash equilibria for finite $\sigma=3$ are natural next directions.
+Our LLM experiments measure prompt-framed behavior in synthetic economies (and LLM-elicited persona valuations in the 48-game office-party set) rather than incentivized human play; collecting human valuation matrices and live human games remains an important validation step. Adding a `social_only` control for OpenAI GPT-6 Luna would cleanly separate workplace titles from social framing across labs. Finally, testing environments where gift quality comes from an *unknown* hyperprior—where updating from opened gifts actually improves unopened-box prediction—and deriving exact Bayes--Nash equilibria for finite $\sigma = 3$ are natural next directions.
 
 ## References {.unnumbered}
 

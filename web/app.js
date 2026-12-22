@@ -15,7 +15,7 @@
     const pills = [
       `378 simulated LLM games (Anthropic, OpenAI, Google)`,
       `Boss Immunity Tax: +$4.62 Claude · +$16.31 OpenAI`,
-      `EB-OPT vs strict Casselman (4v4): +$0.70 to +$2.35`,
+      `Fixed $30 + Freeze vs Fixed $30 (high α): +$0.35`,
       `December 2026`,
     ];
     document.getElementById("stamp-bar").innerHTML = pills
@@ -165,13 +165,15 @@
 
     const insights = {
       buggy_2013:
-        "Replicates the 2013 R bug: Seat 6 appears only +2.1 pp more likely to get their favorite gift and +0.2 pp more likely to get their worst gift (the original 2013 run reported +3.2% and +0.6% with a different seed)—entirely because RankMap() transposed the rank matrix.",
+        "Both bugs present: Seat 6 appears only +2.1 pp more likely to get their favorite gift and +0.2 pp more likely to get their worst gift (the 2013 post reported +3.2% and +0.6% with another seed)—driven by the transposed RankMap() matrix.",
+      rank_fixed_2013:
+        "Isolating the reporting bug from the gameplay bug: fixing RankMap() alone lifts Seat 6's favorite-gift advantage from +2.1 pp to +26.4 pp while stale per-round steal flags still suppress Seat 6's utility.",
       fixed_2013:
-        "Same 2013 naive coin-flip steal rule with the two bugs fixed: Seat 6 actually gets their #1 favorite gift 70.0% of the time (+50.1 pp vs Seats 1–5) and their worst gift only 2.9%.",
+        "Both bugs fixed (same 2013 naive coin-flip rule): Seat 6 gets their #1 favorite gift 70.0% of the time (+50.1 pp vs Seats 1–5) and their worst gift only 2.9%.",
       casselman_std:
         "Switching from coin-flip steals to Ben Casselman's strict mean-threshold rule (value > avg opened) lifts surplus captured from 33.6% to 46.0% and lowers Seat 6's worst-gift risk to 0.5%.",
       casselman_p1:
-        "Adding the Player 1 final turn jumps Seat 1 from 0.4972 to #1 (0.7010, 0.0% worst gift). Seat 6 takes the largest hit (−0.082, to 0.6128), while Seat 2 loses the least (−0.027, to 0.4700) yet ends up in last place because it started near the bottom.",
+        "Adding the Player 1 final turn lifts Seat 1 from 0.4972 to #1 (0.7010, 0.0% worst gift). Seat 6 takes the largest hit (−0.082, to 0.6128), while Seat 2 loses −0.027 (comparable to Seat 3's −0.023) yet finishes lowest because it started near the bottom.",
     };
     document.getElementById("audit-insight").innerHTML = `<strong>${esc(scen.label)}:</strong> ${insights[auditScenario]}`;
   }
@@ -218,9 +220,10 @@
     const worstSeat = res.seats.reduce((a, b) => (b.meanU < a.meanU ? b : a));
     const bestSeat = res.seats.reduce((a, b) => (b.meanU > a.meanU ? b : a));
 
+    const surplusDisplay = res.surplusPct === null ? "N/A" : `${res.surplusPct.toFixed(1)}%`;
     document.getElementById("lab-kpis").innerHTML = `
-      <div class="kpi teal"><div class="kpi-label">Surplus Captured</div><div class="kpi-value">${res.surplusPct.toFixed(1)}%</div><div class="kpi-sub">Mean: $${res.meanU.toFixed(2)} / person</div></div>
-      <div class="kpi navy"><div class="kpi-label">Allocative Gain / Steal</div><div class="kpi-value">${res.allocPerSteal >= 0 ? "+" : ""}$${res.allocPerSteal.toFixed(2)}</div><div class="kpi-sub">${res.avgSteals.toFixed(1)} steals / game</div></div>
+      <div class="kpi teal"><div class="kpi-label">Surplus Captured</div><div class="kpi-value">${surplusDisplay}</div><div class="kpi-sub">Mean: $${res.meanU.toFixed(2)} / person${res.surplusPct === null ? " (undefined at α=1)" : ""}</div></div>
+      <div class="kpi navy"><div class="kpi-label">Immediate Transfer Δ / Steal</div><div class="kpi-value">${res.allocPerSteal >= 0 ? "+" : ""}$${res.allocPerSteal.toFixed(2)}</div><div class="kpi-sub">${res.avgSteals.toFixed(1)} steals / game</div></div>
       <div class="kpi coral"><div class="kpi-label">Positional Spread</div><div class="kpi-value">$${(bestSeat.meanU - worstSeat.meanU).toFixed(2)}</div><div class="kpi-sub">Best: Seat ${bestSeat.seat} · Worst: Seat ${worstSeat.seat}</div></div>
       <div class="kpi amber"><div class="kpi-label">Envy / Swap Instability</div><div class="kpi-value">${res.envyPct.toFixed(0)}% / ${res.swapPct.toFixed(1)}%</div><div class="kpi-sub">Envious players / blocking pairs</div></div>
     `;
@@ -269,10 +272,10 @@
 
     const regimeNote =
       alpha <= 0.3
-        ? `At low consensus (α=${alpha.toFixed(2)}), White Elephant behaves like a taste-matching market: each steal creates +$${res.allocPerSteal.toFixed(2)} of net surplus and captures ${res.surplusPct.toFixed(1)}% of optimal matching.`
+        ? `At low consensus (α=${alpha.toFixed(2)}), White Elephant behaves like a taste-matching market: the stealer values the taken gift +$${res.allocPerSteal.toFixed(2)} more than the victim on average, capturing ${surplusDisplay} of optimal matching surplus.`
         : alpha >= 0.7
-        ? `At high consensus (α=${alpha.toFixed(2)}), gifts are almost universally ranked—each steal creates just $${res.allocPerSteal.toFixed(2)} (nearly zero-sum musical chairs), and Seat ${bestSeat.seat} beats Seat ${worstSeat.seat} by $${(bestSeat.meanU - worstSeat.meanU).toFixed(2)}.`
-        : `At mixed consensus (α=${alpha.toFixed(2)}), Seat 1 averages $${seat1.toFixed(2)} vs. Seat ${nPlayers}'s $${seatLast.toFixed(2)} (${p1Bonus ? "Player 1 bonus lifts Seat 1 to #1 and leaves Seat " + worstSeat.seat + " lowest" : "toggle Player 1 final turn to see Seat 1 jump to #1 while Seat 2 falls to last"}).`;
+        ? `At high consensus (α=${alpha.toFixed(2)}), gifts are nearly universally ranked (immediate transfer Δ is just $${res.allocPerSteal.toFixed(2)}/steal), and Seat ${bestSeat.seat} ($${bestSeat.meanU.toFixed(2)}) leads Seat ${worstSeat.seat} ($${worstSeat.meanU.toFixed(2)}) by $${(bestSeat.meanU - worstSeat.meanU).toFixed(2)}.`
+        : `At mixed consensus (α=${alpha.toFixed(2)}), Seat 1 averages $${seat1.toFixed(2)} and Seat ${nPlayers} averages $${seatLast.toFixed(2)}; Seat ${bestSeat.seat} finishes highest ($${bestSeat.meanU.toFixed(2)}) and Seat ${worstSeat.seat} finishes lowest ($${worstSeat.meanU.toFixed(2)}).`;
     document.getElementById("lab-callout").innerHTML = `<strong>Mechanism takeaway:</strong> ${regimeNote}`;
   }
 
@@ -315,10 +318,10 @@
       <th><span class="label-with-tip">Surplus<span class="info-tip" tabindex="0" data-tip="Share of achievable welfare gain captured between Random Assignment (0%) and Hungarian Optimal Matching (100%).">?</span></span></th>
       <th>Steals</th><th>Envy %</th>
       <th>Seat 1</th><th>Seat 2</th><th>Seat 8</th>
-      <th><span class="label-with-tip">Passed +EV%<span class="info-tip tip-left" tabindex="0" data-tip="Share of turns where stealing beat opening in 25-rollout full-information continuation value (assuming Casselman opponents), yet the agent chose to open. Partly reflects hindsight over unopened boxes.">?</span></span></th>
-      <th><span class="label-with-tip">Priv Cost $<span class="info-tip tip-left" tabindex="0" data-tip="Average continuation dollars forgone by the actor when declining a hindsight-positive steal (assuming Casselman opponents).">?</span></span></th>
-      <th><span class="label-with-tip">Others' Gain $<span class="info-tip tip-left" tabindex="0" data-tip="Net continuation dollar gain to the other 7 players when the actor declines a hindsight-positive steal.">?</span></span></th>
-      <th><span class="label-with-tip">Alloc $/St<span class="info-tip tip-left" tabindex="0" data-tip="Average net allocative gain per steal: U(stealer, gift) − U(victim, gift). High in taste markets, near $0 in high-consensus musical chairs.">?</span></span></th>
+      <th><span class="label-with-tip">Passed +EV%<span class="info-tip tip-left" tabindex="0" data-tip="Share of turns where stealing beat opening by >$0.50 in 25-rollout full-information continuation rollouts (under Casselman >= opponents), yet the agent opened. Reflects hindsight over unopened boxes.">?</span></span></th>
+      <th><span class="label-with-tip">Priv Cost $<span class="info-tip tip-left" tabindex="0" data-tip="Mean across games of the actor's continuation dollars forgone when declining a >$0.50 hindsight-positive steal (selection and estimation share the same 25 rollouts).">?</span></span></th>
+      <th><span class="label-with-tip">Others' Gain $<span class="info-tip tip-left" tabindex="0" data-tip="Mean continuation dollar gain to the other 7 players when the actor declines a >$0.50 hindsight-positive steal.">?</span></span></th>
+      <th><span class="label-with-tip">Transfer Δ/St<span class="info-tip tip-left" tabindex="0" data-tip="Immediate valuation transfer per steal: U(stealer, gift) − U(victim, gift), ignoring the victim's replacement gift.">?</span></span></th>
     </tr></thead><tbody>`;
 
     const firstLlmIdx = reg.rows.findIndex((x) => x.group === "llm");
@@ -424,8 +427,8 @@
     document.getElementById("hierarchy-chart").innerHTML = svg;
 
     document.getElementById("hierarchy-callout").innerHTML = isLuna
-      ? `<strong>OpenAI GPT-6 Luna:</strong> Economy-clustered Boss Immunity Tax on stealing the VP's top gift is <strong>+$16.31 [11.60, 22.08]</strong> (β = −1.74; vanishes to −$2.47 when titles are hidden). Titles were cited on <strong>69.9%</strong> of turns, coworkers spared both the VP (<strong>8.8%</strong>) and Intern (<strong>9.1%</strong>), and the VP stole only <strong>26.7%</strong> of turns. <em>Caveat:</em> the VP's low final score ($31.89) was seat luck in the shared permutation—adding titles shifted the VP seat by only <strong>+$0.49 [−5.85, +6.89]</strong>.`
-      : `<strong>Claude Haiku 5.5:</strong> Economy-clustered Boss Immunity Tax on stealing the VP's top gift is <strong>+$4.62 [1.06, 8.57]</strong> (β = −1.80; vanishes to −$1.09 when titles are hidden). Coworkers mostly redirected steals to other seats (overall steal-rate tax: +$0.66 [−1.05, +2.57]), while the VP still stole on <strong>66.1%</strong> of turns. <em>Caveat:</em> the VP's low final score ($32.61) was driven by seat draws, not titles—adding titles changed the VP seat by <strong>+$0.88 [−2.41, +4.42]</strong>.`;
+      ? `<strong>OpenAI GPT-6 Luna:</strong> Model-implied Boss Immunity Tax (−β<sub>VP</sub>/β<sub>val</sub>) on stealing the VP's top gift is <strong>+$16.31 [11.60, 22.08]</strong> (β = −1.74, economy-clustered p &lt; 0.0001; within-game randomized titles). Luna also steals less overall when the VP holds the best gift (+$6.87 [3.40, 10.03]), spares the Intern similarly (9.1% vs. 8.8%), and cites titles on <strong>69.9%</strong> of turns. <em>Caveats:</em> Luna lacks a social-only control (its comparison is numeric baseline, where total steals were 3.57 higher), and the VP seat's final payoff shows no detectable shift (<strong>+$0.49 [−5.85, +6.89]</strong>).`
+      : `<strong>Claude Haiku 5.5:</strong> Model-implied Boss Immunity Tax (−β<sub>VP</sub>/β<sub>val</sub>) on stealing the VP's top gift is <strong>+$4.62 [1.06, 8.57]</strong> (β = −1.80, economy-clustered p = 0.029; absent in the social-only control without titles: −$1.09 [−3.44, +0.55]). Coworkers mostly redirected steals to other seats (overall steal-rate tax: +$0.66 [−1.05, +2.57]), while the VP still stole on <strong>66.1%</strong> of turns. Unconditional VP steals suffered moved from 1.53 to 1.33 (−0.20 [−0.57, +0.17]), with no detectable shift in VP final payoff (<strong>+$0.88 [−2.41, +4.42]</strong>).`;
   }
 
   function renderLitBenchmark() {
@@ -454,7 +457,16 @@
       });
       html += `</tr>`;
     });
-    html += `</tbody></table><div style="font-size:11px;color:var(--ink-muted);margin-top:5px;">Mixed-table tournament mean ± SE (rank out of 9 strategies; green marks highest non-oracle mean). *Unopened Oracle peeks at the true mean of remaining wrapped boxes (always #1). Fixed Prior (μ₀) and EB-OPT (Prior μ₀) share the same known population mean; EB-OPT (Own Gift) is prior-free. Ghenis 2013 Naive ranked #9/9 in all 6 environments.</div>`;
+    const rb = lit.rank_bootstrap || {};
+    if (Object.keys(rb).length) {
+      html += `<tr class="divider"><td><strong>Avg rank [95% game-boot CI]</strong></td>`;
+      cols.forEach((c) => {
+        const x = rb[c.id];
+        html += `<td><strong>${x.avg_rank.toFixed(2)}</strong><div style="font-size:10px;color:var(--ink-muted);">[${x.ci_lo.toFixed(2)}, ${x.ci_hi.toFixed(2)}]</div></td>`;
+      });
+      html += `</tr>`;
+    }
+    html += `</tbody></table><div style="font-size:11px;color:var(--ink-muted);margin-top:5px;">Mixed-table tournament mean ± game-clustered SE (rank out of 9 strategies; green marks highest legal mean, though top-2 legal gaps are within ~1.5 clustered SE in every row). *Unopened Oracle peeks at the true mean of remaining wrapped boxes (included in the same tournament tables). Ghenis 2013 Naive ranked #9/9 in all 6 environments.</div>`;
     document.getElementById("lit-benchmark-table").innerHTML = html;
   }
 
@@ -888,7 +900,7 @@
         `Recent history:\n${recentLog}\n\n` +
         `Return ONLY raw JSON with keys in this exact order:\n${schema}`;
 
-      return { meta: `Prompt · ${game.model} · ${condition.replace(/_/g, " ")}`, system, user };
+      return { meta: `Reconstructed prompt · ${game.model} · ${condition.replace(/_/g, " ")}`, system, user };
     }
 
     // Office-party Pilot packs (pilot_helium / pilot_haiku)
@@ -898,9 +910,9 @@
 
     if (isNumericPilot && stealableIds.length === 0) {
       return {
-        meta: `Engine auto-move (no LLM call — Round 1 forced open in llm_numeric)`,
-        system: "(Skipped API call: no gifts open yet)",
-        user: `Round 1/${n} · Seat 1 automatically unwrapped Gift #${ev.gift_id}.`,
+        meta: `Engine auto-move (no LLM call — zero legal steals on Round ${ev.round})`,
+        system: "(Skipped API call: forced open because legal stealable_ids = [])",
+        user: `Round ${ev.round}/${n} · Seat ${seat + 1} automatically unwrapped Gift #${ev.gift_id}.`,
       };
     }
 
@@ -942,7 +954,7 @@
         `Choose either action='open' (unwrap a mystery gift) or action='steal' with gift_id in [${stealableIds.join(", ")}].\n` +
         `Return JSON: {"action": "open" | "steal", "gift_id": <int or null>, "private_thought": "<1-2 concise sentences>"}`;
 
-      return { meta: `Prompt · ${game.model} · numeric baseline`, system, user };
+      return { meta: `Reconstructed prompt · ${game.model} · numeric baseline`, system, user };
     }
 
     // Office party pilot (llm_party or llm_party_cues)
@@ -1330,8 +1342,8 @@
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <span class="tag base">${isBonus ? "Bonus Turn" : `Round ${ev.round}`}</span>
           ${badge}
-          <button class="prompt-peek-btn ${showRawPrompt ? "open" : ""}" id="toggle-raw-prompt" title="Show the exact raw system + user prompt sent to this agent before it chose">
-            ${showRawPrompt ? "Hide Raw Prompt" : "Raw Prompt"}
+          <button class="prompt-peek-btn ${showRawPrompt ? "open" : ""}" id="toggle-raw-prompt" title="Show the reconstructed system + user prompt for this agent's turn">
+            ${showRawPrompt ? "Hide Prompt" : "View Prompt"}
           </button>
         </div>
         <div class="spotlight-visuals">
@@ -1342,7 +1354,7 @@
           </div>
           ${gPhotoHtml}
         </div>
-        ${showXray && ev.private_thought ? `<div class="thought-box"><strong>Private thought (hidden from table):</strong> ${esc(ev.private_thought)}</div>` : ""}
+        ${showXray && ev.private_thought ? `<div class="thought-box"><strong>Recorded rationale (hidden from table):</strong> ${esc(ev.private_thought)}</div>` : ""}
         ${promptDrawerHtml}
       `;
 
@@ -1852,17 +1864,20 @@
 
       html += `<div class="callout" style="margin-top:12px;">
         <strong>Game Over!</strong> You walked away with <strong>${esc(st.gifts[myGift].name)}</strong>, worth <strong>$${myVal}</strong> to you
-        (Rank <strong>#${myRank}</strong> of 8). Table average: <strong>$${gameMean.toFixed(2)}</strong> (${surplus.toFixed(1)}% of Hungarian optimum $${optMean.toFixed(2)}).
+        (Rank <strong>#${myRank}</strong> of 8). Table average: <strong>$${gameMean.toFixed(2)}</strong> (captured <strong>${surplus.toFixed(1)}%</strong> of the surplus from random $${randMean.toFixed(2)} to Hungarian optimum $${optMean.toFixed(2)}).
       </div>`;
     } else {
-      const meanOpen = opened.length ? opened.reduce((acc, g) => acc + st.U[s][g], 0) / opened.length : 25.4;
+      const hasOpened = opened.length > 0;
+      const meanOpen = hasOpened ? opened.reduce((acc, g) => acc + st.U[s][g], 0) / opened.length : null;
       const unopenedLeft = 8 - st.pileIdx;
       const bestG = stealable.length ? stealable.reduce((a, b) => (st.U[s][b] > st.U[s][a] ? b : a)) : -1;
       const hint = st.inP1Bonus
         ? `Bonus swap turn! Your current gift is worth $${st.U[s][st.owner.indexOf(s)]}.`
-        : bestG >= 0 && st.U[s][bestG] >= meanOpen
-        ? `Casselman hint: Steal ${st.gifts[bestG].name} ($${st.U[s][bestG]} ≥ opened avg $${meanOpen.toFixed(1)})${st.steals[bestG] === 2 ? " — BONUS: 3rd steal FREEZES it!" : "."}`
-        : `Casselman hint: Open a mystery gift (${unopenedLeft} left; opened avg is $${meanOpen.toFixed(1)}).`;
+        : !hasOpened
+        ? `No gifts opened yet — unwrap the first mystery box (${unopenedLeft} remaining).`
+        : bestG >= 0 && st.U[s][bestG] > meanOpen
+        ? `Casselman (strict >) hint: Steal ${st.gifts[bestG].name} ($${st.U[s][bestG]} > opened avg $${meanOpen.toFixed(1)})${st.steals[bestG] === 2 ? " — BONUS: 3rd steal FREEZES it!" : "."}`
+        : `Casselman (strict >) hint: Open a mystery gift (${unopenedLeft} left; opened avg is $${meanOpen.toFixed(1)}${opened.length === 1 ? " — strict > never steals on Round 2" : ""}).`;
 
       html += `<div class="callout navy" style="margin-top:12px;">
         <strong>Your Turn (${esc(st.seatNames[s])}, Seat ${s + 1} · Round ${st.inP1Bonus ? "Final Bonus" : st.round + 1 + "/8"}):</strong> ${esc(hint)}
@@ -1878,7 +1893,7 @@
       } else {
         html += `<button class="gift-action-btn" data-act="open" data-gid="">
           <div class="g-title">Unwrap a Mystery Box (${unopenedLeft} remaining)</div>
-          <div class="g-meta">Unknown gift · Avg opened value to you: $${meanOpen.toFixed(1)}</div>
+          <div class="g-meta">${hasOpened ? `Unknown gift · Avg opened value to you: $${meanOpen.toFixed(1)}` : "Unknown gift · No gifts opened yet"}</div>
         </button>`;
       }
 

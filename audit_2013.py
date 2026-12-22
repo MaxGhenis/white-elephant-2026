@@ -12,10 +12,16 @@ def generate_2013_utility_matrix(n: int, alpha: float, rng: np.random.Generator)
     return alpha * gift_u[None, :] + (1.0 - alpha) * rng.random((n, n))
 
 
-def play_2013_buggy(U: np.ndarray, rng: np.random.Generator, max_steals: int = 3) -> tuple[list[int], list[float], list[float]]:
+def play_2013_buggy(
+    U: np.ndarray,
+    rng: np.random.Generator,
+    max_steals: int = 3,
+    transpose_ranks: bool = True,
+) -> tuple[list[int], list[float], list[float]]:
     """Exact port of 2013 white_elephant.R including:
     1) Stale is.stealable/is.choosable at the start of every new round
-    2) Transposed RankMap (rank[gift, player] instead of rank[player, gift])
+    2) Optionally transposed RankMap (rank[gift, player] instead of rank[player, gift])
+       Set transpose_ranks=False to isolate the stale-flag gameplay bug alone.
     """
     n = U.shape[0]
     steals = np.zeros(n, dtype=int)
@@ -56,13 +62,13 @@ def play_2013_buggy(U: np.ndarray, rng: np.random.Generator, max_steals: int = 3
 
     # 2013 BUG: RankMap applied rank(-x) across rows -> transposed matrix, then cbind without t()
     true_ranks = compute_ranks(U)
-    buggy_ranks = true_ranks.T  # rank[gift, player] instead of rank[player, gift]!
+    used_ranks = true_ranks.T if transpose_ranks else true_ranks
 
     final_gifts = [-1] * n
     for g in range(n):
         final_gifts[owner[g]] = g
     utils = [float(U[p, final_gifts[p]]) for p in range(n)]
-    ranks = [float(buggy_ranks[p, final_gifts[p]]) for p in range(n)]
+    ranks = [float(used_ranks[p, final_gifts[p]]) for p in range(n)]
     return final_gifts, utils, ranks
 
 
