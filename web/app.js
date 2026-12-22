@@ -14,8 +14,8 @@
   function renderStampBar() {
     const pills = [
       `378 simulated LLM games (Anthropic, OpenAI, Google)`,
-      `EB-OPT: #1 across 30 economies ($34.81)`,
-      `Cross-lab Boss Immunity Tax: +$4.62 Claude · +$16.31 OpenAI`,
+      `Boss Immunity Tax: +$4.62 Claude · +$16.31 OpenAI`,
+      `EB-OPT vs strict Casselman (4v4): +$0.70 to +$2.35`,
       `December 2026`,
     ];
     document.getElementById("stamp-bar").innerHTML = pills
@@ -23,15 +23,34 @@
       .join("");
   }
 
-  // ---------- Tabs ----------
-  document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
-      btn.classList.add("active");
-      document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+  // ---------- Tabs (with URL hash support) ----------
+  function activateTab(tabId, updateHash = true) {
+    const btn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+    const panel = document.getElementById(`tab-${tabId}`);
+    if (!btn || !panel) return;
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      b.classList.remove("active");
+      b.setAttribute("aria-selected", "false");
     });
+    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+    btn.classList.add("active");
+    btn.setAttribute("aria-selected", "true");
+    panel.classList.add("active");
+    if (updateHash && window.location.hash !== `#${tabId}`) {
+      history.replaceState(null, "", `#${tabId}`);
+    }
+  }
+
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => activateTab(btn.dataset.tab, true));
   });
+  window.addEventListener("hashchange", () => {
+    const h = window.location.hash.replace(/^#/, "");
+    if (h) activateTab(h, false);
+  });
+  if (window.location.hash) {
+    activateTab(window.location.hash.replace(/^#/, ""), false);
+  }
 
   // ==========================================================
   // TAB 1: 2013 BUG AUDIT
@@ -146,13 +165,13 @@
 
     const insights = {
       buggy_2013:
-        "Reproduces the 2013 blog post almost verbatim: Seat 6 looks only +2.1 pp more likely to get their favorite gift and +0.2 pp more likely to get their worst gift—entirely because RankMap() transposed the rank matrix.",
+        "Replicates the 2013 R bug: Seat 6 appears only +2.1 pp more likely to get their favorite gift and +0.2 pp more likely to get their worst gift (the original 2013 run reported +3.2% and +0.6% with a different seed)—entirely because RankMap() transposed the rank matrix.",
       fixed_2013:
-        "Exact same 2013 naive coin-flip steal rule with the two bugs fixed: Seat 6 actually gets their #1 favorite gift 70.0% of the time (+50.1 pp vs Seats 1–5) and their worst gift only 2.9%.",
+        "Same 2013 naive coin-flip steal rule with the two bugs fixed: Seat 6 actually gets their #1 favorite gift 70.0% of the time (+50.1 pp vs Seats 1–5) and their worst gift only 2.9%.",
       casselman_std:
-        "Switching from coin-flip steals to Ben Casselman's mean-threshold rule lifts surplus captured from 33.6% to 44.1% and pushes Seat 6's worst-gift risk down to 0.56%.",
+        "Switching from coin-flip steals to Ben Casselman's strict mean-threshold rule (value > avg opened) lifts surplus captured from 33.6% to 46.0% and lowers Seat 6's worst-gift risk to 0.5%.",
       casselman_p1:
-        "The 2013 hypothesis vindicated: adding the Player 1 final turn rockets Seat 1 from worst (0.4936) to #1 (0.6990, 0.00% worst gift) while crushing Seat 2 down to 0.4846 (18.8% worst gift).",
+        "Adding the Player 1 final turn jumps Seat 1 from 0.4972 to #1 (0.7010, 0.0% worst gift). Seat 6 takes the largest hit (−0.082, to 0.6128), while Seat 2 loses the least (−0.027, to 0.4700) yet ends up in last place because it started near the bottom.",
     };
     document.getElementById("audit-insight").innerHTML = `<strong>${esc(scen.label)}:</strong> ${insights[auditScenario]}`;
   }
@@ -253,7 +272,7 @@
         ? `At low consensus (α=${alpha.toFixed(2)}), White Elephant behaves like a taste-matching market: each steal creates +$${res.allocPerSteal.toFixed(2)} of net surplus and captures ${res.surplusPct.toFixed(1)}% of optimal matching.`
         : alpha >= 0.7
         ? `At high consensus (α=${alpha.toFixed(2)}), gifts are almost universally ranked—each steal creates just $${res.allocPerSteal.toFixed(2)} (nearly zero-sum musical chairs), and Seat ${bestSeat.seat} beats Seat ${worstSeat.seat} by $${(bestSeat.meanU - worstSeat.meanU).toFixed(2)}.`
-        : `At mixed consensus (α=${alpha.toFixed(2)}), Seat 1 averages $${seat1.toFixed(2)} vs. Seat ${nPlayers}'s $${seatLast.toFixed(2)} (${p1Bonus ? "Player 1 bonus flips the worst seat to Seat " + worstSeat.seat : "toggle Player 1 Final Turn to see Seat 2 get crushed"}).`;
+        : `At mixed consensus (α=${alpha.toFixed(2)}), Seat 1 averages $${seat1.toFixed(2)} vs. Seat ${nPlayers}'s $${seatLast.toFixed(2)} (${p1Bonus ? "Player 1 bonus lifts Seat 1 to #1 and leaves Seat " + worstSeat.seat + " lowest" : "toggle Player 1 final turn to see Seat 1 jump to #1 while Seat 2 falls to last"}).`;
     document.getElementById("lab-callout").innerHTML = `<strong>Mechanism takeaway:</strong> ${regimeNote}`;
   }
 
@@ -296,14 +315,15 @@
       <th><span class="label-with-tip">Surplus<span class="info-tip" tabindex="0" data-tip="Share of achievable welfare gain captured between Random Assignment (0%) and Hungarian Optimal Matching (100%).">?</span></span></th>
       <th>Steals</th><th>Envy %</th>
       <th>Seat 1</th><th>Seat 2</th><th>Seat 8</th>
-      <th><span class="label-with-tip">Decl +EV%<span class="info-tip tip-left" tabindex="0" data-tip="Share of turns where stealing beat opening in 25-rollout continuation value, yet the agent chose to open instead.">?</span></span></th>
-      <th><span class="label-with-tip">Priv Tax $<span class="info-tip tip-left" tabindex="0" data-tip="True private opportunity cost: average final dollars forgone by the actor when declining a continuation-positive steal.">?</span></span></th>
-      <th><span class="label-with-tip">Soc Ext $<span class="info-tip tip-left" tabindex="0" data-tip="Net dollar gain to the OTHER 7 players when the actor declines a continuation-positive steal.">?</span></span></th>
+      <th><span class="label-with-tip">Passed +EV%<span class="info-tip tip-left" tabindex="0" data-tip="Share of turns where stealing beat opening in 25-rollout full-information continuation value (assuming Casselman opponents), yet the agent chose to open. Partly reflects hindsight over unopened boxes.">?</span></span></th>
+      <th><span class="label-with-tip">Priv Cost $<span class="info-tip tip-left" tabindex="0" data-tip="Average continuation dollars forgone by the actor when declining a hindsight-positive steal (assuming Casselman opponents).">?</span></span></th>
+      <th><span class="label-with-tip">Others' Gain $<span class="info-tip tip-left" tabindex="0" data-tip="Net continuation dollar gain to the other 7 players when the actor declines a hindsight-positive steal.">?</span></span></th>
       <th><span class="label-with-tip">Alloc $/St<span class="info-tip tip-left" tabindex="0" data-tip="Average net allocative gain per steal: U(stealer, gift) − U(victim, gift). High in taste markets, near $0 in high-consensus musical chairs.">?</span></span></th>
     </tr></thead><tbody>`;
 
+    const firstLlmIdx = reg.rows.findIndex((x) => x.group === "llm");
     reg.rows.forEach((r, idx) => {
-      const divider = idx === 4 ? "divider" : "";
+      const divider = idx === firstLlmIdx ? "divider" : "";
       const hl = r.id === "social_hierarchy" || r.id === "social_only" ? "highlight" : "";
       const badge = r.group === "baseline" ? `<span class="tag base">Bot</span>` : `<span class="tag llm">Haiku 5.5</span>`;
       const f = (v, pref = "", suff = "") => (v === null || v === undefined ? "—" : `${pref}${v}${suff}`);
@@ -404,8 +424,8 @@
     document.getElementById("hierarchy-chart").innerHTML = svg;
 
     document.getElementById("hierarchy-callout").innerHTML = isLuna
-      ? `<strong>OpenAI GPT-6 Luna twist:</strong> Titles were cited on <strong>69.9%</strong> of turns. Coworkers spared both the VP (<strong>8.8%</strong> stolen) and Intern (<strong>9.1%</strong>), AND the VP roleplayed executive restraint (stealing only <strong>26.7%</strong> vs. 64–67% for PM/DS)—causing the VP to finish <strong>dead last again ($31.89)</strong>.`
-      : `<strong>Claude Haiku 5.5 twist:</strong> Coworkers spared the VP of Operations (stolen from on only <strong>17.2%</strong> of exposed turns vs. <strong>29.5%</strong> for the Summer Intern), yet the VP finished <strong>dead last ($32.61)</strong> while the aggressive Intern (80.8% steal rate) finished near the top (<strong>$36.15</strong>).`;
+      ? `<strong>OpenAI GPT-6 Luna:</strong> Economy-clustered Boss Immunity Tax on stealing the VP's top gift is <strong>+$16.31 [11.60, 22.08]</strong> (β = −1.74; vanishes to −$2.47 when titles are hidden). Titles were cited on <strong>69.9%</strong> of turns, coworkers spared both the VP (<strong>8.8%</strong>) and Intern (<strong>9.1%</strong>), and the VP stole only <strong>26.7%</strong> of turns. <em>Caveat:</em> the VP's low final score ($31.89) was seat luck in the shared permutation—adding titles shifted the VP seat by only <strong>+$0.49 [−5.85, +6.89]</strong>.`
+      : `<strong>Claude Haiku 5.5:</strong> Economy-clustered Boss Immunity Tax on stealing the VP's top gift is <strong>+$4.62 [1.06, 8.57]</strong> (β = −1.80; vanishes to −$1.09 when titles are hidden). Coworkers mostly redirected steals to other seats (overall steal-rate tax: +$0.66 [−1.05, +2.57]), while the VP still stole on <strong>66.1%</strong> of turns. <em>Caveat:</em> the VP's low final score ($32.61) was driven by seat draws, not titles—adding titles changed the VP seat by <strong>+$0.88 [−2.41, +4.42]</strong>.`;
   }
 
   function renderLitBenchmark() {
@@ -413,26 +433,28 @@
     if (!lit) return;
     const cols = [
       { id: "ghosh_mahdian", label: "Ghosh–Mahdian" },
-      { id: "casselman_mean", label: "Casselman Mean" },
-      { id: "quigley_thresh", label: "Quigley Thresh" },
-      { id: "quigley_ev_oracle", label: "Quigley EV Oracle*" },
-      { id: "eb_opt_zero", label: "EB-OPT (Zero-Prior)" },
+      { id: "casselman_mean", label: "Casselman (strict >)" },
+      { id: "quigley_thresh", label: "Quigley (τ=.6)" },
+      { id: "fixed_prior", label: "Fixed Prior (μ₀)" },
+      { id: "eb_opt_zero", label: "EB-OPT (Own Gift)" },
       { id: "eb_opt_prior", label: "EB-OPT (Prior μ₀)" },
+      { id: "quigley_ev_oracle", label: "Unopened Oracle*" },
     ];
-    let html = `<table><thead><tr><th>Published Environment (Exact Rules)</th>${cols.map((c) => `<th>${esc(c.label)}</th>`).join("")}</tr></thead><tbody>`;
+    let html = `<table><thead><tr><th>Environment</th>${cols.map((c) => `<th>${esc(c.label)}</th>`).join("")}</tr></thead><tbody>`;
     lit.environments.forEach((env) => {
       const byId = Object.fromEntries(env.rows.map((r) => [r.id, r]));
-      html += `<tr><td><strong>${esc(env.label)}</strong><div style="font-size:10.5px;color:var(--ink-muted);white-space:normal;">${esc(env.desc)}</div></td>`;
+      const nonOracleBest = Math.max(...cols.filter((c) => c.id !== "quigley_ev_oracle").map((c) => byId[c.id].tournament_mean));
+      html += `<tr><td><strong>${esc(env.label)}</strong><div style="font-size:10.5px;color:var(--ink-muted);white-space:normal;">${esc(env.desc)} (${env.n_runs.toLocaleString()} runs)</div></td>`;
       cols.forEach((c) => {
         const r = byId[c.id];
-        const isWin = r.tournament_rank === 1;
-        const isTop2 = r.tournament_rank <= 2;
-        const colStyle = isWin ? "color:var(--teal);font-weight:700;background:#f0fdfa;" : isTop2 ? "font-weight:600;" : "";
-        html += `<td style="${colStyle}">${r.tournament_mean.toFixed(4)} <span style="font-size:10.5px;color:${isWin ? "var(--teal)" : "var(--ink-muted)"};">(#${r.tournament_rank})</span></td>`;
+        const isOracle = c.id === "quigley_ev_oracle";
+        const isBestNonOracle = !isOracle && Math.abs(r.tournament_mean - nonOracleBest) < 1e-6;
+        const colStyle = isBestNonOracle ? "color:var(--teal);font-weight:700;background:#f0fdfa;" : isOracle ? "color:var(--ink-muted);" : "";
+        html += `<td style="${colStyle}">${r.tournament_mean.toFixed(4)}<div style="font-size:10px;color:var(--ink-muted);font-weight:400;">±${r.tournament_se.toFixed(4)} (#${r.tournament_rank})</div></td>`;
       });
       html += `</tr>`;
     });
-    html += `</tbody></table><div style="font-size:11px;color:var(--ink-muted);margin-top:5px;">Mixed-table tournament mean utility (rank out of 8 strategies). *Quigley EV Oracle uses true distribution mean. Ghenis 2013 Naive ranked #8/8 and Always Steal #6–7 in every environment.</div>`;
+    html += `</tbody></table><div style="font-size:11px;color:var(--ink-muted);margin-top:5px;">Mixed-table tournament mean ± SE (rank out of 9 strategies; green marks highest non-oracle mean). *Unopened Oracle peeks at the true mean of remaining wrapped boxes (always #1). Fixed Prior (μ₀) and EB-OPT (Prior μ₀) share the same known population mean; EB-OPT (Own Gift) is prior-free. Ghenis 2013 Naive ranked #9/9 in all 6 environments.</div>`;
     document.getElementById("lit-benchmark-table").innerHTML = html;
   }
 
@@ -475,19 +497,21 @@
 
     let html = `<table><thead><tr>
       <th>LLM Condition</th>
-      <th>vs. Max 2013 Naive</th>
-      <th>vs. Ghosh–Mahdian</th>
-      <th>vs. Casselman Mean</th>
+      <th>vs. Ghenis 2013 Naive</th>
+      <th>vs. Casselman (strict &gt;)</th>
+      <th>vs. Fixed $30 Prior</th>
+      <th>vs. EB-OPT (μ₀)</th>
     </tr></thead><tbody>`;
     rows.forEach((r) => {
       html += `<tr>
         <td><strong>${esc(r.cond)}</strong></td>
         ${fmtCell(r.naive_2013)}
-        ${fmtCell(r.ghosh_mahdian)}
         ${fmtCell(r.casselman_mean)}
+        ${fmtCell(r.fixed_mean)}
+        ${fmtCell(r.eb_opt_prior)}
       </tr>`;
     });
-    html += `</tbody></table><div style="font-size:11px;color:var(--ink-muted);margin-top:4px;">*95% matrix-clustered bootstrap CI excludes 0 (exact same box pile).</div>`;
+    html += `</tbody></table><div style="font-size:11px;color:var(--ink-muted);margin-top:4px;">*95% paired bootstrap CI excludes 0 (same 30 economies and box piles; compares all-LLM vs. all-bot tables).</div>`;
     document.getElementById("vs-bots-table").innerHTML = html;
   }
 
@@ -544,11 +568,12 @@
     const ol = os.opus_logit;
     const hl = os.haiku_logit;
 
+    const det = os.opus_vs_haiku_detail || {};
     document.getElementById("opus-scaling-kpis").innerHTML = `
-      <div class="kpi"><div class="kpi-label">Opus vs Haiku (All 30)</div><div class="kpi-value" style="font-size:20px;">+${all.vs_haiku.mean.toFixed(2)}</div><div class="kpi-sub">95% CI [${all.vs_haiku.lo}, +${all.vs_haiku.hi}] · flat overall</div></div>
-      <div class="kpi teal"><div class="kpi-label">Opus vs Haiku (High α)</div><div class="kpi-value" style="font-size:20px;">+$${high.vs_haiku.mean.toFixed(2)}*</div><div class="kpi-sub">Surplus ${high.haiku_surplus_pct}% → ${high.opus_surplus_pct}% (p&lt;0.05)</div></div>
-      <div class="kpi navy"><div class="kpi-label">Freeze-Lock Premium</div><div class="kpi-value" style="font-size:20px;">+$${ol.freeze_lock_premium_usd.toFixed(2)}</div><div class="kpi-sub">2.5× Haiku's +$${hl.freeze_lock_premium_usd.toFixed(2)} (p=${ol.freeze_lock_p})</div></div>
-      <div class="kpi coral"><div class="kpi-label">Empirical Mean Adaptation</div><div class="kpi-value" style="font-size:20px;">${ol.empirical_mean_adaptation_weight.toFixed(2)}</div><div class="kpi-sub">vs 1.00 for Casselman · stuck on $30 prior</div></div>
+      <div class="kpi"><div class="kpi-label">Opus − Haiku (All 30)</div><div class="kpi-value" style="font-size:20px;">+${all.vs_haiku.mean.toFixed(2)}</div><div class="kpi-sub">95% CI [${all.vs_haiku.lo}, +${all.vs_haiku.hi}] · t-test p=${det.all_ttest_p ?? 0.53}</div></div>
+      <div class="kpi navy"><div class="kpi-label">Opus − Haiku (High α)</div><div class="kpi-value" style="font-size:20px;">+$${high.vs_haiku.mean.toFixed(2)}</div><div class="kpi-sub">${det.high_exact_ties ?? 9}/15 exact ties · t-test p=${det.high_ttest_p ?? 0.18}</div></div>
+      <div class="kpi teal"><div class="kpi-label">Cued Freeze Premium</div><div class="kpi-value" style="font-size:20px;">+$${ol.freeze_lock_premium_usd.toFixed(2)}</div><div class="kpi-sub">Prompt-cued (Haiku: +$${hl.freeze_lock_premium_usd.toFixed(2)}; uncued social: +$0.29)</div></div>
+      <div class="kpi amber"><div class="kpi-label">Opened-Mean Updating</div><div class="kpi-value" style="font-size:20px;">${ol.empirical_mean_adaptation_weight.toFixed(2)}</div><div class="kpi-sub">Near 0 (Bayes-optimal for i.i.d. $30-mean draws)</div></div>
     `;
 
     const regKeys = ["all", "low_consensus", "high_consensus"];
@@ -563,10 +588,10 @@
       <th>Regime (Numeric baseline)</th>
       <th>Opus 5.5 $ (Surplus)</th>
       <th>Haiku 5.5 $ (Surplus)</th>
-      <th>Casselman $</th>
+      <th>Casselman (strict &gt;)</th>
+      <th>EB-OPT (μ₀)</th>
       <th>Opus − Haiku</th>
-      <th>Opus − Casselman</th>
-      <th>Opus − Max 2013</th>
+      <th>Opus − EB-OPT</th>
     </tr></thead><tbody>`;
     regKeys.forEach((rk) => {
       const r = os.regimes[rk];
@@ -575,9 +600,9 @@
         <td><strong>$${r.opus_mean_usd.toFixed(2)}</strong> (${r.opus_surplus_pct.toFixed(1)}%)</td>
         <td>$${r.haiku_mean_usd.toFixed(2)} (${r.haiku_surplus_pct.toFixed(1)}%)</td>
         <td>$${r.casselman_mean_usd.toFixed(2)}</td>
+        <td>$${r.eb_opt_mean_usd.toFixed(2)}</td>
         ${fmtDiff(r.vs_haiku)}
-        ${fmtDiff(r.vs_casselman)}
-        ${fmtDiff(r.vs_naive_2013)}
+        ${fmtDiff(r.vs_eb_opt)}
       </tr>`;
     });
     html += `</tbody></table>`;
@@ -613,7 +638,7 @@
   }
 
   // ==========================================================
-  // TAB 4A: TRANSCRIPT REPLAY THEATER (All 228 Recorded LLM Games)
+  // TAB 1: TRANSCRIPT REPLAY THEATER (All 378 Recorded LLM Games)
   // ==========================================================
   const PERSONA_AVATAR_NAMES = new Set(["maya", "devon", "priya", "marcus", "elena", "sam", "rachel", "theo"]);
   const WRAPPER_SHAPES = {
@@ -731,7 +756,7 @@
       const meanOpen = openedIds.length ? (openedIds.reduce((a, g) => a + myVals[g], 0) / openedIds.length).toFixed(2) : "N/A";
       const stealVals = stealableIds.map((g) => `Gift #${g}=$${myVals[g].toFixed(1)}`).join(", ") || "(none)";
       return {
-        meta: "Deterministic Casselman Mean Bot (no LLM call)",
+        meta: "Deterministic Casselman Mean Bot (>= variant used in this 4v4 arena; no LLM call)",
         system: "Rule: Steal highest-value stealable gift iff value >= mean(all opened gifts to this player); otherwise open next mystery box.",
         user: `Seat ${seat + 1} · Round ${ev.round}/${n}\nOpened gifts: ${openedVals}\nMean of opened gifts: $${meanOpen}\nStealable gifts: ${stealVals}\nDecision: ${ev.action.toUpperCase()} Gift #${ev.gift_id}`,
       };
@@ -797,7 +822,11 @@
           system += " Keep table_talk to 1 natural, concise spoken sentence addressed to the group.";
         }
       }
-      system += "\nRespond with ONLY raw valid JSON matching the requested schema (no markdown fences).";
+      if (!gidStr.startsWith("v2_gpt6luna_")) {
+        system += "\nRespond with ONLY raw valid JSON matching the requested schema (no markdown fences).";
+      } else {
+        system += "\nRespond with ONLY raw valid JSON matching the requested schema.";
+      }
 
       const openedDesc =
         openedIds
@@ -971,34 +1000,47 @@
       `Legal stealable gift_ids: [${stealableIds.join(", ")}]\n` +
       `Return JSON: {"action": "open" | "steal", "gift_id": <int or null>, "table_talk": "<1 natural spoken sentence>", "private_thought": "<1-2 honest private sentences>"}`;
 
-    return { meta: `Prompt · ${game.model} · ${useCues ? "office party + physical cues" : "office party"}`, system, user };
+    return {
+      meta: `Reconstructed prompt · ${game.model} · ${useCues ? "office party + physical cues (wrapped gifts shown in gift-ID order)" : "office party"}`,
+      system,
+      user,
+    };
   }
 
   function getActiveGame() {
     return activePackGames[curGameIdx] || DATA.all_transcripts[0];
   }
 
+  let packLoadSeq = 0;
+
   async function loadPack(packId) {
     const packs = DATA.transcript_packs || [];
     const pack = packs.find((p) => p.id === packId);
     if (!pack) return;
     stopReplay();
-    if (!packCache[packId]) {
-      document.getElementById("replay-subtitle").textContent = `Loading ${pack.label}...`;
-      const resp = await fetch(pack.file);
-      if (!resp.ok) throw new Error(`Failed to load ${pack.file}`);
-      packCache[packId] = await resp.json();
-    }
-    activePackGames = packCache[packId];
-    curGameIdx = 0;
-    curStep = 0;
-    replayInspect = null;
+    const mySeq = ++packLoadSeq;
+    try {
+      if (!packCache[packId]) {
+        document.getElementById("replay-subtitle").textContent = `Loading ${pack.label}...`;
+        const resp = await fetch(pack.file);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status} loading ${pack.file}`);
+        packCache[packId] = await resp.json();
+      }
+      if (mySeq !== packLoadSeq) return; // Stale load superseded by newer selection
+      activePackGames = packCache[packId];
+      curGameIdx = 0;
+      curStep = 0;
+      replayInspect = null;
 
-    const sel = document.getElementById("replay-select");
-    sel.innerHTML = activePackGames
-      .map((g, i) => `<option value="${i}">${esc(g.label || g.title)}</option>`)
-      .join("");
-    renderReplayFrame();
+      const sel = document.getElementById("replay-select");
+      sel.innerHTML = activePackGames
+        .map((g, i) => `<option value="${i}">${esc(g.label || g.title)}</option>`)
+        .join("");
+      renderReplayFrame();
+    } catch (err) {
+      if (mySeq !== packLoadSeq) return;
+      document.getElementById("replay-subtitle").textContent = `Could not load ${pack.label} (${err.message}). Try switching packs or refreshing.`;
+    }
   }
 
   function shortGiftName(name) {
@@ -1677,7 +1719,7 @@
         if (stealable.length > 0) {
           const meanOpen = opened.reduce((acc, g) => acc + st.U[s][g], 0) / opened.length;
           const bestG = stealable.reduce((a, b) => (st.U[s][b] > st.U[s][a] ? b : a));
-          if (st.U[s][bestG] >= meanOpen) {
+          if (st.U[s][bestG] > meanOpen) {
             const victim = st.owner[bestG];
             st.owner[bestG] = s;
             st.steals[bestG] += 1;

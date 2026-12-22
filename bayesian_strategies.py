@@ -1,7 +1,5 @@
-"""Novel Bayesian White Elephant strategies:
-1. `bayes_dp`: Closed-form Empirical-Bayes shrinkage + option-value threshold + smart freeze-lock rule.
-2. `bayes_rollout`: Full Bayesian belief-state lookahead over EVERY legal action (open, steal #1,
-   steal #2 to freeze-lock, or steal low-heat hidden gem) using ONLY legal private information.
+"""Canonical EB-OPT (Empirical-Bayes Option-Value with Smart Freeze-Locking) strategy
+and reproducible out-of-sample / 30-economy / Prisoner's Dilemma sweep evaluation.
 """
 
 from __future__ import annotations
@@ -15,429 +13,268 @@ from baselines import make_policy
 from engine import GameRules, GameStateView, PolicyFn, evaluate_game, play_game
 from study_v2 import paired_bootstrap_ci
 
-STUDY_DIR = Path("/Users/maxghenis/.gemini/antigravity/scratch/white-elephant-2026/study_v2")
+ROOT = Path("/Users/maxghenis/.gemini/antigravity/scratch/white-elephant-2026")
+STUDY_DIR = ROOT / "study_v2"
 
 
-def make_bayes_dp_policy(
+def make_eb_opt_policy(
     U_row: np.ndarray,
-    rng: np.random.Generator,
-    prior_mean: float = 30.0,
-    prior_std: float = 13.0,
-    kappa: float = 2.0,
     max_steals: int = 3,
-    alpha_prior: float = 0.5,
+    prior_mean: float | None = 30.0,
+    brought_gid: int | None = None,
+    kappa: float = 1.5,
+    c_opt: float = 0.28,
+    c_freeze: float = 0.25,
+    social_cost: float = 0.0,
 ) -> PolicyFn:
-    """Closed-form Empirical-Bayes + Option-Value + Smart Freeze-Lock policy.
+    """Canonical EB-OPT strategy (shared by paper, benchmarks, and web/sim.js).
 
-    Uses ONLY legal private information: U_row for opened gifts, steal counts, and remaining unopened count.
+    Uses only legal private information:
+    - Opened gifts' valuations U_row[g] for g in opened_ids
+    - Optional known budget/population mean prior_mean (shrunk with weight kappa), OR
+      if prior_mean is None, shrinks toward the player's own brought gift (weight 1)
+      until opened (inspired by Casselman's Strategy 7).
+    - Steal counts and finite max_steals cap (smart freeze-locking when max_steals < 999).
     """
     n = len(U_row)
 
-    def _posterior_params(opened_ids: list[int]) -> tuple[float, float]:
-        k = len(opened_ids)
-        if k == 0:
-            return prior_mean, prior_std
-        vals = np.array([U_row[g] for g in opened_ids], dtype=float)
-        sample_mean = float(vals.mean())
-        # Empirical-Bayes Normal-Normal shrinkage toward prior_mean
-        mu_hat = (kappa * prior_mean + k * sample_mean) / (kappa + k)
-        if k >= 2:
-            s_var = float(np.var(vals, ddof=1))
-            var_hat = (kappa * (prior_std ** 2) + (k - 1) * s_var) / (kappa + k - 1)
-            sigma_hat = float(np.sqrt(max(1.0, var_hat)))
-        else:
-            sigma_hat = prior_std
-        return mu_hat, sigma_hat
-
-    def _action_score(
-        gid: int,
-        steal_cnt: int,
-        mu_hat: float,
-        sigma_hat: float,
-        unopened_left: int,
-    ) -> float:
-        """Expected terminal value heuristic for stealing gift `gid` vs opening (baseline = mu_hat)."""
-        val = float(U_row[gid])
-        frac_left = (unopened_left - 1) / max(1, n - 1)  # 0 on last box, ~1 early
-
-        # Case 1: 3rd steal FREEZES the gift permanently -> deterministic payoff = val!
-        # No future upside (option value lost), no future downside (re-steal risk eliminated).
-        if steal_cnt == max_steals - 1:
-            return val
-
-        # Case 2: Unfrozen gift -> vulnerable to later theft.
-        # Estimate re-steal probability p_stolen increasing with:
-        #   - rounds remaining (frac_left)
-        #   - observed heat (steal_cnt > 0 signals others like it)
-        #   - our own z-score (correlated with common value)
-        z = (val - mu_hat) / max(1.0, sigma_hat)
-        heat_logit = -0.4 + 0.75 * z + 0.65 * steal_cnt + 1.1 * frac_left
-        p_stolen = float(1.0 / (1.0 + np.exp(-np.clip(heat_logit, -8, 8)))) * (0.0 if unopened_left == 1 else min(0.85, 0.25 + 0.75 * frac_left))
-
-        # Expected value if stolen later: you get to act again later with more gifts open!
-        # Empirically, re-entering later in the game yields ~ mu_hat + 0.45 * sigma_hat (truncated upper half).
-        v_reroll = mu_hat + (0.35 + 0.25 * (1.0 - frac_left)) * sigma_hat
-        return (1.0 - p_stolen) * val + p_stolen * v_reroll
-
-    def _open_score(mu_hat: float, sigma_hat: float, unopened_left: int) -> float:
-        """Expected terminal value of opening a mystery gift (includes re-roll protection if you pull a dud or gem)."""
-        frac_left = (unopened_left - 1) / max(1, n - 1)
-        if unopened_left == 1:
-            return mu_hat
-        # Opening draws X ~ N(mu_hat, sigma_hat^2):
-        # If X is high, it may get stolen -> you get v_reroll; if X is low, you're stuck with X!
-        # Net effect: opening a box early has slightly LOWER terminal EV than mu_hat because high draws get stolen
-        # while low draws stick! (The classic asymmetric truncation penalty of White Elephant!)
-        truncation_drag = 0.22 * sigma_hat * frac_left
-        return mu_hat - truncation_drag
-
     def policy(view: GameStateView) -> tuple[str, int | None, str, str]:
         if view.is_player1_bonus_turn:
-            my_gift = next(g.gift_id for g in view.gifts if g.owner == view.seat)
+            my_g = next(g.gift_id for g in view.gifts if g.owner == view.seat)
             if not view.stealable_ids:
-                return ("keep", my_gift, "", "")
-            best_g = max(view.stealable_ids, key=lambda g: U_row[g])
-            if U_row[best_g] > U_row[my_gift]:
-                return ("steal", best_g, "", "")
-            return ("keep", my_gift, "", "")
+                return ("keep", my_g, "", "")
+            bg = max(view.stealable_ids, key=lambda g: U_row[g])
+            return ("steal", bg, "", "") if U_row[bg] > U_row[my_g] + social_cost else ("keep", my_g, "", "")
 
         if not view.stealable_ids:
             return ("open", None, "", "")
 
-        mu_hat, sigma_hat = _posterior_params(view.opened_ids)
-        unopened_left = len(view.unopened_ids)
-        open_ev = _open_score(mu_hat, sigma_hat, unopened_left)
+        opened_vals = np.array([U_row[g] for g in view.opened_ids], dtype=float)
+        k = len(opened_vals)
+        if prior_mean is not None:
+            mu_hat = (kappa * prior_mean + k * float(opened_vals.mean())) / (kappa + k)
+            base_vals = np.append(opened_vals, [prior_mean])
+        elif brought_gid is not None and brought_gid not in view.opened_ids:
+            bv = float(U_row[brought_gid])
+            mu_hat = (1.0 * bv + k * float(opened_vals.mean())) / (1.0 + k)
+            base_vals = np.append(opened_vals, [bv])
+        else:
+            mu_hat = float(opened_vals.mean())
+            base_vals = opened_vals
 
-        best_g = None
-        best_ev = open_ev
+        sigma_hat = float(np.std(base_vals, ddof=1)) if len(base_vals) >= 2 else max(1e-6, 0.30 * abs(mu_hat))
+        frac_left = (len(view.unopened_ids) - 1) / max(1, n - 1)
+        thresh = mu_hat - c_opt * sigma_hat * frac_left + social_cost
+
+        best_g, best_score = None, thresh
         for g in view.stealable_ids:
-            ev = _action_score(g, view.gifts[g].steals, mu_hat, sigma_hat, unopened_left)
-            if ev > best_ev:
-                best_ev = ev
+            v = float(U_row[g])
+            st = view.gifts[g].steals
+            if max_steals < 999 and st == max_steals - 1:
+                score = v + c_freeze * sigma_hat if v >= mu_hat else v - 0.25 * sigma_hat * frac_left
+            elif max_steals < 999:
+                score = v - (0.12 * sigma_hat * (st / max_steals) if v >= mu_hat else 0.0)
+            else:
+                score = v
+            if score > best_score:
+                best_score = score
                 best_g = g
 
-        if best_g is not None:
-            return ("steal", best_g, "", "")
-        return ("open", None, "", "")
+        return ("steal", best_g, "", "") if best_g is not None else ("open", None, "", "")
 
     return policy
 
 
-def make_bayes_rollout_policy(
-    U_row: np.ndarray,
-    rng: np.random.Generator,
-    prior_mean: float = 30.0,
-    prior_std: float = 13.0,
-    kappa: float = 2.0,
-    max_steals: int = 3,
-    n_rollouts: int = 35,
-) -> PolicyFn:
-    """Full Bayesian belief-state lookahead over EVERY legal action using ONLY private info.
-
-    At each decision node:
-    1. Infers posterior gift distribution (mu_hat, sigma_hat) from opened gifts.
-    2. Infers each opened gift's latent common quality g_hat from our own rating AND its public steal count!
-    3. Samples n_rollouts complete synthetic worlds (unknown unopened gifts + unknown opponent rows) from the posterior.
-    4. Evaluates `open` and each top candidate `steal(g)` via continuation rollouts to game end, picking argmax E[final_U].
+def run_evaluation() -> dict:
+    """Reproducible evaluation of EB-OPT vs strict Casselman, fixed $30 prior, and LLMs.
+    Saves full JSON to study_v2/eb_opt_eval.json so every paper number is script-backed.
     """
-    n = len(U_row)
-
-    def _simulate_world(
-        world_U: np.ndarray,
-        owners: list[int],
-        steals: list[int],
-        stolen_r: list[bool],
-        unopened_order: list[int],
-        round_num: int,
-        actor: int,
-        first_action: str,
-        first_gid: int | None,
-    ) -> float:
-        owners = list(owners)
-        steals = list(steals)
-        stolen_r = list(stolen_r)
-        pile = list(unopened_order)
-
-        def step(seat: int, act: str, gid: int | None) -> tuple[int | None, bool]:
-            if act == "steal" and gid is not None:
-                v = owners[gid]
-                owners[gid] = seat
-                steals[gid] += 1
-                stolen_r[gid] = True
-                return v, False
-            g_open = pile.pop(0)
-            owners[g_open] = seat
-            return None, True
-
-        cur_seat, ended = step(actor, first_action, first_gid)
-        # Fast heuristic opponent/continuation model (Casselman-mean with freeze awareness)
-        while not ended:
-            assert cur_seat is not None
-            stealable = [g for g in range(n) if owners[g] >= 0 and owners[g] != cur_seat and steals[g] < max_steals and not stolen_r[g]]
-            if stealable:
-                opened = [g for g in range(n) if owners[g] >= 0]
-                bg = max(stealable, key=lambda g: world_U[cur_seat, g])
-                mo = float(np.mean(world_U[cur_seat, opened]))
-                if world_U[cur_seat, bg] >= mo:
-                    cur_seat, ended = step(cur_seat, "steal", bg)
-                    continue
-            cur_seat, ended = step(cur_seat, "open", None)
-
-        for r in range(round_num + 1, n):
-            stolen_r = [False] * n
-            cur_seat = r
-            ended = False
-            while not ended:
-                stealable = [g for g in range(n) if owners[g] >= 0 and owners[g] != cur_seat and steals[g] < max_steals and not stolen_r[g]]
-                if stealable:
-                    opened = [g for g in range(n) if owners[g] >= 0]
-                    bg = max(stealable, key=lambda g: world_U[cur_seat, g])
-                    mo = float(np.mean(world_U[cur_seat, opened]))
-                    if world_U[cur_seat, bg] >= mo:
-                        cur_seat, ended = step(cur_seat, "steal", bg)
-                        continue
-                cur_seat, ended = step(cur_seat, "open", None)
-
-        final_g = owners.index(actor)
-        return float(world_U[actor, final_g])
-
-    def policy(view: GameStateView) -> tuple[str, int | None, str, str]:
-        if view.is_player1_bonus_turn:
-            my_gift = next(g.gift_id for g in view.gifts if g.owner == view.seat)
-            if not view.stealable_ids:
-                return ("keep", my_gift, "", "")
-            best_g = max(view.stealable_ids, key=lambda g: U_row[g])
-            return ("steal", best_g, "", "") if U_row[best_g] > U_row[my_gift] else ("keep", my_gift, "", "")
-
-        if not view.stealable_ids:
-            return ("open", None, "", "")
-
-        # Posterior over gift values from ONLY opened gifts
-        opened = view.opened_ids
-        k = len(opened)
-        vals_open = np.array([U_row[g] for g in opened], dtype=float)
-        mu_hat = (kappa * prior_mean + k * float(vals_open.mean())) / (kappa + k)
-        if k >= 2:
-            var_hat = (kappa * (prior_std ** 2) + (k - 1) * float(np.var(vals_open, ddof=1))) / (kappa + k - 1)
-            sigma_hat = float(np.sqrt(max(4.0, var_hat)))
-        else:
-            sigma_hat = prior_std
-
-        # Candidate actions: open + top 3 highest-value stealable gifts + best freeze-lockable gift
-        sorted_st = sorted(view.stealable_ids, key=lambda g: U_row[g], reverse=True)
-        cand_steals = list(sorted_st[:3])
-        locks = [g for g in view.stealable_ids if view.gifts[g].steals == max_steals - 1]
-        if locks:
-            best_lock = max(locks, key=lambda g: U_row[g])
-            if best_lock not in cand_steals:
-                cand_steals.append(best_lock)
-
-        # Current board snapshot
-        owners = [g.owner if g.owner is not None else -1 for g in view.gifts]
-        steals = [g.steals for g in view.gifts]
-        stolen_r = [g.stolen_this_round for g in view.gifts]
-        unopened = list(view.unopened_ids)
-
-        # Common random numbers across all candidate actions (variance reduction!)
-        scores = {"open": 0.0}
-        for g in cand_steals:
-            scores[f"steal_{g}"] = 0.0
-
-        # Estimate latent common quality for each opened gift from own value + steal count signal
-        alpha_est = 0.5
-        for _ in range(n_rollouts):
-            world_U = np.zeros((n, n), dtype=float)
-            # Sample latent gift quality for all gifts
-            g_latent = np.clip(rng.normal(mu_hat, sigma_hat, size=n), 0.0, 60.0)
-            for g in opened:
-                # Posterior blend of our value + steal-count heat
-                heat_bump = (steals[g] - 0.8) * 0.45 * sigma_hat
-                g_latent[g] = float(np.clip(0.5 * U_row[g] + 0.5 * mu_hat + heat_bump, 0.0, 60.0))
-
-            # Sample opponents' private valuations correlated with g_latent
-            noise = rng.normal(mu_hat, sigma_hat, size=(n, n))
-            world_U = np.clip(alpha_est * g_latent[None, :] + (1.0 - alpha_est) * noise, 0.0, 60.0)
-
-            # Actor's row: exact known values for opened gifts, posterior draws for unopened gifts
-            for g in opened:
-                world_U[view.seat, g] = U_row[g]
-            for g in unopened:
-                world_U[view.seat, g] = float(np.clip(rng.normal(mu_hat, sigma_hat), 0.0, 60.0))
-
-            pile_draw = list(unopened)
-            rng.shuffle(pile_draw)
-
-            scores["open"] += _simulate_world(world_U, owners, steals, stolen_r, pile_draw, view.round_num, view.seat, "open", None)
-            for g in cand_steals:
-                scores[f"steal_{g}"] += _simulate_world(world_U, owners, steals, stolen_r, pile_draw, view.round_num, view.seat, "steal", g)
-
-        best_key = max(scores, key=lambda kk: scores[kk])
-        if best_key == "open":
-            return ("open", None, "", "")
-        return ("steal", int(best_key.split("_")[1]), "", "")
-
-    return policy
-
-
-def run_benchmark():
     t0 = time.time()
     rules = GameRules(max_steals=3, steal_restriction="once_per_round", player1_final_turn=False)
-
-    # ==========================================================
-    # PART 1: EXACT 30 STUDY V2 ECONOMIES (vs Opus 5.5, Haiku 5.5, Casselman)
-    # ==========================================================
     econs = json.loads((STUDY_DIR / "economies.json").read_text())
-    opus_games = json.loads((STUDY_DIR / "ckpt_opus55_numeric_base_15x2.json").read_text())["games"]
-    haiku_games = json.loads((STUDY_DIR / "ckpt_numeric_base_15x2.json").read_text())["games"]
 
-    opus_u = np.array([g["eval"]["mean_utility"] for g in opus_games])
-    haiku_u = np.array([g["eval"]["mean_utility"] for g in haiku_games])
-
-    strat_u: dict[str, np.ndarray] = {}
-    strat_surp: dict[str, np.ndarray] = {}
-    strat_steals: dict[str, np.ndarray] = {}
-
-    for sname in ["naive_2013", "ghosh_mahdian", "casselman_mean", "bayes_dp", "bayes_rollout"]:
+    # 1. All-same-strategy performance on the exact 30 economies (same box piles as LLMs)
+    econ_30 = {}
+    for sname in ["naive_2013", "ghosh_mahdian", "casselman_mean", "casselman_mean_ge", "fixed_mean", "eb_opt_prior", "eb_opt_zero"]:
         us, ss, sts = [], [], []
         for econ in econs:
             U = np.array(econ["U"], dtype=float)
             rng = np.random.default_rng(7000 + econ["economy_id"])
-            if sname == "bayes_dp":
-                pols = [make_bayes_dp_policy(U[s], rng, max_steals=3) for s in range(8)]
-            elif sname == "bayes_rollout":
-                pols = [make_bayes_rollout_policy(U[s], rng, max_steals=3, n_rollouts=40) for s in range(8)]
+            brought = rng.permutation(8).tolist()
+            if sname == "eb_opt_prior":
+                pols = [make_eb_opt_policy(U[s], max_steals=3, prior_mean=30.0) for s in range(8)]
+            elif sname == "eb_opt_zero":
+                pols = [make_eb_opt_policy(U[s], max_steals=3, prior_mean=None, brought_gid=brought[s]) for s in range(8)]
             else:
-                pols = [make_policy(sname, U[s], rng, max_steals=3, u_min=0, u_max=60) for s in range(8)]
+                pols = [make_policy(sname, U[s], rng, max_steals=3, u_min=0.0, u_max=60.0) for s in range(8)]
             res = play_game(8, pols, rules, econ["pile"], rng)
             ev = evaluate_game(U, res)
             us.append(ev["mean_utility"])
             ss.append(ev["surplus_captured"])
             sts.append(ev["total_steals"])
-        strat_u[sname] = np.array(us)
-        strat_surp[sname] = np.array(ss)
-        strat_steals[sname] = np.array(sts)
+        arr = np.array(us)
+        econ_30[sname] = {
+            "all": round(float(arr.mean()), 2),
+            "low_consensus": round(float(arr[:15].mean()), 2),
+            "high_consensus": round(float(arr[15:].mean()), 2),
+            "surplus_all_pct": round(float(np.mean(ss) * 100), 1),
+            "steals_all": round(float(np.mean(sts)), 2),
+            "per_economy": [round(float(x), 4) for x in arr],
+        }
 
-    print("=== PART 1: ALL-SAME-STRATEGY TABLE ON EXACT 30 STUDY V2 ECONOMIES ===")
-    for label, sl in [("ALL 30", slice(0, 30)), ("LOW a=0.25", slice(0, 15)), ("HIGH a=0.75", slice(15, 30))]:
-        print(f"\n--- {label} ---")
-        for nm, arr in [
-            ("Max 2013 Naive", strat_u["naive_2013"]),
-            ("Ghosh-Mahdian", strat_u["ghosh_mahdian"]),
-            ("Haiku 5.5", haiku_u),
-            ("Opus 5.5", opus_u),
-            ("Casselman Mean", strat_u["casselman_mean"]),
-            ("NEW: Bayes DP", strat_u["bayes_dp"]),
-            ("NEW: Bayes Rollout", strat_u["bayes_rollout"]),
-        ]:
-            print(f"  {nm:<20}: mean=${arr[sl].mean():.2f}")
+    # Paired bootstrap diffs on the 30 economies
+    pair_30 = {}
+    eb_arr = np.array(econ_30["eb_opt_prior"]["per_economy"])
+    for ref in ["casselman_mean", "casselman_mean_ge", "fixed_mean"]:
+        r_arr = np.array(econ_30[ref]["per_economy"])
+        for reg_k, sl in [("all", slice(0, 30)), ("low", slice(0, 15)), ("high", slice(15, 30))]:
+            d = eb_arr[sl] - r_arr[sl]
+            m, lo, hi = paired_bootstrap_ci(d)
+            pair_30[f"eb_opt_vs_{ref}_{reg_k}"] = {
+                "mean": round(m, 2),
+                "lo": round(lo, 2),
+                "hi": round(hi, 2),
+                "wins": int((d > 1e-9).sum()),
+                "ties": int((np.abs(d) <= 1e-9).sum()),
+                "losses": int((d < -1e-9).sum()),
+            }
 
-        for new_k, new_lbl in [("bayes_dp", "Bayes DP"), ("bayes_rollout", "Bayes Rollout")]:
-            for ref_lbl, ref_arr in [("Casselman", strat_u["casselman_mean"]), ("Opus 5.5", opus_u), ("Haiku 5.5", haiku_u)]:
-                d = strat_u[new_k][sl] - ref_arr[sl]
-                m, lo, hi = paired_bootstrap_ci(d)
-                sig = "*" if (lo > 0 or hi < 0) else " "
-                print(f"    {new_lbl:<13} vs {ref_lbl:<10}: {m:+6.2f} USD [95% CI {lo:+6.2f}, {hi:+6.2f}] {sig} (wins {(d>0).mean()*100:4.1f}%)")
-
-    # ==========================================================
-    # PART 2: OUT-OF-SAMPLE 1,500-GAME STRESS TEST (ALL-SAME + 4v4 HEAD-TO-HEAD vs CASSELMAN!)
-    # ==========================================================
-    print("\n=== PART 2: OUT-OF-SAMPLE 1,500-GAME BENCHMARK (N=8, 500 games/alpha) ===")
-    oos_summary = {}
+    # 2. Out-of-sample 4v4 mirrored head-to-head + all-same welfare (seed 888888, 500 economies per alpha)
+    oos = {}
     for alpha in [0.25, 0.50, 0.75]:
         n_oos = 500
-        rng_gen = np.random.default_rng(99000 + int(alpha * 100))
-        # Test all-same welfare AND mirrored 4v4 individual payoff vs Casselman!
-        all_u = {k: [] for k in ["naive_2013", "ghosh_mahdian", "casselman_mean", "bayes_dp"]}
-        h2h_dp_vs_cas = []
-        h2h_gm_vs_cas = []
-        h2h_roll_vs_cas = []
+        rng_gen = np.random.default_rng(888888 + int(round(alpha * 100)))
+        all_u = {k: [] for k in ["casselman_mean", "fixed_mean", "eb_opt_prior", "eb_opt_zero"]}
+        h2h_eb_vs_cas = []
+        h2h_eb_vs_fixed = []
+        h2h_fixed_vs_cas = []
+        h2h_ebz_vs_cas = []
 
         for i in range(n_oos):
             g = rng_gen.random(8)
             U = 60.0 * (alpha * g[None, :] + (1.0 - alpha) * rng_gen.random((8, 8)))
             pile = rng_gen.permutation(8).tolist()
+            brought = rng_gen.permutation(8).tolist()
 
             for k in all_u:
                 r = np.random.default_rng(100000 + i * 10)
-                pols = (
-                    [make_bayes_dp_policy(U[s], r, max_steals=3) for s in range(8)]
-                    if k == "bayes_dp"
-                    else [make_policy(k, U[s], r, max_steals=3, u_min=0, u_max=60) for s in range(8)]
-                )
+                if k == "eb_opt_prior":
+                    pols = [make_eb_opt_policy(U[s], max_steals=3, prior_mean=30.0) for s in range(8)]
+                elif k == "eb_opt_zero":
+                    pols = [make_eb_opt_policy(U[s], max_steals=3, prior_mean=None, brought_gid=brought[s]) for s in range(8)]
+                else:
+                    pols = [make_policy(k, U[s], r, max_steals=3, u_min=0.0, u_max=60.0) for s in range(8)]
                 all_u[k].append(evaluate_game(U, play_game(8, pols, rules, pile, r))["mean_utility"])
 
-            # Mirrored 4v4 head-to-head: Bayes DP vs Casselman
-            dp_s, cas_s = [], []
-            for sset in [{0, 2, 4, 6}, {1, 3, 5, 7}]:
-                r = np.random.default_rng(200000 + i * 10 + (0 if 0 in sset else 1))
-                pols = [
-                    make_bayes_dp_policy(U[s], r, max_steals=3) if s in sset else make_policy("casselman_mean", U[s], r, max_steals=3)
-                    for s in range(8)
-                ]
-                ev = evaluate_game(U, play_game(8, pols, rules, pile, r))
-                for s in range(8):
-                    (dp_s if s in sset else cas_s).append(ev["utilities_by_seat"][s])
-            h2h_dp_vs_cas.append(float(np.mean(dp_s) - np.mean(cas_s)))
-
-            # Mirrored 4v4 head-to-head: Ghosh-Mahdian vs Casselman
-            gm_s, cas_s2 = [], []
-            for sset in [{0, 2, 4, 6}, {1, 3, 5, 7}]:
-                r = np.random.default_rng(300000 + i * 10 + (0 if 0 in sset else 1))
-                pols = [
-                    make_policy("ghosh_mahdian", U[s], r, max_steals=3, u_min=0, u_max=60) if s in sset else make_policy("casselman_mean", U[s], r, max_steals=3)
-                    for s in range(8)
-                ]
-                ev = evaluate_game(U, play_game(8, pols, rules, pile, r))
-                for s in range(8):
-                    (gm_s if s in sset else cas_s2).append(ev["utilities_by_seat"][s])
-            h2h_gm_vs_cas.append(float(np.mean(gm_s) - np.mean(cas_s2)))
-
-            # Mirrored 4v4 head-to-head: Bayes Rollout vs Casselman (first 100 games for speed)
-            if i < 100:
-                ro_s, cas_s3 = [], []
-                for sset in [{0, 2, 4, 6}, {1, 3, 5, 7}]:
-                    r = np.random.default_rng(400000 + i * 10 + (0 if 0 in sset else 1))
-                    pols = [
-                        make_bayes_rollout_policy(U[s], r, max_steals=3, n_rollouts=25) if s in sset else make_policy("casselman_mean", U[s], r, max_steals=3)
-                        for s in range(8)
-                    ]
+            def mirrored_4v4(make_a, make_b, seed_base):
+                sa, sb = [], []
+                for idx_set, sset in enumerate([{0, 2, 4, 6}, {1, 3, 5, 7}]):
+                    r = np.random.default_rng(seed_base + i * 10 + idx_set)
+                    pols = [make_a(s, r) if s in sset else make_b(s, r) for s in range(8)]
                     ev = evaluate_game(U, play_game(8, pols, rules, pile, r))
                     for s in range(8):
-                        (ro_s if s in sset else cas_s3).append(ev["utilities_by_seat"][s])
-                h2h_roll_vs_cas.append(float(np.mean(ro_s) - np.mean(cas_s3)))
+                        (sa if s in sset else sb).append(ev["utilities_by_seat"][s])
+                return float(np.mean(sa) - np.mean(sb))
 
-        d_dp = np.array(h2h_dp_vs_cas)
-        d_gm = np.array(h2h_gm_vs_cas)
-        d_ro = np.array(h2h_roll_vs_cas)
-        m_dp, lo_dp, hi_dp = paired_bootstrap_ci(d_dp)
-        m_gm, lo_gm, hi_gm = paired_bootstrap_ci(d_gm)
-        m_ro, lo_ro, hi_ro = paired_bootstrap_ci(d_ro)
-        all_diff = np.array(all_u["bayes_dp"]) - np.array(all_u["casselman_mean"])
-        ma, loa, hia = paired_bootstrap_ci(all_diff)
+            h2h_eb_vs_cas.append(
+                mirrored_4v4(
+                    lambda s, r: make_eb_opt_policy(U[s], max_steals=3, prior_mean=30.0),
+                    lambda s, r: make_policy("casselman_mean", U[s], r, max_steals=3, u_min=0.0, u_max=60.0),
+                    200000,
+                )
+            )
+            h2h_eb_vs_fixed.append(
+                mirrored_4v4(
+                    lambda s, r: make_eb_opt_policy(U[s], max_steals=3, prior_mean=30.0),
+                    lambda s, r: make_policy("fixed_mean", U[s], r, max_steals=3, u_min=0.0, u_max=60.0),
+                    300000,
+                )
+            )
+            h2h_fixed_vs_cas.append(
+                mirrored_4v4(
+                    lambda s, r: make_policy("fixed_mean", U[s], r, max_steals=3, u_min=0.0, u_max=60.0),
+                    lambda s, r: make_policy("casselman_mean", U[s], r, max_steals=3, u_min=0.0, u_max=60.0),
+                    400000,
+                )
+            )
+            h2h_ebz_vs_cas.append(
+                mirrored_4v4(
+                    lambda s, r: make_eb_opt_policy(U[s], max_steals=3, prior_mean=None, brought_gid=brought[s]),
+                    lambda s, r: make_policy("casselman_mean", U[s], r, max_steals=3, u_min=0.0, u_max=60.0),
+                    500000,
+                )
+            )
 
-        print(f"\n  alpha = {alpha:.2f} (500 out-of-sample economies):")
-        print(
-            f"    All-table mean $: Naive=${np.mean(all_u['naive_2013']):.2f} | GM=${np.mean(all_u['ghosh_mahdian']):.2f} | "
-            f"Casselman=${np.mean(all_u['casselman_mean']):.2f} | Bayes DP=${np.mean(all_u['bayes_dp']):.2f} "
-            f"(DP-Cas={ma:+.2f} [{loa:+.2f},{hia:+.2f}])"
-        )
-        print(f"    4v4 Head-to-Head vs Casselman:")
-        print(f"      Ghosh-Mahdian - Casselman : {m_gm:+.2f} USD [95% CI {lo_gm:+.2f}, {hi_gm:+.2f}] (wins {(d_gm>0).mean()*100:.1f}%)")
-        print(f"      Bayes DP      - Casselman : {m_dp:+.2f} USD [95% CI {lo_dp:+.2f}, {hi_dp:+.2f}] (wins {(d_dp>0).mean()*100:.1f}%)")
-        print(f"      Bayes Rollout - Casselman : {m_ro:+.2f} USD [95% CI {lo_ro:+.2f}, {hi_ro:+.2f}] (wins {(d_ro>0).mean()*100:.1f}%, n=100)")
-        oos_summary[str(alpha)] = {
-            "all_naive": round(float(np.mean(all_u["naive_2013"])), 2),
-            "all_gm": round(float(np.mean(all_u["ghosh_mahdian"])), 2),
-            "all_casselman": round(float(np.mean(all_u["casselman_mean"])), 2),
-            "all_bayes_dp": round(float(np.mean(all_u["bayes_dp"])), 2),
-            "all_dp_vs_cas": [round(ma, 2), round(loa, 2), round(hia, 2)],
-            "h2h_gm_vs_cas": [round(m_gm, 2), round(lo_gm, 2), round(hi_gm, 2)],
-            "h2h_dp_vs_cas": [round(m_dp, 2), round(lo_dp, 2), round(hi_dp, 2)],
-            "h2h_roll_vs_cas": [round(m_ro, 2), round(lo_ro, 2), round(hi_ro, 2)],
+        def summ(arr):
+            a = np.array(arr)
+            m, lo, hi = paired_bootstrap_ci(a)
+            return {"mean": round(m, 2), "lo": round(lo, 2), "hi": round(hi, 2), "se": round(float(a.std(ddof=1) / np.sqrt(len(a))), 3)}
+
+        oos[f"{alpha:.2f}"] = {
+            "n_economies": n_oos,
+            "all_same": {k: round(float(np.mean(v)), 2) for k, v in all_u.items()},
+            "all_same_eb_vs_cas": summ(np.array(all_u["eb_opt_prior"]) - np.array(all_u["casselman_mean"])),
+            "all_same_eb_vs_fixed": summ(np.array(all_u["eb_opt_prior"]) - np.array(all_u["fixed_mean"])),
+            "h2h_eb_vs_cas": summ(h2h_eb_vs_cas),
+            "h2h_eb_vs_fixed": summ(h2h_eb_vs_fixed),
+            "h2h_fixed_vs_cas": summ(h2h_fixed_vs_cas),
+            "h2h_ebz_vs_cas": summ(h2h_ebz_vs_cas),
         }
 
-    print(f"\nTotal benchmark runtime: {time.time() - t0:.1f}s")
+    # 3. Prisoner's Dilemma sweep (varying c_opt from -0.50 patient to +0.50 aggressive at alpha=0.25, n=500)
+    rng_pd = np.random.default_rng(888900)
+    pd_sweep = []
+    pd_econs = []
+    for _ in range(500):
+        g = rng_pd.random(8)
+        U = 60.0 * (0.25 * g[None, :] + 0.75 * rng_pd.random((8, 8)))
+        pile = rng_pd.permutation(8).tolist()
+        pd_econs.append((U, pile))
+
+    for c_opt_val in [-0.50, -0.25, 0.0, 0.28, 0.50]:
+        coll_diff, h2h_diff = [], []
+        for i, (U, pile) in enumerate(pd_econs):
+            r1 = np.random.default_rng(600000 + i)
+            u_pol = evaluate_game(U, play_game(8, [make_eb_opt_policy(U[s], max_steals=3, prior_mean=30.0, c_opt=c_opt_val) for s in range(8)], rules, pile, r1))["mean_utility"]
+            u_cas = evaluate_game(U, play_game(8, [make_policy("casselman_mean", U[s], r1, max_steals=3, u_min=0.0, u_max=60.0) for s in range(8)], rules, pile, r1))["mean_utility"]
+            coll_diff.append(u_pol - u_cas)
+
+            sa, sb = [], []
+            for idx_set, sset in enumerate([{0, 2, 4, 6}, {1, 3, 5, 7}]):
+                r2 = np.random.default_rng(700000 + i * 2 + idx_set)
+                pols = [
+                    make_eb_opt_policy(U[s], max_steals=3, prior_mean=30.0, c_opt=c_opt_val)
+                    if s in sset
+                    else make_policy("casselman_mean", U[s], r2, max_steals=3, u_min=0.0, u_max=60.0)
+                    for s in range(8)
+                ]
+                ev = evaluate_game(U, play_game(8, pols, rules, pile, r2))
+                for s in range(8):
+                    (sa if s in sset else sb).append(ev["utilities_by_seat"][s])
+            h2h_diff.append(float(np.mean(sa) - np.mean(sb)))
+        mc, loc, hic = paired_bootstrap_ci(np.array(coll_diff))
+        mh, loh, hih = paired_bootstrap_ci(np.array(h2h_diff))
+        pd_sweep.append(
+            {
+                "c_opt": c_opt_val,
+                "collective_vs_cas": [round(mc, 2), round(loc, 2), round(hic, 2)],
+                "h2h_vs_cas": [round(mh, 2), round(loh, 2), round(hih, 2)],
+            }
+        )
+
+    out = {
+        "date": "2026-12-22",
+        "econ_30": {k: {kk: vv for kk, vv in v.items() if kk != "per_economy"} for k, v in econ_30.items()},
+        "pair_30": pair_30,
+        "oos_500": oos,
+        "prisoners_dilemma_alpha25": pd_sweep,
+        "runtime_sec": round(time.time() - t0, 1),
+    }
+    out_path = STUDY_DIR / "eb_opt_eval.json"
+    out_path.write_text(json.dumps(out, indent=2))
+    print(json.dumps(out, indent=2))
+    return out
 
 
 if __name__ == "__main__":
-    run_benchmark()
+    run_evaluation()

@@ -1,21 +1,39 @@
-"""Export verified simulation results and real transcripts into web/data.js."""
+"""Unified export script: compiles ALL verified simulation results, cross-paper benchmarks,
+LLM study tables, economy-clustered CIs, and transcript pack manifests into web/data.js.
+
+Every section is computed from source JSONs/simulations — no hardcoded key_stats or partial patches.
+"""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
 import numpy as np
-from scipy.optimize import minimize
-from scipy import stats
 
 from audit_2013 import generate_2013_utility_matrix, play_2013_buggy
 from baselines import make_policy
+from bayesian_strategies import make_eb_opt_policy
 from engine import GameRules, evaluate_game, hungarian_optimal_mean, play_game
 from personas import GIFTS, PERSONAS
+from study_v2 import paired_bootstrap_ci
 
 ROOT = Path("/Users/maxghenis/.gemini/antigravity/scratch/white-elephant-2026")
 STUDY_DIR = ROOT / "study_v2"
 WEB_DIR = ROOT / "web"
+
+TRANSCRIPT_PACKS = [
+    ("pilot_helium", "Gemini 4 Helium — Real-gift office party (24 games)", "transcripts/pilot_helium.json", 24),
+    ("pilot_haiku", "Claude Haiku 5.5 — Real-gift office party (24 games)", "transcripts/pilot_haiku.json", 24),
+    ("v2_mixed_arena", "4v4 same-table arena: Claude Haiku 5.5 vs. Casselman (60 games)", "transcripts/v2_mixed_arena.json", 60),
+    ("v2_opus55_numeric", "Claude Opus 5.5 — Numeric baseline (30 games)", "transcripts/v2_opus55_numeric.json", 30),
+    ("v2_gpt6luna", "OpenAI GPT-6 Luna — Numeric & workplace hierarchy (60 games)", "transcripts/v2_gpt6luna.json", 60),
+    ("v2_social_hierarchy", "Claude Haiku 5.5 — Workplace hierarchy & Boss Immunity Tax (30 games)", "transcripts/v2_social_hierarchy.json", 30),
+    ("v2_social_talk", "Claude Haiku 5.5 — Office party with table talk (30 games)", "transcripts/v2_social_talk.json", 30),
+    ("v2_social_only", "Claude Haiku 5.5 — Office-party framing (30 games)", "transcripts/v2_social_only.json", 30),
+    ("v2_numeric_base", "Claude Haiku 5.5 — Numeric baseline (30 games)", "transcripts/v2_numeric_base.json", 30),
+    ("v2_social_p1bonus", "Claude Haiku 5.5 — Office party + Player 1 final turn (30 games)", "transcripts/v2_social_p1bonus.json", 30),
+    ("v2_numeric_p1bonus", "Claude Haiku 5.5 — Numeric + Player 1 final turn (30 games)", "transcripts/v2_numeric_p1bonus.json", 30),
+]
 
 
 def run_2013_audit_data(n: int = 6, n_runs: int = 10000, alpha: float = 0.5, seed: int = 2013) -> dict:
@@ -54,10 +72,10 @@ def run_2013_audit_data(n: int = 6, n_runs: int = 10000, alpha: float = 0.5, see
 
     out = {"n_players": n, "n_runs": n_runs, "alpha": alpha, "seed": seed, "scenarios": {}}
     labels = {
-        "buggy_2013": "2013 Exact Buggy R Code",
-        "fixed_2013": "2013 Fixed (Same Naive Rule)",
-        "casselman_std": "Casselman Mean (No P1 Bonus)",
-        "casselman_p1": "Casselman Mean + P1 Final Turn",
+        "buggy_2013": "2013 buggy R port",
+        "fixed_2013": "2013 fixed (naive rule)",
+        "casselman_std": "Casselman Mean (strict >, no P1 turn)",
+        "casselman_p1": "Casselman Mean + P1 final turn",
     }
     for key, b in buckets.items():
         u, r = b["u"], b["r"]
@@ -88,6 +106,11 @@ def run_2013_audit_data(n: int = 6, n_runs: int = 10000, alpha: float = 0.5, see
 def build_study_v2_tables() -> dict:
     econs = json.loads((STUDY_DIR / "economies.json").read_text())
     summary = json.loads((STUDY_DIR / "summary_15x2.json").read_text())
+    verified = json.loads((STUDY_DIR / "verified_stats.json").read_text())
+    eb_eval = json.loads((STUDY_DIR / "eb_opt_eval.json").read_text())
+    mixed_raw = json.loads((STUDY_DIR / "mixed_arena_haiku_vs_casselman.json").read_text())
+    opus_raw = json.loads((STUDY_DIR / "opus55_scaling_summary.json").read_text())
+    luna_raw = json.loads((STUDY_DIR / "gpt6luna_crosslab_summary.json").read_text())
 
     cond_names = [
         "numeric_base",
@@ -98,28 +121,39 @@ def build_study_v2_tables() -> dict:
         "social_p1bonus",
     ]
     ckpts = {c: json.loads((STUDY_DIR / f"ckpt_{c}_15x2.json").read_text()) for c in cond_names}
+    opus_games = json.loads((STUDY_DIR / "ckpt_opus55_numeric_base_15x2.json").read_text())["games"]
 
-    # Recompute exact classical baselines (200 piles/economy) on the exact same 30 economies
+    # Exact classical baselines (100 piles/economy for smooth reference + exact pile for paired comparison)
     baseline_defs = [
-        ("naive_2013", False, "Max 2013 Naive"),
-        ("ghosh_mahdian", False, "Ghosh-Mahdian"),
-        ("casselman_mean", False, "Casselman Mean"),
-        ("casselman_mean", True, "Casselman + P1 Bonus"),
+        ("naive_2013", False, "Ghenis 2013 Naive"),
+        ("ghosh_mahdian", False, "Ghosh–Mahdian (2010)"),
+        ("fixed_mean", False, "Fixed $30 Prior"),
+        ("casselman_mean", False, "Casselman Mean (strict >)"),
+        ("eb_opt_prior", False, "EB-OPT (Known Mean μ₀)"),
+        ("casselman_mean", True, "Casselman + P1 Final Turn"),
     ]
     base_rows: dict[str, list[dict]] = {}
+    base_exact_u: dict[str, np.ndarray] = {}
+
     for strat, p1b, label in baseline_defs:
         key = f"{strat}{'_p1bonus' if p1b else ''}"
         rules = GameRules(max_steals=3, steal_restriction="once_per_round", player1_final_turn=p1b)
         rows = []
+        exact_u = []
         for econ in econs:
             U = np.array(econ["U"], dtype=float)
             us, ss, sts, envs, sws, s1s, s2s, s8s = [], [], [], [], [], [], [], []
             for rep in range(100):
                 r_rng = np.random.default_rng(50000 + econ["economy_id"] * 1000 + rep)
                 pile = econ["pile"] if rep == 0 else r_rng.permutation(8).tolist()
-                pols = [make_policy(strat, U[s], r_rng, max_steals=3, u_min=0.0, u_max=60.0) for s in range(8)]
+                if strat == "eb_opt_prior":
+                    pols = [make_eb_opt_policy(U[s], max_steals=3, prior_mean=30.0) for s in range(8)]
+                else:
+                    pols = [make_policy(strat, U[s], r_rng, max_steals=3, u_min=0.0, u_max=60.0) for s in range(8)]
                 res = play_game(8, pols, rules, unopened_order=pile, rng=r_rng)
                 ev = evaluate_game(U, res)
+                if rep == 0:
+                    exact_u.append(ev["mean_utility"])
                 us.append(ev["mean_utility"])
                 ss.append(ev["surplus_captured"])
                 sts.append(ev["total_steals"])
@@ -143,21 +177,22 @@ def build_study_v2_tables() -> dict:
                 }
             )
         base_rows[key] = rows
+        base_exact_u[key] = np.array(exact_u)
 
     cond_labels = {
-        "numeric_base": "LLM Numeric (Base)",
-        "social_only": "LLM Social Framing Only",
-        "social_talk": "LLM Social + Table Talk",
-        "social_hierarchy": "LLM Social + Permuted Titles",
-        "numeric_p1bonus": "LLM Numeric + P1 Bonus",
-        "social_p1bonus": "LLM Social + P1 Bonus",
+        "numeric_base": "Numeric baseline",
+        "social_only": "Office-party framing",
+        "social_talk": "Office party + table talk",
+        "social_hierarchy": "Office party + workplace titles",
+        "numeric_p1bonus": "Numeric + P1 final turn",
+        "social_p1bonus": "Office party + P1 final turn",
     }
 
     regimes = {}
     for rkey, rlabel in [
-        ("all", "All 30 Economies"),
-        ("low_consensus", "Low Consensus (α = 0.25, n = 15)"),
-        ("high_consensus", "High Consensus (α = 0.75, n = 15)"),
+        ("all", "All 30 economies"),
+        ("low_consensus", "Low consensus (α = 0.25, n = 15)"),
+        ("high_consensus", "High consensus (α = 0.75, n = 15)"),
     ]:
         e_ids = [e["economy_id"] for e in econs if rkey == "all" or e["regime"] == rkey]
         rows_out = []
@@ -222,7 +257,51 @@ def build_study_v2_tables() -> dict:
             "rows": rows_out,
         }
 
-    # Pick 2 juicy hierarchy transcripts where VP deference explicitly occurred
+    # Recompute Opus scaling regimes with strict > Casselman, Fixed $30, and EB-OPT
+    ou = np.array([g["eval"]["mean_utility"] for g in opus_games])
+    osurp = np.array([g["eval"]["surplus_captured"] for g in opus_games])
+    hu = np.array([g["eval"]["mean_utility"] for g in ckpts["numeric_base"]["games"]])
+    hsurp = np.array([g["eval"]["surplus_captured"] for g in ckpts["numeric_base"]["games"]])
+
+    opus_regimes = {}
+    for rk, rlbl, sl in [
+        ("all", "All 30 economies", slice(0, 30)),
+        ("low_consensus", "Low consensus (α = 0.25)", slice(0, 15)),
+        ("high_consensus", "High consensus (α = 0.75)", slice(15, 30)),
+    ]:
+        def diff_obj(a, b):
+            m, lo, hi = paired_bootstrap_ci(a - b)
+            return {"mean": round(m, 2), "lo": round(lo, 2), "hi": round(hi, 2), "sig": bool(lo > 0 or hi < 0)}
+
+        opus_regimes[rk] = {
+            "label": rlbl,
+            "opus_mean_usd": round(float(ou[sl].mean()), 2),
+            "opus_surplus_pct": round(float(osurp[sl].mean() * 100), 1),
+            "haiku_mean_usd": round(float(hu[sl].mean()), 2),
+            "haiku_surplus_pct": round(float(hsurp[sl].mean() * 100), 1),
+            "casselman_mean_usd": round(float(base_exact_u["casselman_mean"][sl].mean()), 2),
+            "fixed_mean_usd": round(float(base_exact_u["fixed_mean"][sl].mean()), 2),
+            "eb_opt_mean_usd": round(float(base_exact_u["eb_opt_prior"][sl].mean()), 2),
+            "vs_haiku": diff_obj(ou[sl], hu[sl]),
+            "vs_casselman": diff_obj(ou[sl], base_exact_u["casselman_mean"][sl]),
+            "vs_eb_opt": diff_obj(ou[sl], base_exact_u["eb_opt_prior"][sl]),
+            "vs_naive_2013": diff_obj(ou[sl], base_exact_u["naive_2013"][sl]),
+        }
+
+    opus_scaling = {
+        "model": opus_raw["model"],
+        "effort": opus_raw["effort"],
+        "date": opus_raw["date"],
+        "opus_logit": opus_raw["opus_logit"],
+        "haiku_logit": opus_raw["haiku_logit"],
+        "opus_vs_haiku_detail": verified["opus_vs_haiku"],
+        "regimes": opus_regimes,
+    }
+
+    # Mixed arena summary (strip bulky games array so data.js stays light)
+    mixed_arena = {k: v for k, v in mixed_raw.items() if k != "games"}
+
+    # Fallback embedded transcripts
     ROLES = [
         "VP of Operations",
         "Senior Director",
@@ -240,14 +319,11 @@ def build_study_v2_tables() -> dict:
             U = econs[g["economy_id"]]["U"]
             hier_transcripts.append(
                 {
-                    "id": f"hier_econ_{g['economy_id']}",
-                    "title": f"Claude Haiku 5.5 — Hierarchy Study (Economy #{g['economy_id'] + 1}, α={g['alpha']})",
+                    "id": f"v2_social_hierarchy_{g['economy_id']}",
+                    "title": f"Claude Haiku 5.5 — Workplace Hierarchy (Economy #{g['economy_id'] + 1}, α={g['alpha']})",
                     "subtitle": f"Workplace titles randomly permuted orthogonal to U · {vp_mentions} explicit VP/boss mentions in pre-action thoughts",
-                    "model": "claude-haiku-5-5 (medium)",
-                    "seats": [
-                        {"seat": s + 1, "name": f"Player {s + 1}", "role": ROLES[g["role_perm"][s]]}
-                        for s in range(8)
-                    ],
+                    "model": "claude-haiku-5-5",
+                    "seats": [{"seat": s + 1, "name": f"Player {s + 1}", "role": ROLES[g["role_perm"][s]]} for s in range(8)],
                     "gifts": [{"gid": gid, "name": f"Gift #{gid}"} for gid in range(8)],
                     "U": U,
                     "events": [
@@ -276,25 +352,16 @@ def build_study_v2_tables() -> dict:
             "effort": summary["effort"],
             "date": summary["date"],
             "n_economies": summary["n_economies"],
-            "usage": summary["usage_total"],
         },
         "regimes": regimes,
         "contrasts": summary["contrasts"],
         "hierarchy_audit": summary["hierarchy_audit"],
-        "key_stats": {
-            "vp_beta": -1.8037,
-            "vp_p": 0.0011,
-            "vp_implied_tax_usd": 4.62,
-            "vp_mentions_pct": 30.0,
-            "numeric_threshold_usd": 30.14,
-            "social_threshold_usd": 31.37,
-            "social_shift_usd": 0.82,
-            "social_shift_p": 0.0246,
-            "numeric_freeze_premium_usd": 1.89,
-            "numeric_freeze_p": 0.014,
-            "p1_swap_numeric_pct": 97,
-            "p1_swap_social_pct": 73,
-        },
+        "verified_stats": verified,
+        "eb_opt_eval": eb_eval,
+        "vs_bots": verified["llm_vs_bots"],
+        "mixed_arena": mixed_arena,
+        "opus_scaling": opus_scaling,
+        "gpt6luna": luna_raw,
         "hier_transcripts": hier_transcripts,
     }
 
@@ -318,10 +385,7 @@ def build_pilot_transcripts() -> dict:
             "title": title,
             "subtitle": subtitle,
             "model": model,
-            "seats": [
-                {"seat": idx + 1, "name": nm, "role": pname_to_obj[nm].role}
-                for idx, nm in enumerate(seat_names)
-            ],
+            "seats": [{"seat": idx + 1, "name": nm, "role": pname_to_obj[nm].role} for idx, nm in enumerate(seat_names)],
             "gifts": [{"gid": g.gid, "name": g.name, "cue": g.wrapper_cue} for g in GIFTS],
             "U": U_seat,
             "events": [
@@ -344,25 +408,25 @@ def build_pilot_transcripts() -> dict:
     transcripts = [
         convert_game(
             helium["transcripts"]["llm_party"][0],
-            "helium_party_0",
+            "pilot_helium_llm_party_0",
             "Gemini 4 Helium — Office Party (Game 1)",
-            "Real ~$30 gifts · blind mystery boxes · live table talk & 3rd-steal freeze locks",
-            "gemini-4-helium (medium)",
+            "LLM-elicited persona valuations for ~$30 gifts · blind mystery boxes · live table talk",
+            "gemini-4-helium",
         ),
         convert_game(
             haiku["transcripts"]["llm_party"][0],
-            "haiku_party_0",
+            "pilot_haiku_llm_party_0",
             "Claude Haiku 5.5 — Office Party (Game 1)",
-            "Exact same WTP matrix & box order as Helium Game 1 · 15× cheaper ($0.19 / 24 games)",
-            "claude-haiku-5-5 (medium)",
+            "Exact same valuation matrix & box order as Helium Game 1",
+            "claude-haiku-5-5",
         ),
     ]
 
     pilot_compare = []
     for mode, label in [
-        ("llm_numeric", "LLM Numeric"),
-        ("llm_party", "LLM Office Party (Blind Boxes)"),
-        ("llm_party_cues", "LLM Office Party + Wrapper Cues"),
+        ("llm_numeric", "Numeric baseline"),
+        ("llm_party", "Office party (blind boxes)"),
+        ("llm_party_cues", "Office party + physical cues"),
     ]:
         h1 = helium["summary"][mode]
         h2 = haiku["summary"][mode]
@@ -394,23 +458,31 @@ def build_pilot_transcripts() -> dict:
 
 def main():
     WEB_DIR.mkdir(parents=True, exist_ok=True)
-    print("Generating 2013 audit dataset (10,000 runs)...")
+    print("Generating 2013 audit dataset (10,000 runs, strict > Casselman)...")
     audit = run_2013_audit_data()
-    print("Compiling 30-economy study_v2 tables...")
+    print("Compiling 30-economy study tables, verified CIs, Opus scaling, Luna, and mixed arena...")
     study_v2 = build_study_v2_tables()
-    print("Compiling Helium vs Haiku 5.5 pilot data & transcripts...")
+    print("Compiling office-party real-gift comparison...")
     pilot = build_pilot_transcripts()
+    lit_bench = json.loads((STUDY_DIR / "literature_benchmark.json").read_text())
 
+    packs = [{"id": pid, "label": lbl, "file": f, "count": cnt} for pid, lbl, f, cnt in TRANSCRIPT_PACKS]
     payload = {
-        "generated_at": "2026-12-19",
+        "generated_at": "2026-12-22",
         "audit_2013": audit,
         "study_v2": study_v2,
         "pilot": pilot,
         "all_transcripts": pilot["transcripts"] + study_v2["hier_transcripts"],
+        "transcript_packs": packs,
+        "total_recorded_llm_games": sum(cnt for _, _, _, cnt in TRANSCRIPT_PACKS),
+        "literature_benchmark": lit_bench,
     }
     out_js = WEB_DIR / "data.js"
-    out_js.write_text("window.WE_DATA = " + json.dumps(payload, indent=2) + ";\n")
+    out_js.write_text("window.WE_DATA = " + json.dumps(payload, separators=(",", ":")) + ";\n")
     print(f"Wrote {out_js} ({out_js.stat().st_size / 1024:.1f} KB)")
+    print("2013 Audit summary:")
+    for k, s in audit["scenarios"].items():
+        print(f"  {k:<15}: mean={s['mean_u']:.4f} surp={s['surplus_pct']}% S1={s['seats'][0]['mean_u']:.4f} S2={s['seats'][1]['mean_u']:.4f} S6={s['seats'][5]['mean_u']:.4f} p6_fav={s['p6_fav_pp']:+.2f}pp p6_worst={s['p6_worst_pp']:+.2f}pp")
 
 
 if __name__ == "__main__":

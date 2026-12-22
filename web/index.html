@@ -17,7 +17,7 @@
       <div class="eyebrow">
         <a href="https://maxghenis.com/" style="color:inherit;text-decoration:none;">Max Ghenis</a> · December 2026 ·
         <a href="paper/" style="color:var(--accent);text-decoration:none;">Working paper &rarr;</a> ·
-        <a href="paper/web/index.pdf?v=20261220" style="color:var(--accent);text-decoration:none;">PDF</a>
+        <a href="paper/web/index.pdf?v=20261222" style="color:var(--accent);text-decoration:none;">PDF</a>
       </div>
       <h1>White Elephant: AI agents, Bayesian strategy, and 378 simulated games</h1>
       <p class="subtitle">
@@ -27,11 +27,11 @@
     </header>
 
     <nav class="tabs" role="tablist">
-      <button class="tab-btn active" data-tab="replay">1. Watch &amp; play a game</button>
-      <button class="tab-btn" data-tab="study">2. Aggregate performance &amp; LLM study</button>
-      <button class="tab-btn" data-tab="lab">3. Live Monte Carlo lab</button>
-      <button class="tab-btn" data-tab="audit">4. 2013 origin &amp; code notes</button>
-      <button class="tab-btn" data-tab="paper">5. Working paper</button>
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="replay">1. Watch &amp; play a game</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="study">2. Aggregate performance &amp; LLM study</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="lab">3. Live Monte Carlo lab</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="audit">4. 2013 origin &amp; code notes</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="paper">5. Working paper</button>
     </nav>
 
     <!-- TAB 1 (MICRO): REPLAY THEATER & PLAY YOURSELF -->
@@ -114,7 +114,7 @@
             <div>
               <h2>Play an 8-player office White Elephant</h2>
               <p class="card-desc" style="margin-bottom:0;">
-                Uses pre-elicited ~$30 gift valuations. Pick your seat and play against Casselman Mean bots.
+                Uses LLM-elicited persona valuations (from <code>gemini-4-helium</code>) for eight ~$30 gifts. Pick your seat and play against strict Casselman Mean bots.
               </p>
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
@@ -144,21 +144,28 @@
 
     <!-- TAB 2 (MESO): AGGREGATE PERFORMANCE & LLM STUDY -->
     <section class="tab-panel" id="tab-study">
+      <div class="callout navy" style="margin-bottom:18px;">
+        <strong>Three headline findings:</strong>
+        (1) <strong>A sensible fixed threshold is hard to beat</strong> in i.i.d. economies—EB-OPT beats Ben Casselman's strict-<code>&gt;</code> mean rule head-to-head (+$0.70 to +$2.35 across 500 games/regime) and edges out a fixed $30 rule at high consensus (+$0.37) via 3rd-steal freeze-locking.
+        (2) <strong>LLMs roughly match simple thresholds</strong> in numeric play (and freeze-lock when prompted to consider it), with 40× pricier Opus 5.5 adding just +$0.12 [−0.21, +0.55] overall over Haiku 5.5.
+        (3) <strong>Job titles causally redirect steals away from the VP</strong> across labs (+$4.62 Claude, +$16.31 OpenAI, vanishing when titles are hidden)—even though the VP's final payoff doesn't significantly change.
+      </div>
+
       <div class="grid-4" style="margin-bottom:20px;">
-        <div class="kpi teal">
-          <div class="kpi-label">Top strategy (30 economies)</div>
-          <div class="kpi-value">EB-OPT $34.81</div>
-          <div class="kpi-sub">Beats Casselman ($34.76), Opus 5.5 ($34.43), Haiku 5.5 ($34.31)</div>
-        </div>
         <div class="kpi coral">
           <div class="kpi-label">Cross-lab Boss Immunity Tax</div>
           <div class="kpi-value">+$4.62 / +$16.31</div>
-          <div class="kpi-sub">Claude (p=0.0011) &amp; OpenAI (p&lt;0.0001); VP finishes last in both</div>
+          <div class="kpi-sub">Claude [1.06, 8.57] &amp; OpenAI [11.60, 22.08]; vanishes without titles</div>
+        </div>
+        <div class="kpi teal">
+          <div class="kpi-label">EB-OPT vs strict Casselman</div>
+          <div class="kpi-value">+$0.70 to +$2.35</div>
+          <div class="kpi-sub">4v4 head-to-head across 500 OOS economies/regime (all p&lt;0.001)</div>
         </div>
         <div class="kpi navy">
           <div class="kpi-label">40× model spend (Opus − Haiku)</div>
           <div class="kpi-value">+$0.12 overall</div>
-          <div class="kpi-sub">+$0.44 in high consensus; neither updates from opened mean</div>
+          <div class="kpi-sub">95% CI [−0.21, +0.55] (p=0.53); 9/15 ties at high consensus</div>
         </div>
         <div class="kpi amber">
           <div class="kpi-label">P1 final turn effect</div>
@@ -167,49 +174,14 @@
         </div>
       </div>
 
-      <div class="card">
-        <h2>Do LLMs beat classical strategies?</h2>
-        <p class="card-desc">
-          Two tests on the exact same 30 economies (zero table talk): <strong>(Left)</strong> All-LLM table vs. All-Bot table paired differences on identical box piles;
-          <strong>(Right)</strong> 4v4 <strong>same-table mirrored arena</strong> (60 games) where 4 Claude Haiku 5.5 seats play directly against 4 Casselman Mean bots with every seat 1–8 mirrored.
-        </p>
-        <div class="grid-2">
-          <div>
-            <h3>All-LLM vs. All-Bot paired diffs (<span id="vs-bots-regime-label">All 30 economies</span>)</h3>
-            <div class="table-wrap" id="vs-bots-table"></div>
-            <div class="callout" style="margin-top:12px;margin-bottom:0;">
-              <strong>Consensus crossover:</strong> In low-consensus taste markets (α=0.25), LLMs beat Max 2013 Naive and Ghosh–Mahdian (winning 80% of economies by +$1.87 to +$2.51). In high-consensus musical chairs (α=0.75), LLMs lose to Casselman (-$0.54 to -$0.85, p&lt;0.05) because Casselman adapts to opened gifts while LLMs anchor to the $30 prior.
-            </div>
-          </div>
-          <div>
-            <h3>4v4 same-table arena: Haiku 5.5 vs. Casselman Mean</h3>
-            <div class="grid-3" id="mixed-arena-kpis" style="margin-bottom:12px;"></div>
-            <div class="chart-box" id="mixed-arena-chart"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Does a 40× pricier model get higher utility? (Opus 5.5 vs. Haiku 5.5)</h2>
-        <p class="card-desc">
-          Within-family scaling across all 30 paired numeric-baseline economies: <strong>Claude Opus 5.5</strong> vs. <strong>Claude Haiku 5.5</strong> vs. <strong>Casselman Mean</strong>.
-        </p>
-        <div class="grid-4" id="opus-scaling-kpis" style="margin-bottom:14px;"></div>
-        <div class="table-wrap" id="opus-scaling-table"></div>
-        <div class="callout navy" style="margin-top:12px;margin-bottom:0;">
-          <strong>Mechanism:</strong> Opus 5.5 values <strong>3rd-steal freeze-locking 2.5× more strongly</strong> (+$4.76 hurdle bonus, p=0.0005 vs. Haiku's +$1.92)
-          and lowers its base threshold to <strong>$29.19</strong>—yet neither Opus, Haiku, nor GPT-6 Luna updates its threshold from opened gifts
-          (empirical-mean adaptation slopes: -0.021, +0.020, -0.091; all p&gt;0.20).
-        </div>
-      </div>
-
       <div class="grid-2">
         <div class="card">
           <h2>Boss Immunity Tax across labs (permuted titles)</h2>
           <p class="card-desc">
-            Workplace titles randomly permuted orthogonal to valuations <em>U</em>. Controlling for gift value, steals, unopened boxes, and seat:
-            <strong>Claude Haiku 5.5</strong> β = −1.80 (<strong>+$4.62, p = 0.0011</strong>) ·
-            <strong>OpenAI GPT-6 Luna</strong> β = −1.74 (<strong>+$16.31, p &lt; 0.0001</strong>).
+            Workplace titles randomly permuted orthogonal to valuations <em>U</em>. Controlling for gift value, steals, unopened boxes, and seat (economy-clustered 95% CIs):
+            <strong>Claude Haiku 5.5</strong> β = −1.80 (<strong>+$4.62 [1.06, 8.57]</strong>) ·
+            <strong>OpenAI GPT-6 Luna</strong> β = −1.74 (<strong>+$16.31 [11.60, 22.08]</strong>).
+            Both models have similar log-odds effects; Luna's dollar tax is larger because it responds less steeply to gift value.
           </p>
           <div class="seg-group" id="hier-model-seg" style="margin-bottom:10px;">
             <button class="seg-btn active" data-hmodel="haiku">Claude Haiku 5.5 ($4.62 tax)</button>
@@ -220,11 +192,33 @@
         </div>
 
         <div class="card">
-          <h2>Paired treatment contrasts (95% matrix-clustered CIs)</h2>
-          <p class="card-desc">Six isolated experimental conditions on Claude Haiku 5.5 (180 games), paired on the exact same 30 valuation matrices and mystery-box orders.</p>
+          <h2>Paired treatment contrasts (95% economy-clustered CIs)</h2>
+          <p class="card-desc">Six isolated conditions on Claude Haiku 5.5 (180 games), paired on the exact same 30 valuation matrices and mystery-box orders.</p>
           <div class="chart-box" id="contrast-chart"></div>
           <div class="callout" style="margin-bottom:0;">
-            <strong>Social framing vs. welfare:</strong> Pure social framing shifts the 50% steal threshold up by <strong>+$0.82</strong> (p = 0.025) and cuts P1 bonus swaps from <strong>97% → 73%</strong>, while aggregate welfare moves +$0.42 (95% CI [-0.25, +1.23]).
+            <strong>Social framing vs. welfare:</strong> Pure office-party framing shifts the raw 50% steal threshold from $29.98 to $30.94 (+$0.96 raw; +$0.77 [−0.09, +1.47] covariate-adjusted) and cuts Player 1 bonus swaps from <strong>97% → 73%</strong>, while aggregate welfare moves +$0.42 [−0.25, +1.23].
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>How do LLMs compare to simple rules?</h2>
+        <p class="card-desc">
+          <strong>(Left)</strong> All-LLM vs. all-bot paired table welfare on the exact same 30 economies (strict-<code>&gt;</code> Casselman, fixed $30 prior, and EB-OPT).
+          <strong>(Right)</strong> 4v4 <strong>same-table mirrored arena</strong> (60 games) pitting 4 Claude Haiku 5.5 seats against 4 Casselman Mean bots (using the <code>&gt;=</code> variant) with every seat 1–8 mirrored.
+        </p>
+        <div class="grid-2">
+          <div>
+            <h3>All-LLM vs. all-bot paired diffs (<span id="vs-bots-regime-label">All 30 economies</span>)</h3>
+            <div class="table-wrap" id="vs-bots-table"></div>
+            <div class="callout" style="margin-top:12px;margin-bottom:0;">
+              <strong>What the numbers show:</strong> Across all 30 economies, LLMs roughly tie fixed $30 and strict-<code>&gt;</code> Casselman overall, while EB-OPT edges out Haiku (−$0.87) and Opus (−$0.44) at high consensus (α = 0.75) thanks to consistent freeze-locking and threshold calibration.
+            </div>
+          </div>
+          <div>
+            <h3>4v4 same-table arena: Haiku 5.5 vs. Casselman (<code>&gt;=</code> variant)</h3>
+            <div class="grid-3" id="mixed-arena-kpis" style="margin-bottom:12px;"></div>
+            <div class="chart-box" id="mixed-arena-chart"></div>
           </div>
         </div>
       </div>
@@ -232,40 +226,64 @@
       <div class="card">
         <h2>Cross-paper literature benchmark (4 published models, 6 environments)</h2>
         <p class="card-desc">
-          Replicating the exact published valuation formulas, party sizes (<em>N</em> = 6 to 29), steal caps (σ = 3 vs. ∞), and house rules of
+          Benchmarking nine strategies across environments modeled on
           <strong>Ghosh &amp; Mahdian (2010)</strong>, <strong>Ghenis (2013)</strong>, <strong>Casselman / FiveThirtyEight (2014)</strong>, and <strong>Quigley (2026)</strong>
-          in mixed-table head-to-head tournaments.
+          in mixed-table tournaments (fixed deterministic seeds; mean ± SE shown in every cell).
         </p>
         <div class="table-wrap" id="lit-benchmark-table"></div>
         <div class="callout" style="margin-top:12px;margin-bottom:0;">
-          <strong>Why the papers disagreed:</strong> Ghosh–Mahdian wins #1 only under pure common values (α = 1); Quigley's <em>N</em> = 29 with unlimited steals removes 3rd-steal freeze-locking. Under realistic finite steals (3-steal cap), <strong>EB-OPT</strong> beats every published non-oracle strategy—finishing <strong>#1 in Ghenis (2013)</strong>, <strong>#1 non-oracle in Casselman (2014)</strong>, <strong>#2 behind analytical equilibrium in Ghosh–Mahdian (2010)</strong>, and <strong>#1 overall in Quigley Polarized</strong>.
+          <strong>Why the papers disagreed:</strong> Steal caps and valuation structure drive which rule wins. The unopened-box oracle always ranks #1 by peeking at remaining gifts. Among legal rules, <strong>EB-OPT (Prior μ₀)</strong> has the best average rank across all six environments (<strong>3.00</strong> vs. 4.50 for Fixed Prior, 5.00 for Ghosh–Mahdian, 5.33 for strict Casselman), while prior-free <strong>EB-OPT (Own Gift)</strong> averages <strong>4.17</strong> and leads all legal rules in Casselman's multiplicative <em>N</em> = 15 model (0.6762 ± 0.0073). In Ghenis 2013 (<em>N</em> = 6), Ghosh–Mahdian, EB-OPT, and Fixed Prior finish in a statistical tie within 1 SE—all ahead of strict Casselman, which never steals on Round 2.
         </div>
       </div>
 
-      <div class="card">
-        <div class="controls-row">
-          <div>
-            <h2>All six experimental conditions (30 paired economies, Claude Haiku 5.5)</h2>
-            <p class="card-desc" style="margin-bottom:0;">
-              30 independent 8×8 economies with matched distributional priors across conditions, private reasoning logged before each action, and 25-rollout continuation-value regret.
-            </p>
-          </div>
-          <div class="seg-group" id="study-regime-seg">
-            <button class="seg-btn active" data-regime="all">All 30 economies</button>
-            <button class="seg-btn" data-regime="low_consensus">Low consensus (α=0.25)</button>
-            <button class="seg-btn" data-regime="high_consensus">High consensus (α=0.75)</button>
+      <details class="card" style="cursor:pointer;">
+        <summary style="font-weight:700;font-size:17px;color:var(--ink);list-style:revert;">
+          Deep dive 1: Does 40× pricier Opus 5.5 beat Haiku 5.5? (30 numeric-baseline economies)
+        </summary>
+        <div style="margin-top:14px;cursor:auto;">
+          <p class="card-desc">
+            Within-family comparison across all 30 paired numeric-baseline economies: <strong>Claude Opus 5.5</strong> vs. <strong>Claude Haiku 5.5</strong> vs. <strong>Casselman (strict &gt;)</strong> and <strong>EB-OPT</strong>.
+          </p>
+          <div class="grid-4" id="opus-scaling-kpis" style="margin-bottom:14px;"></div>
+          <div class="table-wrap" id="opus-scaling-table"></div>
+          <div class="callout navy" style="margin-top:12px;margin-bottom:0;">
+            <strong>Nuance:</strong> Opus 5.5's apparent +$0.44 high-consensus edge is fragile—9 of 15 economies are exact ties, one economy accounts for 71% of the gain, and a paired <em>t</em>-test gives <em>p</em> = 0.18. Both models show a freeze-lock premium when the numeric prompt explicitly mentions freeze-locking (Opus +$4.76, Haiku +$1.92, Luna +$4.94), whereas Haiku's unprompted social-framing freeze premium is +$0.29 [−1.23, +1.72]. Zero updating from opened gifts is actually Bayes-optimal here because gifts are i.i.d. draws from a known $30 mean.
           </div>
         </div>
-        <div class="table-wrap" id="study-table-wrap"></div>
-      </div>
+      </details>
 
-      <div class="card">
-        <h2>Real-gift office party: Gemini 4 Helium vs. Claude Haiku 5.5</h2>
-        <p class="card-desc">
-          Identical 8×8 real-gift valuation matrix ($30 Visa, Heated Blanket, AeroPress + Beans, Nic Cage Pillow) and Latin-square seat orders (24 games per model).
-        </p>
-        <div class="table-wrap" id="pilot-compare-table"></div>
-      </div>
+      <details class="card" style="cursor:pointer;">
+        <summary style="font-weight:700;font-size:17px;color:var(--ink);list-style:revert;">
+          Deep dive 2: Full 6-condition factorial table (30 paired economies, Claude Haiku 5.5)
+        </summary>
+        <div style="margin-top:14px;cursor:auto;">
+          <div class="controls-row">
+            <div>
+              <p class="card-desc" style="margin-bottom:0;">
+                30 independent 8×8 economies with matched distributional priors across conditions, private reasoning logged before each action, and 25-rollout full-information continuation regret.
+              </p>
+            </div>
+            <div class="seg-group" id="study-regime-seg">
+              <button class="seg-btn active" data-regime="all">All 30 economies</button>
+              <button class="seg-btn" data-regime="low_consensus">Low consensus (α=0.25)</button>
+              <button class="seg-btn" data-regime="high_consensus">High consensus (α=0.75)</button>
+            </div>
+          </div>
+          <div class="table-wrap" id="study-table-wrap"></div>
+        </div>
+      </details>
+
+      <details class="card" style="cursor:pointer;">
+        <summary style="font-weight:700;font-size:17px;color:var(--ink);list-style:revert;">
+          Deep dive 3: Real-gift office party (Gemini 4 Helium vs. Claude Haiku 5.5, 24 games each)
+        </summary>
+        <div style="margin-top:14px;cursor:auto;">
+          <p class="card-desc">
+            Identical 8×8 valuation matrix (elicited via <code>gemini-4-helium</code> for eight fictional office personas over real ~$30 gifts) and Latin-square seat orders. Gemini 4 Helium appears only in this 24-game office-party comparison.
+          </p>
+          <div class="table-wrap" id="pilot-compare-table"></div>
+        </div>
+      </details>
     </section>
 
     <!-- TAB 3 (MACRO): LIVE MONTE CARLO LAB -->
@@ -306,7 +324,8 @@
             </div>
             <select id="lab-strategy">
               <option value="eb_opt" selected>Empirical-Bayes Option-Value (EB-OPT)</option>
-              <option value="casselman_mean">Casselman Mean threshold (538 #5)</option>
+              <option value="fixed_mean">Fixed $30 prior threshold</option>
+              <option value="casselman_mean">Casselman Mean threshold (strict &gt;)</option>
               <option value="ghosh_mahdian">Ghosh–Mahdian backward induction</option>
               <option value="freeze_lock">Freeze-lock priority (final steal)</option>
               <option value="naive_2013">Ghenis 2013 naive (p = stealable/choosable)</option>
@@ -349,7 +368,7 @@
 
           <label class="toggle-row">
             <span class="label-with-tip"><strong>Player 1 final turn</strong>
-              <span class="info-tip tip-right" tabindex="0" data-tip="Popular house rule: after the last gift is unwrapped, Seat 1 gets one final chance to swap with any unfrozen gift. Rockets Seat 1 to #1 while pushing the worst seat onto Seat 2.">?</span>
+              <span class="info-tip tip-right" tabindex="0" data-tip="Popular house rule: after the last gift is unwrapped, Seat 1 gets one final chance to swap with any unfrozen gift. Jumps Seat 1 to #1 and leaves Seat 2 lowest.">?</span>
             </span>
             <input type="checkbox" id="lab-p1bonus" />
           </label>
@@ -445,13 +464,13 @@
             </p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <a class="btn primary" href="paper/web/index.html?v=20261220" target="_blank" rel="noopener" style="text-decoration:none;">Open full screen</a>
-            <a class="btn" href="paper/web/index.pdf?v=20261220" target="_blank" rel="noopener" style="text-decoration:none;">Download PDF</a>
+            <a class="btn primary" href="paper/web/index.html?v=20261222" target="_blank" rel="noopener" style="text-decoration:none;">Open full screen</a>
+            <a class="btn" href="paper/web/index.pdf?v=20261222" target="_blank" rel="noopener" style="text-decoration:none;">Download PDF</a>
             <a class="btn" href="paper/" style="text-decoration:none;">Paper page</a>
           </div>
         </div>
         <div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#ffffff;">
-          <iframe src="paper/web/index.html?v=20261220"
+          <iframe src="paper/web/index.html?v=20261222"
                   title="How fair is White Elephant? — working paper"
                   loading="lazy"
                   sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
@@ -464,7 +483,8 @@
     <footer class="footer-note">
       December 2026 · Interactive games and Monte Carlo simulations run locally in your browser; LLM transcripts come from 378 simulated games across
       <code>claude-haiku-5-5</code>, <code>claude-opus-5-5</code>, <code>openai/gpt-6-luna</code>, and <code>gemini-4-helium</code>.
-      References: <a href="https://www.r-bloggers.com/2013/12/how-fair-is-white-elephant/" target="_blank" rel="noopener">Ghenis (2013)</a> ·
+      References: <a href="https://doi.org/10.1007/978-3-642-16170-4_17" target="_blank" rel="noopener">Ghosh &amp; Mahdian (SAGT 2010)</a> ·
+      <a href="https://www.r-bloggers.com/2013/12/how-fair-is-white-elephant/" target="_blank" rel="noopener">Ghenis (2013)</a> ·
       <a href="https://github.com/BenCasselman/YankeeSwap" target="_blank" rel="noopener">Casselman / FiveThirtyEight (2014)</a> ·
       <a href="https://arxiv.org/abs/2206.08495" target="_blank" rel="noopener">Viswanathan &amp; Zick (AAMAS 2023)</a> ·
       <a href="https://arxiv.org/abs/2604.05219" target="_blank" rel="noopener">Quigley (2026)</a>.

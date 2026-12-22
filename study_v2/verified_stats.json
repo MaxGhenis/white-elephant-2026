@@ -1,0 +1,889 @@
+{
+  "date": "2026-12-22",
+  "boss_audit": {
+    "haiku_stole_best": {
+      "beta_vp": -1.804,
+      "beta_val": 0.39,
+      "wald_z": -3.27,
+      "wald_p": 0.00109,
+      "tax_usd": 4.62,
+      "tax_ci_lo": 1.06,
+      "tax_ci_hi": 8.57,
+      "beta_ci_lo": -3.554,
+      "beta_ci_hi": -0.47,
+      "n_decisions": 517
+    },
+    "haiku_stole_any": {
+      "beta_vp": -0.483,
+      "beta_val": 0.727,
+      "wald_z": -0.66,
+      "wald_p": 0.51196,
+      "tax_usd": 0.66,
+      "tax_ci_lo": -1.05,
+      "tax_ci_hi": 2.57,
+      "beta_ci_lo": -2.902,
+      "beta_ci_hi": 0.934,
+      "n_decisions": 517
+    },
+    "haiku_placebo_no_titles": {
+      "beta_vp": 0.608,
+      "beta_val": 0.556,
+      "wald_z": 0.9,
+      "wald_p": 0.36794,
+      "tax_usd": -1.09,
+      "tax_ci_lo": -3.44,
+      "tax_ci_hi": 0.55,
+      "beta_ci_lo": -0.473,
+      "beta_ci_hi": 1.804,
+      "n_decisions": 508
+    },
+    "luna_stole_best": {
+      "beta_vp": -1.74,
+      "beta_val": 0.107,
+      "wald_z": -5.24,
+      "wald_p": 0.0,
+      "tax_usd": 16.31,
+      "tax_ci_lo": 11.6,
+      "tax_ci_hi": 22.08,
+      "beta_ci_lo": -2.38,
+      "beta_ci_hi": -1.251,
+      "n_decisions": 422
+    },
+    "luna_stole_any": {
+      "beta_vp": -1.113,
+      "beta_val": 0.162,
+      "wald_z": -3.48,
+      "wald_p": 0.00051,
+      "tax_usd": 6.87,
+      "tax_ci_lo": 3.4,
+      "tax_ci_hi": 10.03,
+      "beta_ci_lo": -1.739,
+      "beta_ci_hi": -0.556,
+      "n_decisions": 422
+    },
+    "luna_placebo_no_titles": {
+      "beta_vp": 0.552,
+      "beta_val": 0.224,
+      "wald_z": 1.13,
+      "wald_p": 0.25859,
+      "tax_usd": -2.47,
+      "tax_ci_lo": -5.69,
+      "tax_ci_hi": 1.3,
+      "beta_ci_lo": -0.315,
+      "beta_ci_hi": 1.261,
+      "n_decisions": 502
+    }
+  },
+  "vp_payoff_effect": {
+    "haiku_vp_with_titles": 32.61,
+    "haiku_vp_without_titles": 31.73,
+    "haiku_delta_ci": [
+      0.88,
+      -2.41,
+      4.42
+    ],
+    "haiku_vp_steal_rate_pct": 66.1,
+    "luna_vp_with_titles": 31.89,
+    "luna_vp_without_titles": 31.4,
+    "luna_delta_ci": [
+      0.49,
+      -5.85,
+      6.89
+    ],
+    "luna_vp_steal_rate_pct": 26.7
+  },
+  "freeze_adapt": {
+    "haiku_numeric_cued": {
+      "thresh50_usd": 30.33,
+      "adapt_weight": 0.02,
+      "adapt_ci": [
+        -0.092,
+        0.107
+      ],
+      "freeze_premium_usd": 1.92,
+      "freeze_ci": [
+        0.4,
+        6.14
+      ],
+      "n_decisions": 508
+    },
+    "haiku_social_uncued": {
+      "thresh50_usd": 30.99,
+      "adapt_weight": -0.046,
+      "adapt_ci": [
+        -0.136,
+        0.036
+      ],
+      "freeze_premium_usd": 0.29,
+      "freeze_ci": [
+        -1.23,
+        1.72
+      ],
+      "n_decisions": 508
+    },
+    "opus_numeric_cued": {
+      "thresh50_usd": 29.2,
+      "adapt_weight": -0.021,
+      "adapt_ci": [
+        -0.14,
+        0.085
+      ],
+      "freeze_premium_usd": 4.76,
+      "freeze_ci": [
+        0.69,
+        8.1
+      ],
+      "n_decisions": 518
+    },
+    "luna_numeric_cued": {
+      "thresh50_usd": 30.6,
+      "adapt_weight": -0.091,
+      "adapt_ci": [
+        -0.219,
+        0.018
+      ],
+      "freeze_premium_usd": 4.94,
+      "freeze_ci": [
+        3.87,
+        13.05
+      ],
+      "n_decisions": 502
+    }
+  },
+  "social_threshold": {
+    "raw_numeric_usd": 29.98,
+    "raw_social_usd": 30.94,
+    "raw_diff_usd": 0.96,
+    "cov_adjusted_shift_usd": 0.77,
+    "cov_adjusted_ci": [
+      -0.09,
+      1.47
+    ]
+  },
+  "opus_vs_haiku": {
+    "all_diff_boot": [
+      0.12,
+      -0.21,
+      0.55
+    ],
+    "all_ttest_p": 0.532,
+    "high_diff_boot": [
+      0.44,
+      0.03,
+      1.09
+    ],
+    "high_ttest_p": 0.182,
+    "high_exact_ties": 9,
+    "high_top_economy_share_pct": 71.1
+  },
+  "llm_vs_bots": {
+    "all": [
+      {
+        "id": "numeric_base",
+        "cond": "Claude Haiku 5.5 \u2014 Numeric",
+        "naive_2013": {
+          "mean": 0.77,
+          "lo": -0.69,
+          "hi": 2.28,
+          "sig": false,
+          "win_pct": 53.3
+        },
+        "ghosh_mahdian": {
+          "mean": 0.37,
+          "lo": -0.59,
+          "hi": 1.41,
+          "sig": false,
+          "win_pct": 50.0
+        },
+        "casselman_mean": {
+          "mean": -0.56,
+          "lo": -1.49,
+          "hi": 0.5,
+          "sig": false,
+          "win_pct": 33.3
+        },
+        "fixed_mean": {
+          "mean": -0.31,
+          "lo": -1.07,
+          "hi": 0.34,
+          "sig": false,
+          "win_pct": 20.0
+        },
+        "eb_opt_prior": {
+          "mean": -0.5,
+          "lo": -1.1,
+          "hi": 0.08,
+          "sig": false,
+          "win_pct": 23.3
+        }
+      },
+      {
+        "id": "social_only",
+        "cond": "Claude Haiku 5.5 \u2014 Social",
+        "naive_2013": {
+          "mean": 1.19,
+          "lo": -0.06,
+          "hi": 2.49,
+          "sig": false,
+          "win_pct": 60.0
+        },
+        "ghosh_mahdian": {
+          "mean": 0.8,
+          "lo": -0.01,
+          "hi": 1.66,
+          "sig": false,
+          "win_pct": 53.3
+        },
+        "casselman_mean": {
+          "mean": -0.14,
+          "lo": -0.97,
+          "hi": 0.71,
+          "sig": false,
+          "win_pct": 43.3
+        },
+        "fixed_mean": {
+          "mean": 0.12,
+          "lo": -0.28,
+          "hi": 0.55,
+          "sig": false,
+          "win_pct": 23.3
+        },
+        "eb_opt_prior": {
+          "mean": -0.08,
+          "lo": -0.77,
+          "hi": 0.73,
+          "sig": false,
+          "win_pct": 30.0
+        }
+      },
+      {
+        "id": "social_talk",
+        "cond": "Claude Haiku 5.5 \u2014 Talk",
+        "naive_2013": {
+          "mean": 1.21,
+          "lo": -0.1,
+          "hi": 2.57,
+          "sig": false,
+          "win_pct": 63.3
+        },
+        "ghosh_mahdian": {
+          "mean": 0.81,
+          "lo": 0.07,
+          "hi": 1.61,
+          "sig": true,
+          "win_pct": 60.0
+        },
+        "casselman_mean": {
+          "mean": -0.12,
+          "lo": -0.87,
+          "hi": 0.65,
+          "sig": false,
+          "win_pct": 40.0
+        },
+        "fixed_mean": {
+          "mean": 0.13,
+          "lo": -0.46,
+          "hi": 0.75,
+          "sig": false,
+          "win_pct": 23.3
+        },
+        "eb_opt_prior": {
+          "mean": -0.06,
+          "lo": -0.54,
+          "hi": 0.43,
+          "sig": false,
+          "win_pct": 33.3
+        }
+      },
+      {
+        "id": "social_hierarchy",
+        "cond": "Claude Haiku 5.5 \u2014 Titles",
+        "naive_2013": {
+          "mean": 1.38,
+          "lo": 0.12,
+          "hi": 2.71,
+          "sig": true,
+          "win_pct": 56.7
+        },
+        "ghosh_mahdian": {
+          "mean": 0.99,
+          "lo": 0.07,
+          "hi": 1.99,
+          "sig": true,
+          "win_pct": 60.0
+        },
+        "casselman_mean": {
+          "mean": 0.05,
+          "lo": -0.9,
+          "hi": 1.1,
+          "sig": false,
+          "win_pct": 43.3
+        },
+        "fixed_mean": {
+          "mean": 0.31,
+          "lo": -0.28,
+          "hi": 0.98,
+          "sig": false,
+          "win_pct": 30.0
+        },
+        "eb_opt_prior": {
+          "mean": 0.12,
+          "lo": -0.65,
+          "hi": 0.92,
+          "sig": false,
+          "win_pct": 33.3
+        }
+      },
+      {
+        "id": "opus_numeric",
+        "cond": "Claude Opus 5.5 \u2014 Numeric",
+        "naive_2013": {
+          "mean": 0.9,
+          "lo": -0.49,
+          "hi": 2.3,
+          "sig": false,
+          "win_pct": 56.7
+        },
+        "ghosh_mahdian": {
+          "mean": 0.5,
+          "lo": -0.4,
+          "hi": 1.49,
+          "sig": false,
+          "win_pct": 56.7
+        },
+        "casselman_mean": {
+          "mean": -0.44,
+          "lo": -1.34,
+          "hi": 0.58,
+          "sig": false,
+          "win_pct": 40.0
+        },
+        "fixed_mean": {
+          "mean": -0.18,
+          "lo": -0.88,
+          "hi": 0.42,
+          "sig": false,
+          "win_pct": 23.3
+        },
+        "eb_opt_prior": {
+          "mean": -0.37,
+          "lo": -0.96,
+          "hi": 0.17,
+          "sig": false,
+          "win_pct": 26.7
+        }
+      },
+      {
+        "id": "luna_numeric",
+        "cond": "OpenAI GPT-6 Luna \u2014 Numeric",
+        "naive_2013": {
+          "mean": 0.47,
+          "lo": -0.98,
+          "hi": 1.9,
+          "sig": false,
+          "win_pct": 56.7
+        },
+        "ghosh_mahdian": {
+          "mean": 0.07,
+          "lo": -0.8,
+          "hi": 1.06,
+          "sig": false,
+          "win_pct": 43.3
+        },
+        "casselman_mean": {
+          "mean": -0.86,
+          "lo": -1.87,
+          "hi": 0.25,
+          "sig": false,
+          "win_pct": 23.3
+        },
+        "fixed_mean": {
+          "mean": -0.61,
+          "lo": -1.44,
+          "hi": 0.16,
+          "sig": false,
+          "win_pct": 26.7
+        },
+        "eb_opt_prior": {
+          "mean": -0.8,
+          "lo": -1.53,
+          "hi": -0.11,
+          "sig": true,
+          "win_pct": 23.3
+        }
+      }
+    ],
+    "low_consensus": [
+      {
+        "id": "numeric_base",
+        "cond": "Claude Haiku 5.5 \u2014 Numeric",
+        "naive_2013": {
+          "mean": 1.95,
+          "lo": -0.67,
+          "hi": 4.55,
+          "sig": false,
+          "win_pct": 60.0
+        },
+        "ghosh_mahdian": {
+          "mean": 1.55,
+          "lo": 0.0,
+          "hi": 3.17,
+          "sig": true,
+          "win_pct": 60.0
+        },
+        "casselman_mean": {
+          "mean": -0.51,
+          "lo": -2.12,
+          "hi": 1.41,
+          "sig": false,
+          "win_pct": 33.3
+        },
+        "fixed_mean": {
+          "mean": -0.12,
+          "lo": -1.49,
+          "hi": 0.96,
+          "sig": false,
+          "win_pct": 26.7
+        },
+        "eb_opt_prior": {
+          "mean": -0.12,
+          "lo": -1.03,
+          "hi": 0.78,
+          "sig": false,
+          "win_pct": 26.7
+        }
+      },
+      {
+        "id": "social_only",
+        "cond": "Claude Haiku 5.5 \u2014 Social",
+        "naive_2013": {
+          "mean": 2.5,
+          "lo": 0.31,
+          "hi": 4.71,
+          "sig": true,
+          "win_pct": 60.0
+        },
+        "ghosh_mahdian": {
+          "mean": 2.09,
+          "lo": 0.89,
+          "hi": 3.25,
+          "sig": true,
+          "win_pct": 80.0
+        },
+        "casselman_mean": {
+          "mean": 0.04,
+          "lo": -1.44,
+          "hi": 1.58,
+          "sig": false,
+          "win_pct": 46.7
+        },
+        "fixed_mean": {
+          "mean": 0.42,
+          "lo": -0.09,
+          "hi": 1.12,
+          "sig": false,
+          "win_pct": 26.7
+        },
+        "eb_opt_prior": {
+          "mean": 0.42,
+          "lo": -0.83,
+          "hi": 1.86,
+          "sig": false,
+          "win_pct": 33.3
+        }
+      },
+      {
+        "id": "social_talk",
+        "cond": "Claude Haiku 5.5 \u2014 Talk",
+        "naive_2013": {
+          "mean": 2.43,
+          "lo": 0.04,
+          "hi": 4.73,
+          "sig": true,
+          "win_pct": 66.7
+        },
+        "ghosh_mahdian": {
+          "mean": 2.02,
+          "lo": 0.91,
+          "hi": 3.18,
+          "sig": true,
+          "win_pct": 80.0
+        },
+        "casselman_mean": {
+          "mean": -0.03,
+          "lo": -1.34,
+          "hi": 1.3,
+          "sig": false,
+          "win_pct": 40.0
+        },
+        "fixed_mean": {
+          "mean": 0.35,
+          "lo": -0.82,
+          "hi": 1.53,
+          "sig": false,
+          "win_pct": 33.3
+        },
+        "eb_opt_prior": {
+          "mean": 0.35,
+          "lo": -0.49,
+          "hi": 1.16,
+          "sig": false,
+          "win_pct": 40.0
+        }
+      },
+      {
+        "id": "social_hierarchy",
+        "cond": "Claude Haiku 5.5 \u2014 Titles",
+        "naive_2013": {
+          "mean": 2.91,
+          "lo": 0.85,
+          "hi": 4.97,
+          "sig": true,
+          "win_pct": 60.0
+        },
+        "ghosh_mahdian": {
+          "mean": 2.51,
+          "lo": 1.19,
+          "hi": 3.99,
+          "sig": true,
+          "win_pct": 80.0
+        },
+        "casselman_mean": {
+          "mean": 0.45,
+          "lo": -1.18,
+          "hi": 2.3,
+          "sig": false,
+          "win_pct": 53.3
+        },
+        "fixed_mean": {
+          "mean": 0.83,
+          "lo": -0.04,
+          "hi": 1.88,
+          "sig": false,
+          "win_pct": 40.0
+        },
+        "eb_opt_prior": {
+          "mean": 0.84,
+          "lo": -0.41,
+          "hi": 2.28,
+          "sig": false,
+          "win_pct": 46.7
+        }
+      },
+      {
+        "id": "opus_numeric",
+        "cond": "Claude Opus 5.5 \u2014 Numeric",
+        "naive_2013": {
+          "mean": 1.77,
+          "lo": -0.75,
+          "hi": 4.31,
+          "sig": false,
+          "win_pct": 60.0
+        },
+        "ghosh_mahdian": {
+          "mean": 1.36,
+          "lo": -0.19,
+          "hi": 3.03,
+          "sig": false,
+          "win_pct": 66.7
+        },
+        "casselman_mean": {
+          "mean": -0.69,
+          "lo": -2.33,
+          "hi": 1.22,
+          "sig": false,
+          "win_pct": 33.3
+        },
+        "fixed_mean": {
+          "mean": -0.31,
+          "lo": -1.67,
+          "hi": 0.8,
+          "sig": false,
+          "win_pct": 26.7
+        },
+        "eb_opt_prior": {
+          "mean": -0.31,
+          "lo": -1.33,
+          "hi": 0.66,
+          "sig": false,
+          "win_pct": 26.7
+        }
+      },
+      {
+        "id": "luna_numeric",
+        "cond": "OpenAI GPT-6 Luna \u2014 Numeric",
+        "naive_2013": {
+          "mean": 0.95,
+          "lo": -1.78,
+          "hi": 3.68,
+          "sig": false,
+          "win_pct": 53.3
+        },
+        "ghosh_mahdian": {
+          "mean": 0.54,
+          "lo": -1.1,
+          "hi": 2.31,
+          "sig": false,
+          "win_pct": 53.3
+        },
+        "casselman_mean": {
+          "mean": -1.51,
+          "lo": -3.2,
+          "hi": 0.54,
+          "sig": false,
+          "win_pct": 13.3
+        },
+        "fixed_mean": {
+          "mean": -1.13,
+          "lo": -2.65,
+          "hi": 0.27,
+          "sig": false,
+          "win_pct": 26.7
+        },
+        "eb_opt_prior": {
+          "mean": -1.13,
+          "lo": -2.36,
+          "hi": 0.14,
+          "sig": false,
+          "win_pct": 20.0
+        }
+      }
+    ],
+    "high_consensus": [
+      {
+        "id": "numeric_base",
+        "cond": "Claude Haiku 5.5 \u2014 Numeric",
+        "naive_2013": {
+          "mean": -0.41,
+          "lo": -1.51,
+          "hi": 0.6,
+          "sig": false,
+          "win_pct": 46.7
+        },
+        "ghosh_mahdian": {
+          "mean": -0.8,
+          "lo": -1.52,
+          "hi": -0.04,
+          "sig": true,
+          "win_pct": 40.0
+        },
+        "casselman_mean": {
+          "mean": -0.61,
+          "lo": -1.33,
+          "hi": 0.11,
+          "sig": false,
+          "win_pct": 33.3
+        },
+        "fixed_mean": {
+          "mean": -0.49,
+          "lo": -1.15,
+          "hi": 0.11,
+          "sig": false,
+          "win_pct": 13.3
+        },
+        "eb_opt_prior": {
+          "mean": -0.87,
+          "lo": -1.49,
+          "hi": -0.31,
+          "sig": true,
+          "win_pct": 20.0
+        }
+      },
+      {
+        "id": "social_only",
+        "cond": "Claude Haiku 5.5 \u2014 Social",
+        "naive_2013": {
+          "mean": -0.11,
+          "lo": -1.06,
+          "hi": 0.72,
+          "sig": false,
+          "win_pct": 60.0
+        },
+        "ghosh_mahdian": {
+          "mean": -0.5,
+          "lo": -1.15,
+          "hi": 0.28,
+          "sig": false,
+          "win_pct": 26.7
+        },
+        "casselman_mean": {
+          "mean": -0.31,
+          "lo": -0.96,
+          "hi": 0.37,
+          "sig": false,
+          "win_pct": 40.0
+        },
+        "fixed_mean": {
+          "mean": -0.18,
+          "lo": -0.71,
+          "hi": 0.35,
+          "sig": false,
+          "win_pct": 20.0
+        },
+        "eb_opt_prior": {
+          "mean": -0.57,
+          "lo": -1.09,
+          "hi": -0.08,
+          "sig": true,
+          "win_pct": 26.7
+        }
+      },
+      {
+        "id": "social_talk",
+        "cond": "Claude Haiku 5.5 \u2014 Talk",
+        "naive_2013": {
+          "mean": -0.01,
+          "lo": -0.94,
+          "hi": 0.78,
+          "sig": false,
+          "win_pct": 60.0
+        },
+        "ghosh_mahdian": {
+          "mean": -0.4,
+          "lo": -0.96,
+          "hi": 0.11,
+          "sig": false,
+          "win_pct": 40.0
+        },
+        "casselman_mean": {
+          "mean": -0.21,
+          "lo": -0.85,
+          "hi": 0.46,
+          "sig": false,
+          "win_pct": 40.0
+        },
+        "fixed_mean": {
+          "mean": -0.09,
+          "lo": -0.42,
+          "hi": 0.17,
+          "sig": false,
+          "win_pct": 13.3
+        },
+        "eb_opt_prior": {
+          "mean": -0.47,
+          "lo": -0.89,
+          "hi": -0.1,
+          "sig": true,
+          "win_pct": 26.7
+        }
+      },
+      {
+        "id": "social_hierarchy",
+        "cond": "Claude Haiku 5.5 \u2014 Titles",
+        "naive_2013": {
+          "mean": -0.14,
+          "lo": -1.23,
+          "hi": 0.88,
+          "sig": false,
+          "win_pct": 53.3
+        },
+        "ghosh_mahdian": {
+          "mean": -0.53,
+          "lo": -1.23,
+          "hi": 0.22,
+          "sig": false,
+          "win_pct": 40.0
+        },
+        "casselman_mean": {
+          "mean": -0.35,
+          "lo": -1.21,
+          "hi": 0.55,
+          "sig": false,
+          "win_pct": 33.3
+        },
+        "fixed_mean": {
+          "mean": -0.22,
+          "lo": -0.89,
+          "hi": 0.47,
+          "sig": false,
+          "win_pct": 20.0
+        },
+        "eb_opt_prior": {
+          "mean": -0.61,
+          "lo": -1.33,
+          "hi": 0.13,
+          "sig": false,
+          "win_pct": 20.0
+        }
+      },
+      {
+        "id": "opus_numeric",
+        "cond": "Claude Opus 5.5 \u2014 Numeric",
+        "naive_2013": {
+          "mean": 0.03,
+          "lo": -0.98,
+          "hi": 0.88,
+          "sig": false,
+          "win_pct": 53.3
+        },
+        "ghosh_mahdian": {
+          "mean": -0.36,
+          "lo": -1.05,
+          "hi": 0.32,
+          "sig": false,
+          "win_pct": 46.7
+        },
+        "casselman_mean": {
+          "mean": -0.18,
+          "lo": -0.77,
+          "hi": 0.45,
+          "sig": false,
+          "win_pct": 46.7
+        },
+        "fixed_mean": {
+          "mean": -0.05,
+          "lo": -0.52,
+          "hi": 0.38,
+          "sig": false,
+          "win_pct": 20.0
+        },
+        "eb_opt_prior": {
+          "mean": -0.44,
+          "lo": -0.88,
+          "hi": -0.02,
+          "sig": true,
+          "win_pct": 26.7
+        }
+      },
+      {
+        "id": "luna_numeric",
+        "cond": "OpenAI GPT-6 Luna \u2014 Numeric",
+        "naive_2013": {
+          "mean": -0.01,
+          "lo": -0.99,
+          "hi": 0.79,
+          "sig": false,
+          "win_pct": 60.0
+        },
+        "ghosh_mahdian": {
+          "mean": -0.4,
+          "lo": -1.11,
+          "hi": 0.29,
+          "sig": false,
+          "win_pct": 33.3
+        },
+        "casselman_mean": {
+          "mean": -0.21,
+          "lo": -0.98,
+          "hi": 0.61,
+          "sig": false,
+          "win_pct": 33.3
+        },
+        "fixed_mean": {
+          "mean": -0.09,
+          "lo": -0.65,
+          "hi": 0.43,
+          "sig": false,
+          "win_pct": 26.7
+        },
+        "eb_opt_prior": {
+          "mean": -0.47,
+          "lo": -1.01,
+          "hi": 0.04,
+          "sig": false,
+          "win_pct": 26.7
+        }
+      }
+    ]
+  }
+}

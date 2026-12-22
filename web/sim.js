@@ -127,21 +127,27 @@ window.WESim = (function () {
     meanOpen /= opened.length;
 
     if (strategy === "casselman_mean" || strategy === "social_cost") {
-      return bestV >= meanOpen + socialCost ? { action: "steal", giftId: bestG } : { action: "open", giftId: null };
+      return bestV > meanOpen + socialCost ? { action: "steal", giftId: bestG } : { action: "open", giftId: null };
+    }
+
+    if (strategy === "fixed_mean") {
+      return bestV > 30.0 + socialCost ? { action: "steal", giftId: bestG } : { action: "open", giftId: null };
     }
 
     if (strategy === "eb_opt") {
-      // Empirical-Bayes Option-Value + Smart Freeze-Lock (2026)
+      // Canonical EB-OPT matching bayesian_strategies.py:make_eb_opt_policy
       const k = opened.length;
       const kappa = 1.5;
       const priorMean = 30.0;
       const muHat = (kappa * priorMean + k * meanOpen) / (kappa + k);
-      let varSum = (priorMean - muHat) * (priorMean - muHat);
+      const baseLen = k + 1;
+      const baseMean = (k * meanOpen + priorMean) / baseLen;
+      let varSum = (priorMean - baseMean) * (priorMean - baseMean);
       for (let i = 0; i < k; i++) {
-        const d = Urow[opened[i]] - muHat;
+        const d = Urow[opened[i]] - baseMean;
         varSum += d * d;
       }
-      const sigmaHat = Math.sqrt(Math.max(1.0, varSum / Math.max(1, k)));
+      const sigmaHat = baseLen >= 2 ? Math.sqrt(varSum / (baseLen - 1)) : Math.max(1e-6, 0.3 * Math.abs(muHat));
       const n = Urow.length;
       const fracLeft = (unopenedCount - 1) / Math.max(1, n - 1);
       const thresh = muHat - 0.28 * sigmaHat * fracLeft + socialCost;
@@ -153,10 +159,12 @@ window.WESim = (function () {
         const v = Urow[g];
         const st = steals[g];
         let score;
-        if (st === maxSteals - 1) {
+        if (maxSteals < 999 && st === maxSteals - 1) {
           score = v >= muHat ? v + 0.25 * sigmaHat : v - 0.25 * sigmaHat * fracLeft;
+        } else if (maxSteals < 999) {
+          score = v - (v >= muHat ? 0.12 * sigmaHat * (st / maxSteals) : 0.0);
         } else {
-          score = v - (v >= muHat ? 0.04 * sigmaHat * st : 0.0);
+          score = v;
         }
         if (score > pickScore) {
           pickScore = score;
@@ -176,17 +184,17 @@ window.WESim = (function () {
           bestLock = g;
         }
       }
-      if (bestLock >= 0 && bestLockV >= meanOpen + socialCost) {
+      if (bestLock >= 0 && bestLockV > meanOpen + socialCost) {
         return { action: "steal", giftId: bestLock };
       }
-      return bestV >= meanOpen + socialCost ? { action: "steal", giftId: bestG } : { action: "open", giftId: null };
+      return bestV > meanOpen + socialCost ? { action: "steal", giftId: bestG } : { action: "open", giftId: null };
     }
 
     if (strategy === "ghosh_mahdian") {
       const n = Urow.length;
       const idx = Math.max(0, Math.min(n - 1, n - unopenedCount));
       const thresh = 60 * gmThetas[idx];
-      return bestV >= thresh + socialCost ? { action: "steal", giftId: bestG } : { action: "open", giftId: null };
+      return bestV > thresh + socialCost ? { action: "steal", giftId: bestG } : { action: "open", giftId: null };
     }
 
     return { action: "open", giftId: null };
@@ -311,14 +319,14 @@ window.WESim = (function () {
         let p1Gift = -1;
         for (let g = 0; g < nPlayers; g++) if (owner[g] === 0) p1Gift = g;
         let bestG = -1;
-        let bestV = U[0][p1Gift];
+        let bestV = -Infinity;
         for (let g = 0; g < nPlayers; g++) {
-          if (owner[g] !== 0 && steals[g] < maxSteals && U[0][g] > bestV + socialCost) {
+          if (owner[g] !== 0 && steals[g] < maxSteals && U[0][g] > bestV) {
             bestV = U[0][g];
             bestG = g;
           }
         }
-        if (bestG >= 0) {
+        if (bestG >= 0 && bestV > U[0][p1Gift] + socialCost) {
           const victim = owner[bestG];
           allocGainSum += (U[0][bestG] - U[0][p1Gift]) + (U[victim][p1Gift] - U[victim][bestG]);
           allocStealCount += 1;

@@ -1,0 +1,333 @@
+{
+  "date": "2026-12-22",
+  "econ_30": {
+    "naive_2013": {
+      "all": 34.0,
+      "low_consensus": 38.38,
+      "high_consensus": 29.61,
+      "surplus_all_pct": 33.5,
+      "steals_all": 7.57
+    },
+    "ghosh_mahdian": {
+      "all": 33.94,
+      "low_consensus": 37.79,
+      "high_consensus": 30.08,
+      "surplus_all_pct": 36.6,
+      "steals_all": 14.57
+    },
+    "casselman_mean": {
+      "all": 34.87,
+      "low_consensus": 39.84,
+      "high_consensus": 29.9,
+      "surplus_all_pct": 42.2,
+      "steals_all": 12.13
+    },
+    "casselman_mean_ge": {
+      "all": 34.76,
+      "low_consensus": 39.39,
+      "high_consensus": 30.13,
+      "surplus_all_pct": 42.2,
+      "steals_all": 12.6
+    },
+    "fixed_mean": {
+      "all": 34.62,
+      "low_consensus": 39.46,
+      "high_consensus": 29.77,
+      "surplus_all_pct": 39.6,
+      "steals_all": 11.53
+    },
+    "eb_opt_prior": {
+      "all": 34.81,
+      "low_consensus": 39.46,
+      "high_consensus": 30.16,
+      "surplus_all_pct": 43.3,
+      "steals_all": 12.37
+    },
+    "eb_opt_zero": {
+      "all": 34.54,
+      "low_consensus": 39.13,
+      "high_consensus": 29.96,
+      "surplus_all_pct": 39.5,
+      "steals_all": 12.3
+    }
+  },
+  "pair_30": {
+    "eb_opt_vs_casselman_mean_all": {
+      "mean": -0.06,
+      "lo": -0.76,
+      "hi": 0.7,
+      "wins": 11,
+      "ties": 6,
+      "losses": 13
+    },
+    "eb_opt_vs_casselman_mean_low": {
+      "mean": -0.38,
+      "lo": -1.62,
+      "hi": 1.0,
+      "wins": 4,
+      "ties": 3,
+      "losses": 8
+    },
+    "eb_opt_vs_casselman_mean_high": {
+      "mean": 0.26,
+      "lo": -0.26,
+      "hi": 0.81,
+      "wins": 7,
+      "ties": 3,
+      "losses": 5
+    },
+    "eb_opt_vs_casselman_mean_ge_all": {
+      "mean": 0.05,
+      "lo": -0.58,
+      "hi": 0.63,
+      "wins": 15,
+      "ties": 5,
+      "losses": 10
+    },
+    "eb_opt_vs_casselman_mean_ge_low": {
+      "mean": 0.07,
+      "lo": -1.06,
+      "hi": 1.1,
+      "wins": 7,
+      "ties": 2,
+      "losses": 6
+    },
+    "eb_opt_vs_casselman_mean_ge_high": {
+      "mean": 0.03,
+      "lo": -0.49,
+      "hi": 0.53,
+      "wins": 8,
+      "ties": 3,
+      "losses": 4
+    },
+    "eb_opt_vs_fixed_mean_all": {
+      "mean": 0.19,
+      "lo": -0.52,
+      "hi": 0.77,
+      "wins": 13,
+      "ties": 12,
+      "losses": 5
+    },
+    "eb_opt_vs_fixed_mean_low": {
+      "mean": -0.0,
+      "lo": -1.34,
+      "hi": 1.08,
+      "wins": 6,
+      "ties": 6,
+      "losses": 3
+    },
+    "eb_opt_vs_fixed_mean_high": {
+      "mean": 0.39,
+      "lo": 0.09,
+      "hi": 0.73,
+      "wins": 7,
+      "ties": 6,
+      "losses": 2
+    }
+  },
+  "oos_500": {
+    "0.25": {
+      "n_economies": 500,
+      "all_same": {
+        "casselman_mean": 39.28,
+        "fixed_mean": 40.04,
+        "eb_opt_prior": 39.32,
+        "eb_opt_zero": 39.35
+      },
+      "all_same_eb_vs_cas": {
+        "mean": 0.05,
+        "lo": -0.22,
+        "hi": 0.32,
+        "se": 0.141
+      },
+      "all_same_eb_vs_fixed": {
+        "mean": -0.72,
+        "lo": -1.01,
+        "hi": -0.42,
+        "se": 0.152
+      },
+      "h2h_eb_vs_cas": {
+        "mean": 0.7,
+        "lo": 0.37,
+        "hi": 1.04,
+        "se": 0.167
+      },
+      "h2h_eb_vs_fixed": {
+        "mean": 0.12,
+        "lo": -0.2,
+        "hi": 0.43,
+        "se": 0.156
+      },
+      "h2h_fixed_vs_cas": {
+        "mean": 0.39,
+        "lo": 0.05,
+        "hi": 0.74,
+        "se": 0.175
+      },
+      "h2h_ebz_vs_cas": {
+        "mean": 0.73,
+        "lo": 0.39,
+        "hi": 1.07,
+        "se": 0.175
+      }
+    },
+    "0.50": {
+      "n_economies": 500,
+      "all_same": {
+        "casselman_mean": 34.91,
+        "fixed_mean": 34.74,
+        "eb_opt_prior": 34.75,
+        "eb_opt_zero": 34.94
+      },
+      "all_same_eb_vs_cas": {
+        "mean": -0.16,
+        "lo": -0.35,
+        "hi": 0.03,
+        "se": 0.099
+      },
+      "all_same_eb_vs_fixed": {
+        "mean": 0.01,
+        "lo": -0.2,
+        "hi": 0.23,
+        "se": 0.112
+      },
+      "h2h_eb_vs_cas": {
+        "mean": 0.97,
+        "lo": 0.63,
+        "hi": 1.31,
+        "se": 0.177
+      },
+      "h2h_eb_vs_fixed": {
+        "mean": 0.01,
+        "lo": -0.29,
+        "hi": 0.32,
+        "se": 0.159
+      },
+      "h2h_fixed_vs_cas": {
+        "mean": 1.07,
+        "lo": 0.69,
+        "hi": 1.45,
+        "se": 0.198
+      },
+      "h2h_ebz_vs_cas": {
+        "mean": 0.95,
+        "lo": 0.61,
+        "hi": 1.28,
+        "se": 0.174
+      }
+    },
+    "0.75": {
+      "n_economies": 500,
+      "all_same": {
+        "casselman_mean": 31.07,
+        "fixed_mean": 30.97,
+        "eb_opt_prior": 31.07,
+        "eb_opt_zero": 31.13
+      },
+      "all_same_eb_vs_cas": {
+        "mean": -0.0,
+        "lo": -0.12,
+        "hi": 0.12,
+        "se": 0.06
+      },
+      "all_same_eb_vs_fixed": {
+        "mean": 0.11,
+        "lo": -0.01,
+        "hi": 0.22,
+        "se": 0.056
+      },
+      "h2h_eb_vs_cas": {
+        "mean": 2.35,
+        "lo": 1.97,
+        "hi": 2.72,
+        "se": 0.194
+      },
+      "h2h_eb_vs_fixed": {
+        "mean": 0.37,
+        "lo": 0.06,
+        "hi": 0.68,
+        "se": 0.158
+      },
+      "h2h_fixed_vs_cas": {
+        "mean": 2.24,
+        "lo": 1.83,
+        "hi": 2.67,
+        "se": 0.219
+      },
+      "h2h_ebz_vs_cas": {
+        "mean": 1.75,
+        "lo": 1.35,
+        "hi": 2.18,
+        "se": 0.21
+      }
+    }
+  },
+  "prisoners_dilemma_alpha25": [
+    {
+      "c_opt": -0.5,
+      "collective_vs_cas": [
+        0.29,
+        0.01,
+        0.57
+      ],
+      "h2h_vs_cas": [
+        0.37,
+        0.05,
+        0.7
+      ]
+    },
+    {
+      "c_opt": -0.25,
+      "collective_vs_cas": [
+        0.23,
+        -0.05,
+        0.5
+      ],
+      "h2h_vs_cas": [
+        0.29,
+        -0.04,
+        0.61
+      ]
+    },
+    {
+      "c_opt": 0.0,
+      "collective_vs_cas": [
+        0.26,
+        -0.01,
+        0.53
+      ],
+      "h2h_vs_cas": [
+        0.21,
+        -0.13,
+        0.52
+      ]
+    },
+    {
+      "c_opt": 0.28,
+      "collective_vs_cas": [
+        0.16,
+        -0.1,
+        0.43
+      ],
+      "h2h_vs_cas": [
+        0.28,
+        -0.03,
+        0.59
+      ]
+    },
+    {
+      "c_opt": 0.5,
+      "collective_vs_cas": [
+        0.16,
+        -0.12,
+        0.43
+      ],
+      "h2h_vs_cas": [
+        0.34,
+        0.03,
+        0.66
+      ]
+    }
+  ],
+  "runtime_sec": 10.9
+}

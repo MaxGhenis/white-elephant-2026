@@ -75,15 +75,29 @@ def make_policy(
             return ("open", None, "", "")
 
         if strategy == "casselman_mean":
-            # Casselman Strategy #5: steal best available iff value >= mean of all opened gifts
+            # Casselman Strategy #5 (yankee_swap.R:54): steal iff value > mean of all opened gifts (strict >)
+            expected = _mean_opened(view.opened_ids)
+            if best_v > expected + social_cost:
+                return ("steal", best_g, "", "")
+            return ("open", None, "", "")
+
+        if strategy == "casselman_mean_ge":
+            # Variant with >= (matches the 60 historical mixed-arena games)
             expected = _mean_opened(view.opened_ids)
             if best_v >= expected + social_cost:
                 return ("steal", best_g, "", "")
             return ("open", None, "", "")
 
+        if strategy == "fixed_mean":
+            # Fixed population-mean threshold (steal iff value > midpoint of [lo, hi])
+            mid = 0.5 * (lo + hi)
+            if best_v > mid + social_cost:
+                return ("steal", best_g, "", "")
+            return ("open", None, "", "")
+
         if strategy == "freeze_lock":
-            # Prefer locking an about-to-freeze gift (steals == max_steals - 1) if above mean;
-            # else fall back to Casselman mean threshold
+            # Prefer locking an about-to-freeze gift (steals == max_steals - 1) if strictly above mean;
+            # else fall back to Casselman strict mean threshold
             expected = _mean_opened(view.opened_ids)
             locks = [
                 g_id
@@ -92,26 +106,25 @@ def make_policy(
             ]
             if locks:
                 lock_g, lock_v = _best_stealable(locks)
-                if lock_v >= expected + social_cost:
+                if lock_v > expected + social_cost:
                     return ("steal", lock_g, "", "")
-            if best_v >= expected + social_cost:
+            if best_v > expected + social_cost:
                 return ("steal", best_g, "", "")
             return ("open", None, "", "")
 
         if strategy == "ghosh_mahdian":
             # Scale Ghosh-Mahdian U(0,1) threshold to [lo, hi]
-            # Use remaining unopened gifts to index threshold cleanly
             rem_idx = max(0, min(n - 1, n - len(view.unopened_ids)))
             thresh_01 = gm_thetas[rem_idx]
             thresh = lo + thresh_01 * (hi - lo)
-            if best_v >= thresh + social_cost:
+            if best_v > thresh + social_cost:
                 return ("steal", best_g, "", "")
             return ("open", None, "", "")
 
         if strategy == "social_cost_bot":
             # Quigley-style behavioral threshold with social cost
             expected = _mean_opened(view.opened_ids)
-            if best_v >= expected + social_cost:
+            if best_v > expected + social_cost:
                 return ("steal", best_g, "", "")
             return ("open", None, "", "")
 
