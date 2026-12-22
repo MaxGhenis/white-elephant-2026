@@ -83,12 +83,15 @@ for (const c of cases) {
 }
 const r2 = SIM.chooseMove("casselman_mean", 1, [60,0,30,30,30,30,30,30], [0], [0], 7, [0,0,0,0,0,0,0,0], 3, 0, SIM.ghoshMahdianThetas(8), () => 0.5);
 const a1 = SIM.runBatch({ nPlayers: 6, alpha: 1.0, strategy: "eb_opt", nRuns: 20, seed: 1 });
-console.log(JSON.stringify({ total_cases: cases.length, mismatches, r2_action: r2.action, alpha1_surplus: a1.surplusPct }));
+const ns = SIM.runBatch({ nPlayers: 8, alpha: 0.5, strategy: "never_steal", p1Bonus: true, nRuns: 50, seed: 1 });
+console.log(JSON.stringify({ total_cases: cases.length, mismatches, r2_action: r2.action, alpha1_surplus: a1.surplusPct, never_steal_main: ns.avgMainSteals, never_steal_transfer: ns.allocPerSteal }));
 """
     out = json.loads(subprocess.check_output(["node", "-e", node_script], cwd=ROOT, input=json.dumps(cases), text=True))
     assert len(out["mismatches"]) == 0, f"Parity mismatch: {out}"
     assert out["r2_action"] == "open", f"JS Round 2 strict Casselman failed: {out}"
     assert out["alpha1_surplus"] is None, f"Expected null surplus at alpha=1, got {out}"
+    assert out["never_steal_main"] == 0, f"Expected 0 main-round steals for never_steal+P1, got {out}"
+    assert out["never_steal_transfer"] is None, f"Expected null transfer delta for 0 main steals, got {out}"
     print("Python/JS parity OK:", out)
 
 
@@ -141,6 +144,16 @@ def check_artifacts():
     assert data["total_recorded_llm_games"] == 378
     assert data["study_v2"]["eb_opt_eval"]["econ_30"]["naive_2013"]["all"] == data["study_v2"]["verified_stats"]["exact_pile_bot_means"]["naive_2013"]
     assert data["study_v2"]["regimes"]["all"]["rows"][0]["mean_usd"] == data["study_v2"]["verified_stats"]["exact_pile_bot_means"]["naive_2013"]
+
+    # Check prose CIs in index.html, app.js, and paper/index.qmd match verified_stats.json
+    vs = data["study_v2"]["verified_stats"]
+    idx_txt = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    app_txt = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    qmd_txt = (ROOT / "paper" / "index.qmd").read_text(encoding="utf-8")
+    for stale in ["−0.21, +0.55", "−1.53, −0.11", "+0.02, +0.88", "−5.85, +6.89", "−2.41, +4.42", "−0.57, +0.17"]:
+        assert stale not in idx_txt and stale not in app_txt, f"Stale CI {stale} found in web files"
+    assert "-\\$1.53, -\\$0.11" not in qmd_txt and "+\\$0.31, +\\$1.49" not in qmd_txt, "Stale CI found in paper/index.qmd"
+    assert str(vs["opus_vs_haiku"]["all_diff_boot"][1]).replace("-", "−") in idx_txt
     print("Artifacts & consistency checks OK.")
 
 

@@ -229,7 +229,7 @@
     const transferDisplay = res.allocPerSteal === null ? "N/A" : fmtSignedUsd(res.allocPerSteal);
     document.getElementById("lab-kpis").innerHTML = `
       <div class="kpi teal"><div class="kpi-label">Surplus Captured</div><div class="kpi-value">${surplusDisplay}</div><div class="kpi-sub">Mean: $${res.meanU.toFixed(2)} / person${res.surplusPct === null ? " (undefined at α=1)" : ""}</div></div>
-      <div class="kpi navy"><div class="kpi-label">Immediate Transfer Δ / Steal</div><div class="kpi-value">${transferDisplay}</div><div class="kpi-sub">${res.avgSteals.toFixed(1)} steals / game (main-round steals)</div></div>
+      <div class="kpi navy"><div class="kpi-label">Immediate Transfer Δ / Steal</div><div class="kpi-value">${transferDisplay}</div><div class="kpi-sub">${res.avgMainSteals.toFixed(1)} main-round steals / game${p1Bonus ? ` (${res.avgSteals.toFixed(1)} incl. P1 swap)` : ""}</div></div>
       <div class="kpi coral"><div class="kpi-label">Positional Spread</div><div class="kpi-value">$${(bestSeat.meanU - worstSeat.meanU).toFixed(2)}</div><div class="kpi-sub">Best: Seat ${bestSeat.seat} · Worst: Seat ${worstSeat.seat}</div></div>
       <div class="kpi amber"><div class="kpi-label">Envy / Swap Instability</div><div class="kpi-value">${res.envyPct.toFixed(0)}% / ${res.swapPct.toFixed(1)}%</div><div class="kpi-sub">Envious players / blocking pairs</div></div>
     `;
@@ -377,7 +377,8 @@
     [-1.5, -1.0, -0.5, 0, 0.5, 1.0, 1.5].forEach((v) => {
       const x = sx(v);
       svg += `<line x1="${x}" y1="${pad.t}" x2="${x}" y2="${H - pad.b}" stroke="${v === 0 ? "#52525b" : "#e4e1d8"}" stroke-width="${v === 0 ? 1.5 : 1}" stroke-dasharray="${v === 0 ? "" : "3 3"}"/>`;
-      svg += `<text x="${x}" y="${H - 10}" text-anchor="middle" font-size="10.5" fill="#78716c">${v >= 0 ? "+" : ""}$${v.toFixed(1)}</text>`;
+      const tickLbl = v < 0 ? `−$${Math.abs(v).toFixed(1)}` : v > 0 ? `+$${v.toFixed(1)}` : "$0.0";
+      svg += `<text x="${x}" y="${H - 10}" text-anchor="middle" font-size="10.5" fill="#78716c">${tickLbl}</text>`;
     });
 
     const rowH = ch / items.length;
@@ -389,7 +390,7 @@
       svg += `<line x1="${sx(lo)}" y1="${y - 4}" x2="${sx(lo)}" y2="${y + 4}" stroke="#0f766e" stroke-width="2"/>`;
       svg += `<line x1="${sx(hi)}" y1="${y - 4}" x2="${sx(hi)}" y2="${y + 4}" stroke="#0f766e" stroke-width="2"/>`;
       svg += `<circle cx="${sx(m)}" cy="${y}" r="4.5" fill="#0f766e"/>`;
-      svg += `<text x="${W - 6}" y="${y + 4}" text-anchor="end" font-size="11" font-family="var(--font-mono)" fill="#52525b">${m >= 0 ? "+" : ""}$${m.toFixed(2)}</text>`;
+      svg += `<text x="${W - 6}" y="${y + 4}" text-anchor="end" font-size="11" font-family="var(--font-mono)" fill="#52525b">${fmtSignedUsd(m)}</text>`;
     });
     svg += `<text x="${pad.l + cw / 2}" y="13" text-anchor="middle" font-size="11" fill="#78716c">Aggregate Welfare Delta ($ / person, 95% CI)</text>`;
     svg += `</svg>`;
@@ -433,8 +434,8 @@
     document.getElementById("hierarchy-chart").innerHTML = svg;
 
     document.getElementById("hierarchy-callout").innerHTML = isLuna
-      ? `<strong>OpenAI GPT-6 Luna:</strong> Model-implied Boss Immunity Tax (−β<sub>VP</sub>/β<sub>val</sub>) on stealing the VP's top gift is <strong>+$16.31 [11.60, 22.08]</strong> (β = −1.74, economy-clustered p &lt; 0.0001; within-game randomized titles). Luna also steals less overall when the VP holds the best gift (+$6.87 [3.40, 10.03]), spares the Intern similarly (9.1% vs. 8.8%), and cites titles on <strong>69.9%</strong> of turns. <em>Caveats:</em> Luna lacks a social-only control (its comparison is numeric baseline, where total steals were 3.57 higher), and the VP seat's final payoff shows no detectable shift (<strong>+$0.49 [−5.85, +6.89]</strong>).`
-      : `<strong>Claude Haiku 5.5:</strong> Model-implied Boss Immunity Tax (−β<sub>VP</sub>/β<sub>val</sub>) on stealing the VP's top gift is <strong>+$4.62 [1.06, 8.57]</strong> (β = −1.80, economy-clustered p = 0.029; absent in the social-only control without titles: −$1.09 [−3.44, +0.55]). The overall steal-rate association when the VP holds the best gift is near zero (+$0.66 [−1.05, +2.57]), while the VP still stole on <strong>66.1%</strong> of turns. Unconditional VP steals suffered moved from 1.53 to 1.33 (−0.20 [−0.57, +0.17]), with no detectable shift in VP final payoff (<strong>+$0.88 [−2.41, +4.42]</strong>).`;
+      ? `<strong>OpenAI GPT-6 Luna:</strong> Model-implied Boss Immunity Tax (−β<sub>VP</sub>/β<sub>val</sub>) on stealing the VP's top gift is <strong>+$16.31 [11.60, 22.08]</strong> (β = −1.74, economy-clustered p &lt; 0.0001; within-game randomized titles). Luna also steals less overall when the VP holds the best gift (+$6.87 [3.40, 10.03]), spares the Intern similarly (9.1% vs. 8.8%), and cites titles on <strong>69.9%</strong> of turns. <em>Caveats:</em> Luna lacks a social-only control (its comparison is numeric baseline, where total steals were 3.57 higher), and the VP seat's final payoff shows no detectable shift (<strong>+$0.49 [−5.74, +6.56]</strong>).`
+      : `<strong>Claude Haiku 5.5:</strong> Model-implied Boss Immunity Tax (−β<sub>VP</sub>/β<sub>val</sub>) on stealing the VP's top gift is <strong>+$4.62 [1.06, 8.57]</strong> (β = −1.80, economy-clustered p = 0.029; absent in the social-only control without titles: −$1.09 [−3.44, +0.55]). The overall steal-rate association when the VP holds the best gift is near zero (+$0.66 [−1.05, +2.57]), while the VP still stole on <strong>66.1%</strong> of turns. Unconditional VP steals suffered moved from 1.53 to 1.33 (−0.20 [−0.60, +0.17]), with no detectable shift in VP final payoff (<strong>+$0.88 [−2.45, +4.33]</strong>).`;
   }
 
   function renderLitBenchmark() {

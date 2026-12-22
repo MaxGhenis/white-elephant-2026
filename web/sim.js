@@ -396,6 +396,7 @@ window.WESim = (function () {
       optMean: sumOptU / nRuns,
       surplusPct: validSurplusCount > 0 ? (sumSurplus / validSurplusCount) * 100 : null,
       avgSteals: sumSteals / nRuns,
+      avgMainSteals: allocStealCount / nRuns,
       envyPct: (sumEnvy / nRuns) * 100,
       swapPct: (sumSwap / nRuns) * 100,
       allocPerSteal: allocStealCount > 0 ? allocGainSum / allocStealCount : null,

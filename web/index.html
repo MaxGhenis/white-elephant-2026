@@ -146,9 +146,9 @@
     <section class="tab-panel" id="tab-study">
       <div class="callout navy" style="margin-bottom:18px;">
         <strong>Three headline findings:</strong>
-        (1) <strong>A fixed threshold at the known mean ($30) is hard to beat</strong> in i.i.d. economies—across 5,000 out-of-sample economies (10,000 mirrored games/cell), combining early-round option value and freeze/heat scoring on top of a fixed $30 rule (<strong>Fixed $30 + Option + Freeze</strong>) adds <strong>+$0.35 ± $0.04</strong> at high consensus (split between +$0.21 option value alone and +$0.17 freeze-lock alone), while EB-OPT beats strict-<code>&gt;</code> Casselman by +$0.54 to +$2.17.
-        (2) <strong>LLMs roughly match simple thresholds</strong> in numeric play (and freeze-lock when prompted to consider it), with Claude Opus 5.5 (~29× estimated spend; 40× per-token price) adding just +$0.12 [−0.21, +0.55] overall over Haiku 5.5.
-        (3) <strong>In randomized-title games, both models avoided stealing their highest-valued gift when the VP held it</strong>, conditional on observed game state (+$4.62 Claude, clustered p = 0.029; +$16.31 OpenAI, p &lt; 0.0001), with no detectable shift in the VP's final payoff.
+        (1) <strong>A fixed threshold at the known mean ($30) is hard to beat</strong> in i.i.d. economies—across 5,000 out-of-sample economies (10,000 mirrored games/cell), combining early-round option value and freeze/heat scoring on top of a fixed $30 rule (<strong>Fixed $30 + Option + Freeze</strong>) adds <strong>+$0.35 ± $0.04</strong> at high consensus (additively <strong>+$0.21 option value + +$0.14 incremental freeze/heat</strong>; standalone freeze-only is +$0.17), while EB-OPT beats strict-<code>&gt;</code> Casselman by +$0.54 to +$2.17.
+        (2) <strong>LLMs roughly match simple thresholds</strong> in numeric play (and freeze-lock when prompted to consider it), with Claude Opus 5.5 (~29× estimated spend; 40× per-token price) adding just +$0.12 [−0.22, +0.53] overall over Haiku 5.5.
+        (3) <strong>In randomized-title games, both models were less likely to steal their highest-valued gift when the VP held it</strong>, conditional on observed game state (+$4.62 Claude, clustered p = 0.029; +$16.31 OpenAI, p &lt; 0.0001), with no detectable shift in the VP's final payoff.
       </div>
 
       <div class="grid-4" style="margin-bottom:20px;">
@@ -160,12 +160,12 @@
         <div class="kpi teal">
           <div class="kpi-label">Fixed $30 + Option + Freeze</div>
           <div class="kpi-value">+$0.35 vs Fixed $30</div>
-          <div class="kpi-sub">High α ±$0.04 (Option +$0.21 · Freeze-only +$0.17; 5,000 economies)</div>
+          <div class="kpi-sub">High α: +$0.21 option + $0.14 inc. freeze/heat (5,000 economies)</div>
         </div>
         <div class="kpi navy">
           <div class="kpi-label">~29× estimated spend (Opus − Haiku)</div>
           <div class="kpi-value">+$0.12 overall</div>
-          <div class="kpi-sub">95% CI [−0.21, +0.55] (p=0.53); 9/15 ties at high consensus</div>
+          <div class="kpi-sub">95% CI [−0.22, +0.53] (p=0.53); 9/15 ties at high consensus</div>
         </div>
         <div class="kpi amber">
           <div class="kpi-label">P1 final turn effect</div>
@@ -212,7 +212,7 @@
             <h3>All-LLM vs. all-bot paired diffs (<span id="vs-bots-regime-label">All 30 economies</span>)</h3>
             <div class="table-wrap" id="vs-bots-table"></div>
             <div class="callout" style="margin-top:12px;margin-bottom:0;">
-              <strong>What the numbers show:</strong> Across all 30 economies, Haiku 5.5 and Opus 5.5 roughly tie fixed $30 and strict-<code>&gt;</code> Casselman, while GPT-6 Luna trails EB-OPT (−$0.80 [−1.53, −0.11]). At high consensus (α = 0.75), EB-OPT beats Haiku (+$0.87, paired t-test p = 0.018) and edges out Opus (+$0.44, bootstrap CI [+0.02, +0.88], paired t-test p = 0.079).
+              <strong>What the numbers show:</strong> Across all 30 economies, Haiku 5.5 and Opus 5.5 roughly tie fixed $30 and strict-<code>&gt;</code> Casselman, while GPT-6 Luna trails EB-OPT (−$0.80 [−1.52, −0.09]). At high consensus (α = 0.75), EB-OPT beats Haiku (+$0.87 [+0.31, +1.52], paired t-test p = 0.018) and edges out Opus (+$0.44, bootstrap CI [+0.01, +0.89], paired t-test p = 0.079).
             </div>
           </div>
           <div>

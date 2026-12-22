@@ -197,16 +197,16 @@ remarkably hard to beat: it matches or beats our full shrinkage rule
 draws adds noise, while layering an option-value discount and
 freeze/heat scoring onto a fixed \$30 threshold
 (\texttt{Fixed\ \$30\ +\ Option\ +\ Freeze}) adds +\$0.15 at mixed
-consensus and +\$0.35 at high consensus (with isolated option-value
-alone contributing +\$0.21 and isolated freeze-locking alone
-contributing +\$0.17 at high consensus). Second, we compare nine
-strategies across 27,000 simulated games in six harmonized environments
-modeled on Ghosh \& Mahdian (FUN 2010), Ghenis (2013), Casselman (2014),
-and Quigley (2026) using game-clustered standard errors. Among legal
-rules, a fixed population-mean threshold and EB-OPT sit at the top with
-overlapping rank confidence intervals, and top-two legal gaps within
-each environment lie within \textasciitilde1.5 clustered standard
-errors. Third, across 378 full LLM-agent games spanning Anthropic
+consensus and +\$0.35 at high consensus (additively +\$0.21 from option
+value plus +\$0.14 incremental freeze/heat; standalone freeze-locking
+alone adds +\$0.17). Second, we compare nine strategies across 27,000
+simulated games in six harmonized environments modeled on Ghosh \&
+Mahdian (FUN 2010), Ghenis (2013), Casselman (2014), and Quigley (2026)
+using game-clustered standard errors. Among legal rules, a fixed
+population-mean threshold and EB-OPT sit at the top with overlapping
+rank confidence intervals, and top-two legal gaps within each
+environment lie within \textasciitilde1.5 clustered standard errors.
+Third, across 378 full LLM-agent games spanning Anthropic
 (\texttt{claude-haiku-5-5}, \texttt{claude-opus-5-5}), OpenAI
 (\texttt{openai/gpt-6-luna}), and Google (\texttt{gemini-4-helium}),
 LLMs roughly match simple thresholds in numeric play---with
@@ -503,20 +503,22 @@ Three crisp lessons emerge from the isolated ablations:
   small \(k\) is counterproductive when the prior mean is already exact.
 \item
   \textbf{Both the early-round option-value discount and 3rd-steal
-  freeze-locking contribute roughly equal, genuine gains under shared
-  tastes.} At high consensus (\(\alpha=0.75\)), the combined
+  freeze-locking contribute genuine gains under shared tastes.} At high
+  consensus (\(\alpha=0.75\)), the combined
   \texttt{Fixed\ \$30\ +\ Option\ +\ Freeze} advantage over plain Fixed
-  \$30 (\textbf{+\$0.35 \(\pm\) \$0.04}) decomposes into \textbf{+\$0.21
-  \(\pm\) \$0.02} from the option-value discount alone, \textbf{+\$0.17
-  \(\pm\) \$0.03} from freeze-locking alone (\textbf{+\$0.18 \(\pm\)
-  \$0.03} with the steal-heat term), and \textbf{+\$0.14 \(\pm\) \$0.03}
-  incremental freeze+heat gain holding option value constant (with no
-  detectable difference at low consensus: +\$0.02 {[}-0.05, +0.08{]}).
-  On EB-OPT itself at \(\alpha=0.75\), removing \emph{only}
-  \texttt{c\_freeze} reduces performance by \textbf{+\$0.10 \(\pm\)
-  \$0.03} (dropping the edge over Fixed \$30 to +\$0.02 \(\pm\) \$0.05),
-  while removing both \texttt{c\_freeze} and \texttt{c\_heat} reduces it
-  by \textbf{+\$0.17 \(\pm\) \$0.03} (to -\$0.05 \(\pm\) \$0.05).
+  \$30 (\textbf{+\$0.350 \(\pm\) \$0.035}) admits an exact sequential
+  additive decomposition of \textbf{+\$0.212 \(\pm\) \$0.024} from the
+  option-value discount plus \textbf{+\$0.138 \(\pm\) \$0.029}
+  incremental freeze+heat gain holding option value constant
+  (separately, as standalone arms vs.~Fixed \$30, freeze-locking alone
+  adds \textbf{+\$0.169 \(\pm\) \$0.026} and freeze+heat alone adds
+  \textbf{+\$0.182 \(\pm\) \$0.028}; at low consensus there is no
+  detectable difference: +\$0.02 {[}-0.05, +0.08{]}). On EB-OPT itself
+  at \(\alpha=0.75\), removing \emph{only} \texttt{c\_freeze} reduces
+  performance by \textbf{+\$0.100 \(\pm\) \$0.027} (dropping the edge
+  over Fixed \$30 to +\$0.017 \(\pm\) \$0.048), while removing both
+  \texttt{c\_freeze} and \texttt{c\_heat} reduces it by \textbf{+\$0.165
+  \(\pm\) \$0.030} (to -\$0.047 \(\pm\) \$0.047).
 \end{enumerate}
 
 \section{Harmonized cross-paper literature
@@ -883,8 +885,8 @@ without multiplicity adjustment):
   5.5 tied the \texttt{\textgreater{}=} Casselman bot in our 60-game 4v4
   arena (\$34.49 vs.~\$34.53; \(\Delta = -\$0.05\) {[}-\$1.96,
   +\$1.97{]}), and GPT-6 Luna trailed EB-OPT overall (\(-\$0.80\)
-  {[}-\$1.53, -\$0.11{]}). In high consensus (\(\alpha=0.75\)), EB-OPT
-  outperformed Haiku (+\$0.87 {[}+\$0.31, +\$1.49{]}, paired \(t\)-test
+  {[}-\$1.52, -\$0.09{]}). In high consensus (\(\alpha=0.75\)), EB-OPT
+  outperformed Haiku (+\$0.87 {[}+\$0.31, +\$1.52{]}, paired \(t\)-test
   \(p = 0.018\)) and edged out Opus (+\$0.44 {[}+\$0.01, +\$0.89{]},
   paired \(t\)-test \(p = 0.079\), sensitive to inference method).
 \item
