@@ -146,9 +146,9 @@
     <section class="tab-panel" id="tab-study">
       <div class="callout navy" style="margin-bottom:18px;">
         <strong>Three headline findings:</strong>
-        (1) <strong>A fixed threshold at the known mean ($30) is hard to beat</strong> in i.i.d. economies—across 5,000 out-of-sample economies (10,000 mirrored games/cell), adding 3rd-steal freeze-locking to a fixed $30 rule adds <strong>+$0.35 ± $0.04</strong> at high consensus (α = 0.75), while EB-OPT beats strict-<code>&gt;</code> Casselman by +$0.54 to +$2.17.
-        (2) <strong>LLMs roughly match simple thresholds</strong> in numeric play (and freeze-lock when prompted to consider it), with Claude Opus 5.5 (~29× actual spend; 40× per-token price) adding just +$0.12 [−0.21, +0.55] overall over Haiku 5.5.
-        (3) <strong>Job titles strongly shift whom LLMs target</strong>: under randomly assigned titles, both Claude Haiku 5.5 (+$4.62, clustered p = 0.029) and OpenAI GPT-6 Luna (+$16.31, p &lt; 0.0001) avoid stealing the VP's top gift, with no detectable shift in the VP's final payoff.
+        (1) <strong>A fixed threshold at the known mean ($30) is hard to beat</strong> in i.i.d. economies—across 5,000 out-of-sample economies (10,000 mirrored games/cell), combining early-round option value and freeze/heat scoring on top of a fixed $30 rule (<strong>Fixed $30 + Option + Freeze</strong>) adds <strong>+$0.35 ± $0.04</strong> at high consensus (split between +$0.21 option value alone and +$0.17 freeze-lock alone), while EB-OPT beats strict-<code>&gt;</code> Casselman by +$0.54 to +$2.17.
+        (2) <strong>LLMs roughly match simple thresholds</strong> in numeric play (and freeze-lock when prompted to consider it), with Claude Opus 5.5 (~29× estimated spend; 40× per-token price) adding just +$0.12 [−0.21, +0.55] overall over Haiku 5.5.
+        (3) <strong>In randomized-title games, both models avoided stealing their highest-valued gift when the VP held it</strong>, conditional on observed game state (+$4.62 Claude, clustered p = 0.029; +$16.31 OpenAI, p &lt; 0.0001), with no detectable shift in the VP's final payoff.
       </div>
 
       <div class="grid-4" style="margin-bottom:20px;">
@@ -158,12 +158,12 @@
           <div class="kpi-sub">Claude [1.06, 8.57] (p=0.029) &amp; OpenAI [11.60, 22.08] (p&lt;0.0001)</div>
         </div>
         <div class="kpi teal">
-          <div class="kpi-label">Fixed $30 + Freeze (high α)</div>
+          <div class="kpi-label">Fixed $30 + Option + Freeze</div>
           <div class="kpi-value">+$0.35 vs Fixed $30</div>
-          <div class="kpi-sub">±$0.04 SE (5,000 OOS economies); EB-OPT +$0.12 ± $0.05</div>
+          <div class="kpi-sub">High α ±$0.04 (Option +$0.21 · Freeze-only +$0.17; 5,000 economies)</div>
         </div>
         <div class="kpi navy">
-          <div class="kpi-label">29× actual spend (Opus − Haiku)</div>
+          <div class="kpi-label">~29× estimated spend (Opus − Haiku)</div>
           <div class="kpi-value">+$0.12 overall</div>
           <div class="kpi-sub">95% CI [−0.21, +0.55] (p=0.53); 9/15 ties at high consensus</div>
         </div>
@@ -232,7 +232,7 @@
         </p>
         <div class="table-wrap" id="lit-benchmark-table"></div>
         <div class="callout" style="margin-top:12px;margin-bottom:0;">
-          <strong>Main takeaway:</strong> A simple fixed threshold at the known distribution mean (<strong>Fixed Prior μ₀</strong>, avg rank <strong>3.00 [2.67, 4.00]</strong>) and <strong>EB-OPT (μ₀)</strong> (<strong>3.67 [2.83, 4.50]</strong>) perform at the top among legal rules with overlapping CIs, while Ghosh–Mahdian leads its own pure-common-value game (0.5165 ± 0.0031). Within every environment, the top two legal rules sit within ~1.5 game-clustered SE of each other—so individual #1 ranks are tight, whereas all sensible threshold rules decisively beat Ghenis 2013 Naive (#9/9) and Always Steal (#8/9).
+          <strong>Main takeaway:</strong> A simple fixed threshold at the known distribution mean (<strong>Fixed Prior μ₀</strong>, avg rank <strong>3.00 [2.67, 4.00]</strong>) and <strong>EB-OPT (μ₀)</strong> (<strong>3.67 [2.83, 4.50]</strong>) perform at the top among legal rules with overlapping CIs, while Ghosh–Mahdian leads its own pure-common-value game (0.5165 ± 0.0031). Within every environment, the top two legal rules sit within ~1.5 game-clustered SE of each other. Fixed Prior clearly beats Always Steal in all six environments (while some specialized rules sit within ~2 SE of Always Steal in polarized or independent 29-player games), and every threshold rule clearly beats Ghenis 2013 Naive (#9/9).
         </div>
       </div>
 
@@ -242,7 +242,7 @@
         </summary>
         <div style="margin-top:14px;cursor:auto;">
           <p class="card-desc">
-            Within-family comparison across all 30 paired numeric-baseline economies: <strong>Claude Opus 5.5</strong> (~29× actual spend; 40× per-token pricing) vs. <strong>Claude Haiku 5.5</strong> vs. <strong>Casselman (strict &gt;)</strong> and <strong>EB-OPT</strong>.
+            Within-family comparison across all 30 paired numeric-baseline economies: <strong>Claude Opus 5.5</strong> (~29× estimated spend; 40× per-token pricing) vs. <strong>Claude Haiku 5.5</strong> vs. <strong>Casselman (strict &gt;)</strong> and <strong>EB-OPT</strong>.
           </p>
           <div class="grid-4" id="opus-scaling-kpis" style="margin-bottom:14px;"></div>
           <div class="table-wrap" id="opus-scaling-table"></div>
@@ -323,7 +323,7 @@
               </span>
             </div>
             <select id="lab-strategy">
-              <option value="eb_opt" selected>Empirical-Bayes Option-Value (EB-OPT)</option>
+              <option value="eb_opt" selected>Bayesian-inspired shrinkage (EB-OPT)</option>
               <option value="fixed_mean">Fixed $30 prior threshold</option>
               <option value="casselman_mean">Casselman Mean threshold (strict &gt;)</option>
               <option value="ghosh_mahdian">Ghosh–Mahdian backward induction</option>

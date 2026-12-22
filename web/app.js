@@ -11,11 +11,16 @@
       .replace(/"/g, "&quot;");
   }
 
+  function fmtSignedUsd(v) {
+    const abs = Math.abs(v).toFixed(2);
+    return v < -1e-9 ? `−$${abs}` : `+$${abs}`;
+  }
+
   function renderStampBar() {
     const pills = [
       `378 simulated LLM games (Anthropic, OpenAI, Google)`,
       `Boss Immunity Tax: +$4.62 Claude · +$16.31 OpenAI`,
-      `Fixed $30 + Freeze vs Fixed $30 (high α): +$0.35`,
+      `Fixed $30 + Option + Freeze (high α): +$0.35`,
       `December 2026`,
     ];
     document.getElementById("stamp-bar").innerHTML = pills
@@ -221,9 +226,10 @@
     const bestSeat = res.seats.reduce((a, b) => (b.meanU > a.meanU ? b : a));
 
     const surplusDisplay = res.surplusPct === null ? "N/A" : `${res.surplusPct.toFixed(1)}%`;
+    const transferDisplay = res.allocPerSteal === null ? "N/A" : fmtSignedUsd(res.allocPerSteal);
     document.getElementById("lab-kpis").innerHTML = `
       <div class="kpi teal"><div class="kpi-label">Surplus Captured</div><div class="kpi-value">${surplusDisplay}</div><div class="kpi-sub">Mean: $${res.meanU.toFixed(2)} / person${res.surplusPct === null ? " (undefined at α=1)" : ""}</div></div>
-      <div class="kpi navy"><div class="kpi-label">Immediate Transfer Δ / Steal</div><div class="kpi-value">${res.allocPerSteal >= 0 ? "+" : ""}$${res.allocPerSteal.toFixed(2)}</div><div class="kpi-sub">${res.avgSteals.toFixed(1)} steals / game</div></div>
+      <div class="kpi navy"><div class="kpi-label">Immediate Transfer Δ / Steal</div><div class="kpi-value">${transferDisplay}</div><div class="kpi-sub">${res.avgSteals.toFixed(1)} steals / game (main-round steals)</div></div>
       <div class="kpi coral"><div class="kpi-label">Positional Spread</div><div class="kpi-value">$${(bestSeat.meanU - worstSeat.meanU).toFixed(2)}</div><div class="kpi-sub">Best: Seat ${bestSeat.seat} · Worst: Seat ${worstSeat.seat}</div></div>
       <div class="kpi amber"><div class="kpi-label">Envy / Swap Instability</div><div class="kpi-value">${res.envyPct.toFixed(0)}% / ${res.swapPct.toFixed(1)}%</div><div class="kpi-sub">Envious players / blocking pairs</div></div>
     `;
@@ -272,9 +278,9 @@
 
     const regimeNote =
       alpha <= 0.3
-        ? `At low consensus (α=${alpha.toFixed(2)}), White Elephant behaves like a taste-matching market: the stealer values the taken gift +$${res.allocPerSteal.toFixed(2)} more than the victim on average, capturing ${surplusDisplay} of optimal matching surplus.`
+        ? `At low consensus (α=${alpha.toFixed(2)}), White Elephant behaves like a taste-matching market: ${res.allocPerSteal === null ? "no main-round steals occurred" : `the stealer values the taken gift ${fmtSignedUsd(res.allocPerSteal)} more than the victim on average`}, capturing ${surplusDisplay} of optimal matching surplus.`
         : alpha >= 0.7
-        ? `At high consensus (α=${alpha.toFixed(2)}), gifts are nearly universally ranked (immediate transfer Δ is just $${res.allocPerSteal.toFixed(2)}/steal), and Seat ${bestSeat.seat} ($${bestSeat.meanU.toFixed(2)}) leads Seat ${worstSeat.seat} ($${worstSeat.meanU.toFixed(2)}) by $${(bestSeat.meanU - worstSeat.meanU).toFixed(2)}.`
+        ? `At high consensus (α=${alpha.toFixed(2)}), gifts are nearly universally ranked (immediate transfer Δ is ${transferDisplay}/steal), and Seat ${bestSeat.seat} ($${bestSeat.meanU.toFixed(2)}) leads Seat ${worstSeat.seat} ($${worstSeat.meanU.toFixed(2)}) by $${(bestSeat.meanU - worstSeat.meanU).toFixed(2)}.`
         : `At mixed consensus (α=${alpha.toFixed(2)}), Seat 1 averages $${seat1.toFixed(2)} and Seat ${nPlayers} averages $${seatLast.toFixed(2)}; Seat ${bestSeat.seat} finishes highest ($${bestSeat.meanU.toFixed(2)}) and Seat ${worstSeat.seat} finishes lowest ($${worstSeat.meanU.toFixed(2)}).`;
     document.getElementById("lab-callout").innerHTML = `<strong>Mechanism takeaway:</strong> ${regimeNote}`;
   }
@@ -351,7 +357,7 @@
 
   function renderContrastForest() {
     const items = [
-      { label: "Pure social framing (social - numeric)", key: "Pure social framing (social_only - numeric_base)" },
+      { label: "Social-prompt treatment (office party − numeric)", key: "Pure social framing (social_only - numeric_base)" },
       { label: "Pure cheap talk (talk - social)", key: "Pure cheap talk (social_talk - social_only)" },
       { label: "Permuted hierarchy (titles - social)", key: "Pure hierarchy labels (social_hierarchy - social_only)" },
       { label: "P1 bonus (numeric)", key: "P1 bonus under numeric (numeric_p1bonus - numeric_base)" },
@@ -428,7 +434,7 @@
 
     document.getElementById("hierarchy-callout").innerHTML = isLuna
       ? `<strong>OpenAI GPT-6 Luna:</strong> Model-implied Boss Immunity Tax (−β<sub>VP</sub>/β<sub>val</sub>) on stealing the VP's top gift is <strong>+$16.31 [11.60, 22.08]</strong> (β = −1.74, economy-clustered p &lt; 0.0001; within-game randomized titles). Luna also steals less overall when the VP holds the best gift (+$6.87 [3.40, 10.03]), spares the Intern similarly (9.1% vs. 8.8%), and cites titles on <strong>69.9%</strong> of turns. <em>Caveats:</em> Luna lacks a social-only control (its comparison is numeric baseline, where total steals were 3.57 higher), and the VP seat's final payoff shows no detectable shift (<strong>+$0.49 [−5.85, +6.89]</strong>).`
-      : `<strong>Claude Haiku 5.5:</strong> Model-implied Boss Immunity Tax (−β<sub>VP</sub>/β<sub>val</sub>) on stealing the VP's top gift is <strong>+$4.62 [1.06, 8.57]</strong> (β = −1.80, economy-clustered p = 0.029; absent in the social-only control without titles: −$1.09 [−3.44, +0.55]). Coworkers mostly redirected steals to other seats (overall steal-rate tax: +$0.66 [−1.05, +2.57]), while the VP still stole on <strong>66.1%</strong> of turns. Unconditional VP steals suffered moved from 1.53 to 1.33 (−0.20 [−0.57, +0.17]), with no detectable shift in VP final payoff (<strong>+$0.88 [−2.41, +4.42]</strong>).`;
+      : `<strong>Claude Haiku 5.5:</strong> Model-implied Boss Immunity Tax (−β<sub>VP</sub>/β<sub>val</sub>) on stealing the VP's top gift is <strong>+$4.62 [1.06, 8.57]</strong> (β = −1.80, economy-clustered p = 0.029; absent in the social-only control without titles: −$1.09 [−3.44, +0.55]). The overall steal-rate association when the VP holds the best gift is near zero (+$0.66 [−1.05, +2.57]), while the VP still stole on <strong>66.1%</strong> of turns. Unconditional VP steals suffered moved from 1.53 to 1.33 (−0.20 [−0.57, +0.17]), with no detectable shift in VP final payoff (<strong>+$0.88 [−2.41, +4.42]</strong>).`;
   }
 
   function renderLitBenchmark() {
@@ -474,8 +480,8 @@
     const rows = DATA.pilot.pilot_compare;
     let html = `<table><thead><tr>
       <th>Condition (Real ~$30 Gifts, 8 Games Each)</th>
-      <th>Helium Mean $</th><th>Helium Surplus</th><th>Helium Pass+EV</th>
-      <th>Haiku 5.5 Mean $</th><th>Haiku 5.5 Surplus</th><th>Haiku 5.5 Pass+EV</th>
+      <th>Helium Mean $</th><th>Helium Surplus</th><th><span class="label-with-tip">Helium Pass&gt;Mean<span class="info-tip tip-left" tabindex="0" data-tip="Share of turns where best stealable gift exceeded the actor's opened-gift mean, yet the actor opened instead (distinct from the main study's continuation-rollout Passed +EV%).">?</span></span></th>
+      <th>Haiku 5.5 Mean $</th><th>Haiku 5.5 Surplus</th><th><span class="label-with-tip">Haiku Pass&gt;Mean<span class="info-tip tip-left" tabindex="0" data-tip="Share of turns where best stealable gift exceeded the actor's opened-gift mean, yet the actor opened instead (distinct from the main study's continuation-rollout Passed +EV%).">?</span></span></th>
     </tr></thead><tbody>`;
     rows.forEach((r) => {
       html += `<tr>
@@ -498,11 +504,10 @@
     document.getElementById("vs-bots-regime-label").textContent = reg.label;
 
     const fmtCell = (c) => {
-      const sign = c.mean >= 0 ? "+" : "";
       const star = c.sig ? "*" : "";
       const color = c.sig ? (c.mean > 0 ? "var(--teal)" : "var(--coral)") : "var(--ink)";
       return `<td style="color:${color};font-weight:${c.sig ? 700 : 500};">
-        ${sign}$${c.mean.toFixed(2)}${star}
+        ${fmtSignedUsd(c.mean)}${star}
         <div style="font-size:10.5px;color:var(--ink-muted);font-weight:400;">[${c.lo >= 0 ? "+" : ""}${c.lo.toFixed(2)}, ${c.hi >= 0 ? "+" : ""}${c.hi.toFixed(2)}]</div>
       </td>`;
     };
@@ -535,9 +540,9 @@
     const high = ma.regimes.high_consensus;
 
     document.getElementById("mixed-arena-kpis").innerHTML = `
-      <div class="kpi"><div class="kpi-label">All 30 (4v4)</div><div class="kpi-value" style="font-size:19px;">${all.delta_usd >= 0 ? "+" : ""}$${all.delta_usd.toFixed(2)}</div><div class="kpi-sub">LLM $${all.llm_mean_usd} vs Bot $${all.bot_mean_usd}</div></div>
-      <div class="kpi teal"><div class="kpi-label">Low α=0.25</div><div class="kpi-value" style="font-size:19px;">+${low.delta_usd.toFixed(2)}</div><div class="kpi-sub">LLM $${low.llm_mean_usd} vs Bot $${low.bot_mean_usd}</div></div>
-      <div class="kpi coral"><div class="kpi-label">High α=0.75</div><div class="kpi-value" style="font-size:19px;">${high.delta_usd.toFixed(2)}</div><div class="kpi-sub">LLM $${high.llm_mean_usd} vs Bot $${high.bot_mean_usd}</div></div>
+      <div class="kpi"><div class="kpi-label">All 30 (4v4)</div><div class="kpi-value" style="font-size:19px;">${fmtSignedUsd(all.delta_usd)}</div><div class="kpi-sub">LLM $${all.llm_mean_usd} vs Bot $${all.bot_mean_usd}</div></div>
+      <div class="kpi teal"><div class="kpi-label">Low α=0.25</div><div class="kpi-value" style="font-size:19px;">${fmtSignedUsd(low.delta_usd)}</div><div class="kpi-sub">LLM $${low.llm_mean_usd} vs Bot $${low.bot_mean_usd}</div></div>
+      <div class="kpi coral"><div class="kpi-label">High α=0.75</div><div class="kpi-value" style="font-size:19px;">${fmtSignedUsd(high.delta_usd)}</div><div class="kpi-sub">LLM $${high.llm_mean_usd} vs Bot $${high.bot_mean_usd}</div></div>
     `;
 
     // Zero-baseline grouped column chart by seat (Seat 1..8): LLM vs Casselman Bot
@@ -582,18 +587,17 @@
 
     const det = os.opus_vs_haiku_detail || {};
     document.getElementById("opus-scaling-kpis").innerHTML = `
-      <div class="kpi"><div class="kpi-label">Opus − Haiku (All 30)</div><div class="kpi-value" style="font-size:20px;">+${all.vs_haiku.mean.toFixed(2)}</div><div class="kpi-sub">95% CI [${all.vs_haiku.lo}, +${all.vs_haiku.hi}] · t-test p=${det.all_ttest_p ?? 0.53}</div></div>
-      <div class="kpi navy"><div class="kpi-label">Opus − Haiku (High α)</div><div class="kpi-value" style="font-size:20px;">+$${high.vs_haiku.mean.toFixed(2)}</div><div class="kpi-sub">${det.high_exact_ties ?? 9}/15 exact ties · t-test p=${det.high_ttest_p ?? 0.18}</div></div>
-      <div class="kpi teal"><div class="kpi-label">Cued Freeze Premium</div><div class="kpi-value" style="font-size:20px;">+$${ol.freeze_lock_premium_usd.toFixed(2)}</div><div class="kpi-sub">Prompt-cued (Haiku: +$${hl.freeze_lock_premium_usd.toFixed(2)}; uncued social: +$0.29)</div></div>
-      <div class="kpi amber"><div class="kpi-label">Opened-Mean Updating</div><div class="kpi-value" style="font-size:20px;">${ol.empirical_mean_adaptation_weight.toFixed(2)}</div><div class="kpi-sub">Near 0 (Bayes-optimal for i.i.d. $30-mean draws)</div></div>
+      <div class="kpi"><div class="kpi-label">Opus − Haiku (All 30)</div><div class="kpi-value" style="font-size:20px;">${fmtSignedUsd(all.vs_haiku.mean)}</div><div class="kpi-sub">95% CI [${all.vs_haiku.lo}, +${all.vs_haiku.hi}] · t-test p=${det.all_ttest_p ?? 0.53}</div></div>
+      <div class="kpi navy"><div class="kpi-label">Opus − Haiku (High α)</div><div class="kpi-value" style="font-size:20px;">${fmtSignedUsd(high.vs_haiku.mean)}</div><div class="kpi-sub">${det.high_exact_ties ?? 9}/15 exact ties · t-test p=${det.high_ttest_p ?? 0.18}</div></div>
+      <div class="kpi teal"><div class="kpi-label">Cued Freeze Premium</div><div class="kpi-value" style="font-size:20px;">${fmtSignedUsd(ol.freeze_lock_premium_usd)}</div><div class="kpi-sub">Prompt-cued (Haiku: ${fmtSignedUsd(hl.freeze_lock_premium_usd)}; uncued social: +$0.29)</div></div>
+      <div class="kpi amber"><div class="kpi-label">Opened-Mean Updating</div><div class="kpi-value" style="font-size:20px;">${ol.empirical_mean_adaptation_weight.toFixed(2)}</div><div class="kpi-sub">Near 0 (optimal for raw unopened-box prediction)</div></div>
     `;
 
     const regKeys = ["all", "low_consensus", "high_consensus"];
     const fmtDiff = (d) => {
-      const s = d.mean >= 0 ? "+" : "";
       const star = d.sig ? "*" : "";
       const col = d.sig ? (d.mean > 0 ? "var(--teal)" : "var(--coral)") : "var(--ink)";
-      return `<td style="color:${col};font-weight:${d.sig ? 700 : 500};">${s}$${d.mean.toFixed(2)}${star} <span style="font-size:10.5px;color:var(--ink-muted);font-weight:400;">[${d.lo >= 0 ? "+" : ""}${d.lo}, ${d.hi >= 0 ? "+" : ""}${d.hi}]</span></td>`;
+      return `<td style="color:${col};font-weight:${d.sig ? 700 : 500};">${fmtSignedUsd(d.mean)}${star} <span style="font-size:10.5px;color:var(--ink-muted);font-weight:400;">[${d.lo >= 0 ? "+" : ""}${d.lo}, ${d.hi >= 0 ? "+" : ""}${d.hi}]</span></td>`;
     };
 
     let html = `<table><thead><tr>
@@ -1301,7 +1305,7 @@
     let activeGiftId = -1;
 
     if (curStep === 0) {
-      spot.innerHTML = `<div style="font-size:14px;"><strong>Start of game.</strong> All 8 gifts are wrapped in the center pile. Click <strong>Next</strong> or <strong>Play</strong> to step through every move, steal chain, and private thought.</div>`;
+      spot.innerHTML = `<div style="font-size:14px;"><strong>Start of game.</strong> All 8 gifts are wrapped in the center pile. Click <strong>Next</strong> or <strong>Play</strong> to step through every move, steal chain, and recorded rationale.</div>`;
     } else {
       const ev = events[curStep - 1];
       activeActor = ev.seat - 1;

@@ -56,15 +56,15 @@
     "eb_opt_vs_casselman_mean_all": {
       "mean": -0.06,
       "lo": -0.76,
-      "hi": 0.7,
+      "hi": 0.67,
       "wins": 11,
       "ties": 6,
       "losses": 13
     },
     "eb_opt_vs_casselman_mean_low": {
       "mean": -0.38,
-      "lo": -1.62,
-      "hi": 1.0,
+      "lo": -1.64,
+      "hi": 0.99,
       "wins": 4,
       "ties": 3,
       "losses": 8
@@ -72,47 +72,47 @@
     "eb_opt_vs_casselman_mean_high": {
       "mean": 0.26,
       "lo": -0.26,
-      "hi": 0.81,
+      "hi": 0.82,
       "wins": 7,
       "ties": 3,
       "losses": 5
     },
     "eb_opt_vs_casselman_mean_ge_all": {
       "mean": 0.05,
-      "lo": -0.58,
-      "hi": 0.63,
+      "lo": -0.57,
+      "hi": 0.64,
       "wins": 15,
       "ties": 5,
       "losses": 10
     },
     "eb_opt_vs_casselman_mean_ge_low": {
       "mean": 0.07,
-      "lo": -1.06,
-      "hi": 1.1,
+      "lo": -1.04,
+      "hi": 1.11,
       "wins": 7,
       "ties": 2,
       "losses": 6
     },
     "eb_opt_vs_casselman_mean_ge_high": {
       "mean": 0.03,
-      "lo": -0.49,
-      "hi": 0.53,
+      "lo": -0.51,
+      "hi": 0.52,
       "wins": 8,
       "ties": 3,
       "losses": 4
     },
     "eb_opt_vs_fixed_mean_all": {
       "mean": 0.19,
-      "lo": -0.52,
-      "hi": 0.77,
+      "lo": -0.56,
+      "hi": 0.78,
       "wins": 13,
       "ties": 12,
       "losses": 5
     },
     "eb_opt_vs_fixed_mean_low": {
       "mean": -0.0,
-      "lo": -1.34,
-      "hi": 1.08,
+      "lo": -1.38,
+      "hi": 1.12,
       "wins": 6,
       "ties": 6,
       "losses": 3
@@ -135,8 +135,10 @@
         "fixed_mean": 40.1,
         "eb_opt_prior": 39.46,
         "eb_opt_zero": 39.29,
-        "eb_opt_no_freeze": 39.48,
-        "fixed_plus_freeze": 39.94
+        "fixed_opt_only": 40.01,
+        "fixed_freeze_only": 39.94,
+        "fixed_freeze_heat": 39.94,
+        "fixed_opt_freeze_heat": 39.94
       },
       "all_same_eb_vs_cas": {
         "mean": 0.003,
@@ -150,7 +152,7 @@
         "lo": -0.721,
         "hi": -0.552
       },
-      "all_same_fixed_plus_freeze_vs_fixed": {
+      "all_same_fixed_opt_freeze_vs_fixed": {
         "mean": -0.159,
         "se": 0.028,
         "lo": -0.214,
@@ -181,29 +183,65 @@
           "lo": 0.287,
           "hi": 0.491
         },
-        "eb_nofreeze_vs_fixed": {
+        "eb_nofreeze_only_vs_fixed": {
+          "mean": -0.162,
+          "se": 0.049,
+          "lo": -0.259,
+          "hi": -0.065
+        },
+        "eb_freeze_only_contrib": {
+          "mean": 0.019,
+          "se": 0.026,
+          "lo": -0.032,
+          "hi": 0.07
+        },
+        "eb_nofreeze_heat_vs_fixed": {
           "mean": -0.178,
           "se": 0.049,
           "lo": -0.274,
           "hi": -0.081
         },
-        "eb_freeze_contrib": {
+        "eb_freeze_heat_contrib": {
           "mean": 0.035,
           "se": 0.028,
           "lo": -0.021,
           "hi": 0.09
         },
-        "fixed_plus_freeze_vs_eb": {
-          "mean": 0.222,
-          "se": 0.048,
-          "lo": 0.128,
-          "hi": 0.317
+        "fixed_opt_only_vs_fixed": {
+          "mean": -0.004,
+          "se": 0.025,
+          "lo": -0.052,
+          "hi": 0.044
         },
-        "fixed_plus_freeze_vs_fixed": {
+        "fixed_freeze_only_vs_fixed": {
+          "mean": -0.008,
+          "se": 0.023,
+          "lo": -0.053,
+          "hi": 0.037
+        },
+        "fixed_freeze_heat_vs_fixed": {
+          "mean": -0.044,
+          "se": 0.026,
+          "lo": -0.095,
+          "hi": 0.007
+        },
+        "fixed_opt_freeze_heat_vs_fixed": {
           "mean": 0.017,
           "se": 0.032,
           "lo": -0.046,
           "hi": 0.081
+        },
+        "fixed_inc_freeze_heat_given_opt": {
+          "mean": 0.021,
+          "se": 0.026,
+          "lo": -0.031,
+          "hi": 0.073
+        },
+        "fixed_opt_freeze_heat_vs_eb": {
+          "mean": 0.222,
+          "se": 0.048,
+          "lo": 0.128,
+          "hi": 0.317
         }
       }
     },
@@ -215,8 +253,10 @@
         "fixed_mean": 34.78,
         "eb_opt_prior": 34.79,
         "eb_opt_zero": 34.78,
-        "eb_opt_no_freeze": 34.85,
-        "fixed_plus_freeze": 34.77
+        "fixed_opt_only": 34.84,
+        "fixed_freeze_only": 34.67,
+        "fixed_freeze_heat": 34.68,
+        "fixed_opt_freeze_heat": 34.77
       },
       "all_same_eb_vs_cas": {
         "mean": -0.043,
@@ -230,7 +270,7 @@
         "lo": -0.063,
         "hi": 0.075
       },
-      "all_same_fixed_plus_freeze_vs_fixed": {
+      "all_same_fixed_opt_freeze_vs_fixed": {
         "mean": -0.015,
         "se": 0.023,
         "lo": -0.059,
@@ -261,29 +301,65 @@
           "lo": 0.943,
           "hi": 1.16
         },
-        "eb_nofreeze_vs_fixed": {
+        "eb_nofreeze_only_vs_fixed": {
+          "mean": -0.12,
+          "se": 0.049,
+          "lo": -0.215,
+          "hi": -0.024
+        },
+        "eb_freeze_only_contrib": {
+          "mean": 0.029,
+          "se": 0.023,
+          "lo": -0.015,
+          "hi": 0.073
+        },
+        "eb_nofreeze_heat_vs_fixed": {
           "mean": -0.123,
           "se": 0.048,
           "lo": -0.219,
           "hi": -0.028
         },
-        "eb_freeze_contrib": {
+        "eb_freeze_heat_contrib": {
           "mean": 0.033,
           "se": 0.025,
           "lo": -0.016,
           "hi": 0.082
         },
-        "fixed_plus_freeze_vs_eb": {
-          "mean": 0.213,
-          "se": 0.048,
-          "lo": 0.118,
-          "hi": 0.308
+        "fixed_opt_only_vs_fixed": {
+          "mean": 0.068,
+          "se": 0.028,
+          "lo": 0.013,
+          "hi": 0.123
         },
-        "fixed_plus_freeze_vs_fixed": {
+        "fixed_freeze_only_vs_fixed": {
+          "mean": 0.065,
+          "se": 0.021,
+          "lo": 0.025,
+          "hi": 0.106
+        },
+        "fixed_freeze_heat_vs_fixed": {
+          "mean": 0.091,
+          "se": 0.025,
+          "lo": 0.042,
+          "hi": 0.14
+        },
+        "fixed_opt_freeze_heat_vs_fixed": {
           "mean": 0.148,
           "se": 0.035,
           "lo": 0.08,
           "hi": 0.215
+        },
+        "fixed_inc_freeze_heat_given_opt": {
+          "mean": 0.08,
+          "se": 0.025,
+          "lo": 0.03,
+          "hi": 0.129
+        },
+        "fixed_opt_freeze_heat_vs_eb": {
+          "mean": 0.213,
+          "se": 0.048,
+          "lo": 0.118,
+          "hi": 0.308
         }
       }
     },
@@ -295,8 +371,10 @@
         "fixed_mean": 30.79,
         "eb_opt_prior": 30.9,
         "eb_opt_zero": 30.95,
-        "eb_opt_no_freeze": 30.88,
-        "fixed_plus_freeze": 30.85
+        "fixed_opt_only": 30.82,
+        "fixed_freeze_only": 30.78,
+        "fixed_freeze_heat": 30.79,
+        "fixed_opt_freeze_heat": 30.85
       },
       "all_same_eb_vs_cas": {
         "mean": -0.027,
@@ -310,7 +388,7 @@
         "lo": 0.073,
         "hi": 0.142
       },
-      "all_same_fixed_plus_freeze_vs_fixed": {
+      "all_same_fixed_opt_freeze_vs_fixed": {
         "mean": 0.057,
         "se": 0.011,
         "lo": 0.034,
@@ -341,32 +419,68 @@
           "lo": 1.65,
           "hi": 1.898
         },
-        "eb_nofreeze_vs_fixed": {
+        "eb_nofreeze_only_vs_fixed": {
+          "mean": 0.017,
+          "se": 0.048,
+          "lo": -0.076,
+          "hi": 0.111
+        },
+        "eb_freeze_only_contrib": {
+          "mean": 0.1,
+          "se": 0.027,
+          "lo": 0.046,
+          "hi": 0.154
+        },
+        "eb_nofreeze_heat_vs_fixed": {
           "mean": -0.047,
           "se": 0.047,
           "lo": -0.14,
           "hi": 0.045
         },
-        "eb_freeze_contrib": {
+        "eb_freeze_heat_contrib": {
           "mean": 0.165,
           "se": 0.03,
           "lo": 0.106,
           "hi": 0.224
         },
-        "fixed_plus_freeze_vs_eb": {
-          "mean": 0.215,
-          "se": 0.046,
-          "lo": 0.124,
-          "hi": 0.306
+        "fixed_opt_only_vs_fixed": {
+          "mean": 0.212,
+          "se": 0.024,
+          "lo": 0.165,
+          "hi": 0.259
         },
-        "fixed_plus_freeze_vs_fixed": {
+        "fixed_freeze_only_vs_fixed": {
+          "mean": 0.169,
+          "se": 0.026,
+          "lo": 0.118,
+          "hi": 0.219
+        },
+        "fixed_freeze_heat_vs_fixed": {
+          "mean": 0.182,
+          "se": 0.028,
+          "lo": 0.126,
+          "hi": 0.237
+        },
+        "fixed_opt_freeze_heat_vs_fixed": {
           "mean": 0.35,
           "se": 0.035,
           "lo": 0.282,
           "hi": 0.417
+        },
+        "fixed_inc_freeze_heat_given_opt": {
+          "mean": 0.138,
+          "se": 0.029,
+          "lo": 0.081,
+          "hi": 0.194
+        },
+        "fixed_opt_freeze_heat_vs_eb": {
+          "mean": 0.215,
+          "se": 0.046,
+          "lo": 0.124,
+          "hi": 0.306
         }
       }
     }
   },
-  "runtime_sec": 124.7
+  "runtime_sec": 195.2
 }

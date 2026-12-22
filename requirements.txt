@@ -1,0 +1,4 @@
+numpy>=2.0,<3.0
+scipy>=1.14,<2.0
+# Optional (only needed to re-run live LLM API experiments, not offline analysis/benchmarks):
+# httpx>=0.27

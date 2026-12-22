@@ -75,9 +75,10 @@ def play_2013_buggy(
 def run_audit(n: int = 6, n_runs: int = 10000, alpha: float = 0.5, seed: int = 2013):
     rng = np.random.default_rng(seed)
 
-    # 1. Exact 2013 buggy
+    # 1. Exact 2013 buggy (both bugs) + 1b. Rank fixed, stale flags kept
     buggy_u = np.zeros((n_runs, n))
     buggy_r = np.zeros((n_runs, n))
+    rank_fixed_r = np.zeros((n_runs, n))
     # 2. Fixed 2013 naive
     fixed_u = np.zeros((n_runs, n))
     fixed_r = np.zeros((n_runs, n))
@@ -98,9 +99,11 @@ def run_audit(n: int = 6, n_runs: int = 10000, alpha: float = 0.5, seed: int = 2
         U = generate_2013_utility_matrix(n, alpha, rng)
         pile = rng.permutation(n)
 
-        _, bu, br = play_2013_buggy(U, rng)
+        bfg, bu, br = play_2013_buggy(U, rng, transpose_ranks=True)
         buggy_u[i] = bu
         buggy_r[i] = br
+        tr_mat = compute_ranks(U)
+        rank_fixed_r[i] = [float(tr_mat[p, bfg[p]]) for p in range(n)]
 
         res_f = play_game(n, [make_policy("naive_2013", U[s], rng) for s in range(n)], rules_std, pile, rng)
         ev_f = evaluate_game(U, res_f)
@@ -136,7 +139,8 @@ def run_audit(n: int = 6, n_runs: int = 10000, alpha: float = 0.5, seed: int = 2
         p6_worst_diff = ((r_mat[:, -1] == n).mean() - (r_mat[:, :-1] == n).mean()) * 100
         print(f"Seat {n} vs Seats 1-{n-1}: {p6_fav_diff:+.2f} pp favorite | {p6_worst_diff:+.2f} pp least favorite")
 
-    summarize("2013 EXACT BUGGY R CODE", buggy_u, buggy_r)
+    summarize("2013 EXACT BUGGY R CODE (both bugs)", buggy_u, buggy_r)
+    summarize("2013 RANK FIXED, STALE FLAGS KEPT", buggy_u, rank_fixed_r)
     summarize("2013 FIXED (same naive steal rule)", fixed_u, fixed_r, fixed_surplus)
     summarize("CASSELMAN MEAN THRESHOLD (no P1 bonus)", cass_u, cass_r, cass_surplus)
     summarize("CASSELMAN MEAN THRESHOLD + P1 FINAL TURN", p1_u, p1_r, p1_surplus)

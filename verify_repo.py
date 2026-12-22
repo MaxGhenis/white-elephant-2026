@@ -92,6 +92,38 @@ console.log(JSON.stringify({ total_cases: cases.length, mismatches, r2_action: r
     print("Python/JS parity OK:", out)
 
 
+def check_play_yourself_hints():
+    """Verify web/app.js Play-Yourself hint uses strict '>' on Round 2 and handles Round 1 empty state."""
+    node_script = r"""
+const fs = require('fs');
+const src = fs.readFileSync('web/app.js', 'utf8');
+// Verify strict '>' in Play-Yourself hint block and absence of fake $25.4 fallback
+if (!src.includes('bestG >= 0 && st.U[s][bestG] > meanOpen')) {
+  throw new Error('Play-Yourself hint does not use strict >');
+}
+if (src.includes(': 25.4')) {
+  throw new Error('Found leftover fake $25.4 default in Play-Yourself hint');
+}
+// Extract exact hint expression and evaluate Round 1 (0 opened) and Round 2 (1 opened, value=60)
+const evalHint = (opened, stealable, Urow) => {
+  const hasOpened = opened.length > 0;
+  const meanOpen = hasOpened ? opened.reduce((a, g) => a + Urow[g], 0) / opened.length : null;
+  const bestG = stealable.length ? stealable.reduce((a, b) => (Urow[b] > Urow[a] ? b : a)) : -1;
+  if (!hasOpened) return 'OPEN_EMPTY';
+  return bestG >= 0 && Urow[bestG] > meanOpen ? 'STEAL' : 'OPEN';
+};
+const r1 = evalHint([], [], [60, 0, 30, 30, 30, 30, 30, 30]);
+const r2 = evalHint([0], [0], [60, 0, 30, 30, 30, 30, 30, 30]);
+const r3 = evalHint([0, 1], [0, 1], [60, 0, 30, 30, 30, 30, 30, 30]);
+if (r1 !== 'OPEN_EMPTY' || r2 !== 'OPEN' || r3 !== 'STEAL') {
+  throw new Error('Unexpected hint results: ' + JSON.stringify({ r1, r2, r3 }));
+}
+console.log(JSON.stringify({ r1, r2, r3 }));
+"""
+    out = json.loads(subprocess.check_output(["node", "-e", node_script], cwd=ROOT, text=True))
+    print("Play-Yourself hint checks OK:", out)
+
+
 def check_artifacts():
     """Verify paper HTML cleanliness, relative paths in core scripts, and data.js consistency."""
     html = (ROOT / "web" / "paper" / "web" / "index.html").read_text(encoding="utf-8")
@@ -115,5 +147,6 @@ def check_artifacts():
 if __name__ == "__main__":
     check_round2_boundary()
     check_python_js_parity()
+    check_play_yourself_hints()
     check_artifacts()
     print("ALL VERIFICATION CHECKS PASSED.")

@@ -160,15 +160,10 @@ def export_all_transcripts() -> list[dict]:
         )
         print(f"Wrote {out_path.name}: {len(games_out)} games ({out_path.stat().st_size / 1024:.1f} KB)")
 
-    # Patch web/data.js to include transcript_packs manifest (and keep default pack preloaded so initial render is instant)
-    data_js_path = WEB_DIR / "data.js"
-    raw = data_js_path.read_text()
-    assert raw.startswith("window.WE_DATA = ")
-    payload = json.loads(raw[len("window.WE_DATA = ") :].rstrip().rstrip(";"))
-    payload["transcript_packs"] = packs_manifest
-    payload["total_recorded_llm_games"] = sum(p["count"] for p in packs_manifest)
-    data_js_path.write_text("window.WE_DATA = " + json.dumps(payload, indent=2) + ";\n")
-    print(f"Updated {data_js_path} with {payload['total_recorded_llm_games']} total recorded LLM games across {len(packs_manifest)} packs.")
+    print(
+        f"Exported {sum(p['count'] for p in packs_manifest)} legacy transcripts into {TRANS_DIR}. "
+        "Note: web/data.js was NOT modified; run `python3 export_web_data.py` to regenerate the canonical 378-game manifest."
+    )
     return packs_manifest
 
 

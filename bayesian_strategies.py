@@ -11,7 +11,7 @@ import numpy as np
 
 from baselines import make_policy
 from engine import GameRules, GameStateView, PolicyFn, evaluate_game, play_game
-from study_v2 import paired_bootstrap_ci
+from stats_utils import paired_bootstrap_ci
 
 ROOT = Path(__file__).resolve().parent
 STUDY_DIR = ROOT / "study_v2"
@@ -145,20 +145,38 @@ def run_evaluation(n_oos: int = 5000) -> dict:
                 "losses": int((d < -1e-9).sum()),
             }
 
-    # 2. Large-sample out-of-sample 4v4 mirrored head-to-head + all-same + freeze/updating ablations
+    # 2. Large-sample out-of-sample 4v4 mirrored head-to-head + full isolated ablations
     oos = {}
     for alpha in [0.25, 0.50, 0.75]:
         rng_gen = np.random.default_rng(20261200 + int(round(alpha * 100)))
-        all_u = {k: [] for k in ["casselman_mean", "fixed_mean", "eb_opt_prior", "eb_opt_zero", "eb_opt_no_freeze", "fixed_plus_freeze"]}
+        all_u = {
+            k: []
+            for k in [
+                "casselman_mean",
+                "fixed_mean",
+                "eb_opt_prior",
+                "eb_opt_zero",
+                "fixed_opt_only",
+                "fixed_freeze_only",
+                "fixed_freeze_heat",
+                "fixed_opt_freeze_heat",
+            ]
+        }
         h2h = {
             "eb_vs_cas": [],
             "eb_vs_fixed": [],
             "fixed_vs_cas": [],
             "ebz_vs_cas": [],
-            "eb_nofreeze_vs_fixed": [],
-            "eb_freeze_contrib": [],
-            "fixed_plus_freeze_vs_eb": [],
-            "fixed_plus_freeze_vs_fixed": [],
+            "eb_nofreeze_only_vs_fixed": [],
+            "eb_freeze_only_contrib": [],
+            "eb_nofreeze_heat_vs_fixed": [],
+            "eb_freeze_heat_contrib": [],
+            "fixed_opt_only_vs_fixed": [],
+            "fixed_freeze_only_vs_fixed": [],
+            "fixed_freeze_heat_vs_fixed": [],
+            "fixed_opt_freeze_heat_vs_fixed": [],
+            "fixed_inc_freeze_heat_given_opt": [],
+            "fixed_opt_freeze_heat_vs_eb": [],
         }
 
         for i in range(n_oos):
@@ -172,10 +190,18 @@ def run_evaluation(n_oos: int = 5000) -> dict:
                     return make_eb_opt_policy(U[s], max_steals=3, prior_mean=30.0)
                 if k == "eb_opt_zero":
                     return make_eb_opt_policy(U[s], max_steals=3, prior_mean=None, brought_gid=brought[s])
-                if k == "eb_opt_no_freeze":
+                if k == "eb_opt_no_freeze_only":
+                    return make_eb_opt_policy(U[s], max_steals=3, prior_mean=30.0, c_freeze=0.0, c_heat=0.12)
+                if k == "eb_opt_no_freeze_heat":
                     return make_eb_opt_policy(U[s], max_steals=3, prior_mean=30.0, c_freeze=0.0, c_heat=0.0)
-                if k == "fixed_plus_freeze":
-                    return make_eb_opt_policy(U[s], max_steals=3, prior_mean=30.0, fixed_mu_only=True)
+                if k == "fixed_opt_only":
+                    return make_eb_opt_policy(U[s], max_steals=3, prior_mean=30.0, fixed_mu_only=True, c_opt=0.28, c_freeze=0.0, c_heat=0.0)
+                if k == "fixed_freeze_only":
+                    return make_eb_opt_policy(U[s], max_steals=3, prior_mean=30.0, fixed_mu_only=True, c_opt=0.0, c_freeze=0.25, c_heat=0.0)
+                if k == "fixed_freeze_heat":
+                    return make_eb_opt_policy(U[s], max_steals=3, prior_mean=30.0, fixed_mu_only=True, c_opt=0.0, c_freeze=0.25, c_heat=0.12)
+                if k == "fixed_opt_freeze_heat":
+                    return make_eb_opt_policy(U[s], max_steals=3, prior_mean=30.0, fixed_mu_only=True, c_opt=0.28, c_freeze=0.25, c_heat=0.12)
                 return make_policy(k, U[s], r, max_steals=3, u_min=0.0, u_max=60.0)
 
             for k in all_u:
@@ -194,15 +220,27 @@ def run_evaluation(n_oos: int = 5000) -> dict:
                 return float(np.mean(sa) - np.mean(sb))
 
             d_eb_fix = mirrored_4v4("eb_opt_prior", "fixed_mean", 200000)
-            d_nf_fix = mirrored_4v4("eb_opt_no_freeze", "fixed_mean", 200000)
+            d_nf_only = mirrored_4v4("eb_opt_no_freeze_only", "fixed_mean", 200000)
+            d_nf_heat = mirrored_4v4("eb_opt_no_freeze_heat", "fixed_mean", 200000)
+            d_f_opt = mirrored_4v4("fixed_opt_only", "fixed_mean", 700000)
+            d_f_frz = mirrored_4v4("fixed_freeze_only", "fixed_mean", 700000)
+            d_f_fh = mirrored_4v4("fixed_freeze_heat", "fixed_mean", 700000)
+            d_f_all = mirrored_4v4("fixed_opt_freeze_heat", "fixed_mean", 700000)
+
             h2h["eb_vs_cas"].append(mirrored_4v4("eb_opt_prior", "casselman_mean", 300000))
             h2h["eb_vs_fixed"].append(d_eb_fix)
-            h2h["eb_nofreeze_vs_fixed"].append(d_nf_fix)
-            h2h["eb_freeze_contrib"].append(d_eb_fix - d_nf_fix)
+            h2h["eb_nofreeze_only_vs_fixed"].append(d_nf_only)
+            h2h["eb_freeze_only_contrib"].append(d_eb_fix - d_nf_only)
+            h2h["eb_nofreeze_heat_vs_fixed"].append(d_nf_heat)
+            h2h["eb_freeze_heat_contrib"].append(d_eb_fix - d_nf_heat)
             h2h["fixed_vs_cas"].append(mirrored_4v4("fixed_mean", "casselman_mean", 400000))
             h2h["ebz_vs_cas"].append(mirrored_4v4("eb_opt_zero", "casselman_mean", 500000))
-            h2h["fixed_plus_freeze_vs_eb"].append(mirrored_4v4("fixed_plus_freeze", "eb_opt_prior", 600000))
-            h2h["fixed_plus_freeze_vs_fixed"].append(mirrored_4v4("fixed_plus_freeze", "fixed_mean", 700000))
+            h2h["fixed_opt_only_vs_fixed"].append(d_f_opt)
+            h2h["fixed_freeze_only_vs_fixed"].append(d_f_frz)
+            h2h["fixed_freeze_heat_vs_fixed"].append(d_f_fh)
+            h2h["fixed_opt_freeze_heat_vs_fixed"].append(d_f_all)
+            h2h["fixed_inc_freeze_heat_given_opt"].append(d_f_all - d_f_opt)
+            h2h["fixed_opt_freeze_heat_vs_eb"].append(mirrored_4v4("fixed_opt_freeze_heat", "eb_opt_prior", 600000))
 
         def summ(arr):
             a = np.array(arr)
@@ -216,7 +254,7 @@ def run_evaluation(n_oos: int = 5000) -> dict:
             "all_same": {k: round(float(np.mean(v)), 2) for k, v in all_u.items()},
             "all_same_eb_vs_cas": summ(np.array(all_u["eb_opt_prior"]) - np.array(all_u["casselman_mean"])),
             "all_same_eb_vs_fixed": summ(np.array(all_u["eb_opt_prior"]) - np.array(all_u["fixed_mean"])),
-            "all_same_fixed_plus_freeze_vs_fixed": summ(np.array(all_u["fixed_plus_freeze"]) - np.array(all_u["fixed_mean"])),
+            "all_same_fixed_opt_freeze_vs_fixed": summ(np.array(all_u["fixed_opt_freeze_heat"]) - np.array(all_u["fixed_mean"])),
             "h2h": {k: summ(v) for k, v in h2h.items()},
         }
 

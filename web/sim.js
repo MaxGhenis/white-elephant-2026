@@ -329,8 +329,6 @@ window.WESim = (function () {
         }
         if (bestG >= 0 && bestV > U[0][p1Gift] + socialCost) {
           const victim = owner[bestG];
-          allocGainSum += (U[0][bestG] - U[0][p1Gift]) + (U[victim][p1Gift] - U[victim][bestG]);
-          allocStealCount += 1;
           owner[bestG] = 0;
           owner[p1Gift] = victim;
           steals[bestG] += 1;
@@ -400,7 +398,7 @@ window.WESim = (function () {
       avgSteals: sumSteals / nRuns,
       envyPct: (sumEnvy / nRuns) * 100,
       swapPct: (sumSwap / nRuns) * 100,
-      allocPerSteal: allocStealCount > 0 ? allocGainSum / allocStealCount : 0,
+      allocPerSteal: allocStealCount > 0 ? allocGainSum / allocStealCount : null,
       seats,
     };
   }

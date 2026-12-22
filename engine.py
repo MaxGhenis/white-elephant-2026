@@ -333,7 +333,7 @@ def evaluate_game(U: np.ndarray, res: GameResult) -> dict:
     rand_mean = float(U.mean())
     opt_mean = hungarian_optimal_mean(U)
     mean_u = float(utilities.mean())
-    surplus = (mean_u - rand_mean) / (opt_mean - rand_mean) if opt_mean > rand_mean + 1e-12 else 0.0
+    surplus = (mean_u - rand_mean) / (opt_mean - rand_mean) if opt_mean > rand_mean + 1e-12 else float("nan")
 
     # Envy: seat s envies some other seat s' if U[s, gift(s')] > U[s, gift(s)]
     envy_count = 0

@@ -13,14 +13,18 @@ from scipy import stats
 from baselines import make_policy
 from bayesian_strategies import make_eb_opt_policy
 from engine import GameRules, evaluate_game, play_game
-from study_v2 import paired_bootstrap_ci
+from stats_utils import paired_bootstrap_ci
 
 ROOT = Path(__file__).resolve().parent
 STUDY_DIR = ROOT / "study_v2"
 
 
 def fit_logit(X: np.ndarray, y: np.ndarray, reg: float = 1e-4) -> tuple[np.ndarray, bool]:
-    """L2-weakly-regularized logistic regression (lambda=1e-4) with convergence check."""
+    """L2-weakly-regularized logistic regression (lambda=1e-4) with damped Newton-Raphson polish
+    so every full-sample and bootstrap replicate reaches gradient norm < 1e-7."""
+    k = X.shape[1]
+    reg_vec = np.array([0.0] + [2 * reg] * (k - 1), dtype=float)
+
     def nll(beta):
         z = np.clip(X @ beta, -30, 30)
         return float(np.sum(np.log1p(np.exp(z)) - y * z) + reg * np.sum(beta[1:] ** 2))
@@ -28,12 +32,34 @@ def fit_logit(X: np.ndarray, y: np.ndarray, reg: float = 1e-4) -> tuple[np.ndarr
     def grad(beta):
         z = np.clip(X @ beta, -30, 30)
         p = 1.0 / (1.0 + np.exp(-z))
-        g = X.T @ (p - y)
-        g[1:] += 2 * reg * beta[1:]
-        return g
+        return X.T @ (p - y) + reg_vec * beta
 
-    res = minimize(nll, np.zeros(X.shape[1]), jac=grad, method="BFGS")
-    return res.x, bool(res.success)
+    res = minimize(nll, np.zeros(k), jac=grad, method="BFGS")
+    beta = res.x.copy()
+    g = grad(beta)
+    if (not res.success) or float(np.max(np.abs(g))) > 1e-6:
+        for _ in range(25):
+            z = np.clip(X @ beta, -30, 30)
+            p = 1.0 / (1.0 + np.exp(-z))
+            W = np.maximum(1e-12, p * (1.0 - p))
+            H = X.T @ (X * W[:, None]) + np.diag(reg_vec)
+            try:
+                step = np.linalg.solve(H, g)
+            except np.linalg.LinAlgError:
+                break
+            cur_val = nll(beta)
+            alpha = 1.0
+            while alpha > 1e-6:
+                cand = beta - alpha * step
+                if nll(cand) <= cur_val + 1e-12:
+                    beta = cand
+                    break
+                alpha *= 0.5
+            g = grad(beta)
+            if float(np.max(np.abs(g))) < 1e-7:
+                break
+    converged = bool(float(np.max(np.abs(grad(beta)))) < 1e-6)
+    return beta, converged
 
 
 def clustered_sandwich_cov(X: np.ndarray, y: np.ndarray, beta: np.ndarray, clusters: np.ndarray, reg: float = 1e-4) -> np.ndarray:
@@ -400,6 +426,110 @@ def main():
             reg_rows.append(entry)
         llm_vs_bots[reg_k] = reg_rows
 
+    # 7. Split-sample independent-draw continuation-rollout sensitivity check (50 select + 100 eval draws)
+    def continuation_sensitivity(games: list[dict], seed_base: int) -> dict:
+        def rollout_ev(U, owners, steals, stolen_r, unopened, round_idx, actor, act, gid, rng_r, n_draws):
+            n = 8
+            tot_actor = 0.0
+            tot_others = 0.0
+            for _ in range(n_draws):
+                ow = list(owners)
+                st = list(steals)
+                sr = list(stolen_r)
+                pile = list(unopened)
+                rng_r.shuffle(pile)
+
+                def step(seat, a, g_id):
+                    if a == "steal" and g_id is not None:
+                        v = ow[g_id]
+                        ow[g_id] = seat
+                        st[g_id] += 1
+                        sr[g_id] = True
+                        return v, False
+                    go = pile.pop(0)
+                    ow[go] = seat
+                    return None, True
+
+                cs, ended = step(actor, act, gid)
+                while not ended:
+                    op = [x for x in range(n) if ow[x] >= 0]
+                    stl = [x for x in op if ow[x] != cs and st[x] < 3 and not sr[x]]
+                    if stl:
+                        bg = max(stl, key=lambda x: U[cs, x])
+                        mo = float(np.mean(U[cs, op]))
+                        if U[cs, bg] > mo:
+                            cs, ended = step(cs, "steal", bg)
+                            continue
+                    cs, ended = step(cs, "open", None)
+                for r2 in range(round_idx + 1, n):
+                    sr = [False] * n
+                    cs, ended = r2, False
+                    while not ended:
+                        op = [x for x in range(n) if ow[x] >= 0]
+                        stl = [x for x in op if ow[x] != cs and st[x] < 3 and not sr[x]]
+                        if stl:
+                            bg = max(stl, key=lambda x: U[cs, x])
+                            mo = float(np.mean(U[cs, op]))
+                            if U[cs, bg] > mo:
+                                cs, ended = step(cs, "steal", bg)
+                                continue
+                        cs, ended = step(cs, "open", None)
+                fg = [ow.index(s2) for s2 in range(n)]
+                tot_actor += float(U[actor, fg[actor]])
+                tot_others += float(sum(U[s2, fg[s2]] for s2 in range(n) if s2 != actor))
+            return tot_actor / n_draws, tot_others / n_draws
+
+        rng_sel = np.random.default_rng(seed_base)
+        rng_ev = np.random.default_rng(seed_base + 5000)
+        dec_costs, dec_exts = [], []
+        n_opps = 0
+        for g in games:
+            U = np.array(econs[g["economy_id"]]["U"], dtype=float)
+            ow = [-1] * 8
+            st = [0] * 8
+            sr = [False] * 8
+            last_r = -1
+            for ev in g["events"]:
+                r = ev["round"] - 1
+                if r >= 8:
+                    break
+                if r != last_r:
+                    sr = [False] * 8
+                    last_r = r
+                s = ev["seat"] - 1
+                op = [x for x in range(8) if ow[x] >= 0]
+                unop = [x for x in range(8) if ow[x] < 0]
+                stl = [x for x in op if ow[x] != s and st[x] < 3 and not sr[x]]
+                if stl:
+                    bg = max(stl, key=lambda x: U[s, x])
+                    a_st_sel, _ = rollout_ev(U, ow, st, sr, unop, r, s, "steal", bg, rng_sel, 50)
+                    a_op_sel, _ = rollout_ev(U, ow, st, sr, unop, r, s, "open", None, rng_sel, 50)
+                    if a_st_sel - a_op_sel > 0.50:
+                        n_opps += 1
+                        if ev["action"] == "open":
+                            a_st_ev, o_st_ev = rollout_ev(U, ow, st, sr, unop, r, s, "steal", bg, rng_ev, 100)
+                            a_op_ev, o_op_ev = rollout_ev(U, ow, st, sr, unop, r, s, "open", None, rng_ev, 100)
+                            dec_costs.append(a_st_ev - a_op_ev)
+                            dec_exts.append(o_op_ev - o_st_ev)
+                if ev["action"] == "steal":
+                    ow[ev["gift_id"]] = s
+                    st[ev["gift_id"]] = ev["steal_count"]
+                    sr[ev["gift_id"]] = True
+                elif ev["action"] == "open":
+                    ow[ev["gift_id"]] = s
+        return {
+            "n_pos_ev_opps": n_opps,
+            "n_declined": len(dec_costs),
+            "declined_pct": round(len(dec_costs) / max(1, n_opps) * 100, 1),
+            "decision_weighted_priv_cost_usd": round(float(np.mean(dec_costs)), 2) if dec_costs else 0.0,
+            "decision_weighted_others_gain_usd": round(float(np.mean(dec_exts)), 2) if dec_exts else 0.0,
+        }
+
+    cont_sens = {
+        "haiku_numeric_base": continuation_sensitivity(haiku_num, 9101),
+        "haiku_social_only": continuation_sensitivity(haiku_soc, 9201),
+    }
+
     out = {
         "date": "2026-12-22",
         "boss_audit": boss_audit,
@@ -407,6 +537,7 @@ def main():
         "freeze_adapt": freeze_adapt,
         "social_threshold": social_threshold,
         "opus_vs_haiku": opus_vs_haiku,
+        "continuation_sensitivity_split_draws": cont_sens,
         "exact_pile_bot_means": {k: round(float(v.mean()), 2) for k, v in bot_u.items()},
         "llm_vs_bots": llm_vs_bots,
     }

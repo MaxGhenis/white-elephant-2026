@@ -15,7 +15,7 @@ from baselines import make_policy
 from bayesian_strategies import make_eb_opt_policy
 from engine import GameRules, compute_ranks, evaluate_game, hungarian_optimal_mean, play_game
 from personas import GIFTS, PERSONAS
-from study_v2 import paired_bootstrap_ci
+from stats_utils import paired_bootstrap_ci
 
 ROOT = Path(__file__).resolve().parent
 STUDY_DIR = ROOT / "study_v2"
@@ -213,7 +213,7 @@ def build_study_v2_tables() -> dict:
                     "label": label,
                     "group": "baseline",
                     "mean_usd": round(float(np.mean([r["mean_u"] for r in br])), 2),
-                    "surplus_pct": round(float(np.mean([r["surplus"] for r in br]) * 100), 1),
+                    "surplus_pct": round(float(np.nanmean([r["surplus"] for r in br]) * 100), 1),
                     "steals": round(float(np.mean([r["steals"] for r in br])), 2),
                     "envy_pct": round(float(np.mean([r["envy"] for r in br]) * 100), 1),
                     "swap_pct": round(float(np.mean([r["swap"] for r in br]) * 100), 1),
