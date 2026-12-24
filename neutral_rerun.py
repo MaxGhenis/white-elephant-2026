@@ -121,7 +121,7 @@ class Caller:
     def __init__(self, cap, mock, ledger):
         self.cap, self.mock, self.ledger, self.inflight = cap, mock, ledger, 0
         self.spent = sum(json.loads(l)["usd"] for l in open(ledger)) if ledger.exists() else 0.0
-        self.sem, self.client = asyncio.Semaphore(30), None
+        self.sem, self.client = asyncio.Semaphore(60), None
 
     async def ask(self, model, system, prompt, legal, key):
         """Returns dict(action, gift_id, reason, raw, invalid_tries). Same settings and JSON suffix as the original study."""

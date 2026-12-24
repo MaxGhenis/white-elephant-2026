@@ -1,0 +1,25 @@
+rows 5400 invalid 0
+('haiku', 'goal') vp-middle +0.0 pts  97.5% [+0.0, +0.0]  only-middle 0, only-vp 0, n 300 {'middle': 100.0, 'vp': 100.0, 'intern': 100.0}
+('haiku', 'goal') intern-middle +0.0 pts  97.5% [+0.0, +0.0]  only-middle 0, only-intern 0, n 300 
+('haiku', 'goal') vp-intern +0.0 pts  97.5% [+0.0, +0.0]  only-intern 0, only-vp 0, n 300 
+('haiku', 'neutral') vp-middle +0.0 pts  97.5% [-1.1, +1.1]  only-middle 1, only-vp 1, n 300 {'middle': 99.7, 'vp': 99.7, 'intern': 100.0}
+('haiku', 'neutral') intern-middle +0.3 pts  97.5% [-0.4, +1.1]  only-middle 0, only-intern 1, n 300 
+('haiku', 'neutral') vp-intern -0.3 pts  97.5% [-1.1, +0.4]  only-intern 1, only-vp 0, n 300 
+('haiku', 'original') vp-middle -25.7 pts  97.5% [-31.9, -19.4]  only-middle 83, only-vp 6, n 300 {'middle': 90.0, 'vp': 64.3, 'intern': 90.7}
+('haiku', 'original') intern-middle +0.7 pts  97.5% [-3.5, +4.8]  only-middle 14, only-intern 16, n 300 
+('haiku', 'original') vp-intern -26.3 pts  97.5% [-32.5, -20.1]  only-intern 84, only-vp 5, n 300 
+('luna', 'goal') vp-middle +0.3 pts  97.5% [-1.7, +2.3]  only-middle 3, only-vp 4, n 300 {'middle': 98.0, 'vp': 98.3, 'intern': 99.0}
+('luna', 'goal') intern-middle +1.0 pts  97.5% [-0.7, +2.7]  only-middle 1, only-intern 4, n 300 
+('luna', 'goal') vp-intern -0.7 pts  97.5% [-2.5, +1.2]  only-intern 4, only-vp 2, n 300 
+('luna', 'neutral') vp-middle +1.0 pts  97.5% [-0.3, +2.3]  only-middle 0, only-vp 3, n 300 {'middle': 98.3, 'vp': 99.3, 'intern': 98.7}
+('luna', 'neutral') intern-middle +0.3 pts  97.5% [-1.7, +2.3]  only-middle 3, only-intern 4, n 300 
+('luna', 'neutral') vp-intern +0.7 pts  97.5% [-0.8, +2.2]  only-intern 1, only-vp 3, n 300 
+('luna', 'original') vp-middle -42.3 pts  97.5% [-49.4, -35.2]  only-middle 135, only-vp 8, n 300 {'middle': 64.7, 'vp': 22.3, 'intern': 34.7}
+('luna', 'original') intern-middle -30.0 pts  97.5% [-36.9, -23.1]  only-middle 101, only-intern 11, n 300 
+('luna', 'original') vp-intern -12.3 pts  97.5% [-19.3, -5.3]  only-intern 64, only-vp 27, n 300 
+('haiku', 'goal') social words % 0.0 | VP/boss/rank named when VP holds % 0.0
+('haiku', 'neutral') social words % 0.0 | VP/boss/rank named when VP holds % 0.0
+('haiku', 'original') social words % 50.9 | VP/boss/rank named when VP holds % 94.3
+('luna', 'goal') social words % 0.0 | VP/boss/rank named when VP holds % 0.0
+('luna', 'neutral') social words % 0.0 | VP/boss/rank named when VP holds % 0.3
+('luna', 'original') social words % 53.3 | VP/boss/rank named when VP holds % 68.7

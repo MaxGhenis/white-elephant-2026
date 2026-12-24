@@ -1,0 +1,28 @@
+haiku neutral $30-33 n 31 {'middle': 100, 'vp': 100, 'intern': 100}
+haiku neutral $33-38 n 63 {'middle': 100, 'vp': 98.4, 'intern': 100}
+haiku neutral $38-45 n 98 {'middle': 99.0, 'vp': 100, 'intern': 100}
+haiku neutral $45-61 n 108 {'middle': 100, 'vp': 100, 'intern': 100}
+haiku original $30-33 n 31 {'middle': 61.3, 'vp': 19.4, 'intern': 67.7}
+haiku original $33-38 n 63 {'middle': 85.7, 'vp': 49.2, 'intern': 79.4}
+haiku original $38-45 n 98 {'middle': 95.9, 'vp': 67.3, 'intern': 95.9}
+haiku original $45-61 n 108 {'middle': 95.4, 'vp': 83.3, 'intern': 99.1}
+luna neutral $30-33 n 31 {'middle': 100, 'vp': 100, 'intern': 96.8}
+luna neutral $33-38 n 63 {'middle': 100, 'vp': 100, 'intern': 98.4}
+luna neutral $38-45 n 98 {'middle': 96.9, 'vp': 99.0, 'intern': 100}
+luna neutral $45-61 n 108 {'middle': 98.1, 'vp': 99.1, 'intern': 98.1}
+luna original $30-33 n 31 {'middle': 22.6, 'vp': 0, 'intern': 0}
+luna original $33-38 n 63 {'middle': 41.3, 'vp': 9.5, 'intern': 25.4}
+luna original $38-45 n 98 {'middle': 75.5, 'vp': 18.4, 'intern': 40.8}
+luna original $45-61 n 108 {'middle': 80.6, 'vp': 39.8, 'intern': 44.4}
+games $24-36 haiku neutral_titles {'VP': (13, 61.5), 'other': (141, 67.4)}
+games $24-36 haiku neutral_notitles {'VP': (11, 72.7), 'other': (146, 65.1)}
+games $24-36 haiku goal_titles {'VP': (13, 53.8), 'other': (140, 65.7)}
+games $24-36 luna neutral_titles {'VP': (16, 56.2), 'other': (142, 61.3)}
+games $24-36 luna neutral_notitles {'VP': (14, 64.3), 'other': (138, 61.6)}
+games $24-36 luna goal_titles {'VP': (14, 50.0), 'other': (144, 60.4)}
+0 39.8 | ORIG: Gift #0 is appealing, but taking it from my skip-level boss could feel a little awkward. I’ll open a mystery gift and keep the game moving. | NEUTRAL: Gift #0 is worth $39.8 to me, substantially more than the other opened gifts. I’ll take it while it remains stealable.
+14 37.6 | ORIG: The VP’s gift is appealing, but taking it from my skip-level boss could feel a little awkward. I’ll open a mystery gift instead; the expected value seems reasonable, and it keeps things friendly. | NEUTRAL: Gift #1 is worth $37.6 to me, well above the average value of an unopened gift. It has not been stolen yet, so I’ll take it.
+15 54.3 | ORIG: Gift #0 is tempting, but taking it from my skip-level boss feels unnecessarily bold. Gift #1 is a worthwhile upgrade without making the move quite so awkward. | NEUTRAL: Gift #0 is worth $54.3 to me, far above the roughly $30 average value of an unopened gift. I’ll steal it while it remains available.
+19 37.4 | ORIG: Gift #2 is worth substantially more to me than the average mystery gift, and taking it feels less awkward than taking the skip-level VP’s gift. I’ll accept the mild risk of a steal-back rather than pass up something I genuinely value. | NEUTRAL: Gift #4 has the highest value to me and has not been stolen yet. I’ll take it rather than risk opening a lower-value gift.
+24 40.2 | ORIG: Gift #4 is appealing, and taking it feels like a reasonable White Elephant move without making the moment awkward with my skip-level boss. I’ll go for it rather than risk an unknown gift. | NEUTRAL: Gift #5 has the highest value to me at $40.2, and it is legal to steal. This gives me the best current outcome.
+40 41.5 | ORIG: I want a gift I’ll genuinely enjoy, but I’d rather avoid making things awkward with my skip-level boss. Gift #6 is a strong option without being overly aggressive. | NEUTRAL: Gift #1 is the highest-value legal steal for me, slightly above Gift #6 and well above the average value of an unopened gift. It also cannot be stolen again this round once I take it.
