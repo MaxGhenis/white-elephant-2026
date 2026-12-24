@@ -164,7 +164,7 @@
 
       <div class="grid-4" style="margin-bottom:20px;">
         <div class="kpi coral">
-          <div class="kpi-label">Cross-lab Boss Immunity Tax</div>
+          <div class="kpi-label">Seniority deference (VP penalty)</div>
           <div class="kpi-value">+$4.62 / +$16.31</div>
           <div class="kpi-sub">Claude [1.06, 8.57] (p=0.029) &amp; OpenAI [11.60, 22.08] (p&lt;0.0001)</div>
         </div>
@@ -187,16 +187,16 @@
 
       <div class="grid-2">
         <div class="card">
-          <h2>Boss Immunity Tax across labs (permuted titles)</h2>
+          <h2>Seniority deference across labs (permuted titles)</h2>
           <p class="card-desc">
-            Workplace titles randomly permuted orthogonal to valuations <em>U</em>. Model-implied dollar tax (−β<sub>VP</sub>/β<sub>val</sub>) controlling for gift value, steals, unopened boxes, and seat (economy-clustered CR1 p-values &amp; 95% bootstrap CIs):
+            Workplace titles randomly permuted orthogonal to valuations <em>U</em>, using the VP title as our instrument for seniority deference. Model-implied dollar penalty (−β<sub>VP</sub>/β<sub>val</sub>) controlling for gift value, steals, unopened boxes, and seat (economy-clustered CR1 p-values &amp; 95% bootstrap CIs):
             <strong>Claude Haiku 5.5</strong> β = −1.80 (<strong>+$4.62 [1.06, 8.57], p = 0.029</strong>) ·
             <strong>OpenAI GPT-6 Luna</strong> β = −1.74 (<strong>+$16.31 [11.60, 22.08], p &lt; 0.0001</strong>).
             Both models have similar log-odds effects; Luna's dollar equivalent is larger because it responds less steeply to gift value.
           </p>
           <div class="seg-group" id="hier-model-seg" style="margin-bottom:10px;">
-            <button class="seg-btn active" data-hmodel="haiku">Claude Haiku 5.5 ($4.62 tax)</button>
-            <button class="seg-btn" data-hmodel="luna">OpenAI GPT-6 Luna ($16.31 tax)</button>
+            <button class="seg-btn active" data-hmodel="haiku">Claude Haiku 5.5 ($4.62 VP penalty)</button>
+            <button class="seg-btn" data-hmodel="luna">OpenAI GPT-6 Luna ($16.31 VP penalty)</button>
           </div>
           <div class="chart-box" id="hierarchy-chart"></div>
           <div class="callout coral" id="hierarchy-callout" style="margin-bottom:0;"></div>

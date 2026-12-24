@@ -1,9 +1,16 @@
-\begin{thebibliography}{7}
+\begin{thebibliography}{12}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
   \providecommand{\doi}[1]{doi: #1}\else
   \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Aksu(2026)]{aksu2026}
+Hidayet Aksu.
+\newblock Measuring obedience to authority across large language models with
+  the {Milgram} paradigm.
+\newblock \emph{arXiv preprint arXiv:2608.16177}, August 2026.
+\newblock URL \url{https://arxiv.org/abs/2608.16177}.
 
 \bibitem[Apagodu et~al.(2017)Apagodu, Applegate, Sloane, and
   Zeilberger]{apagodu2017}
@@ -39,12 +46,39 @@ Arpita Ghosh and Mohammad Mahdian.
 \newblock Expanded journal version in Theory of Computing Systems, 2011,
   doi:10.1007/s00224-011-9342-7.
 
+\bibitem[Joswin et~al.(2026)Joswin, Medicherla, and Mammen]{joswin2026}
+Emil Joswin, Srujananjali Medicherla, and Priyanka~Mary Mammen.
+\newblock A mechanistic view of authority hierarchy in {LLM} sycophancy.
+\newblock \emph{arXiv preprint arXiv:2607.00415}, July 2026.
+\newblock URL \url{https://arxiv.org/abs/2607.00415}.
+
+\bibitem[Kumar and Chopra(2026)]{kumar2026}
+Abhinav~Rajeev Kumar and Paras Chopra.
+\newblock Authority bias in language models: Source deference and user
+  agreement are not interchangeable.
+\newblock \emph{arXiv preprint arXiv:2609.37616}, September 2026.
+\newblock URL \url{https://arxiv.org/abs/2609.37616}.
+
 \bibitem[Quigley(2026)]{quigley2026}
 Daniel Quigley.
 \newblock Formal specification and behavioral simulation of the holiday gift
   exchange game.
 \newblock \emph{arXiv preprint arXiv:2604.05219}, April 2026.
 \newblock URL \url{https://arxiv.org/abs/2604.05219}.
+
+\bibitem[Seyedin et~al.(2026)Seyedin, Weller, Yun, and Babaei]{seyedin2026}
+Fatemeh Seyedin, Adrian Weller, Jinhyuk Yun, and Mahmoudreza Babaei.
+\newblock The politician, the liar, and the obedient worker: Emerging behavior
+  of {LLM} agents in hierarchical games.
+\newblock \emph{arXiv preprint arXiv:2608.09574}, August 2026.
+\newblock URL \url{https://arxiv.org/abs/2608.09574}.
+
+\bibitem[Sharma et~al.(2023)Sharma, Tong, Korbak, Duvenaud, Askell,
+  et~al.]{sharma2023}
+Mrinank Sharma, Meg Tong, Tomasz Korbak, David Duvenaud, Amanda Askell, et~al.
+\newblock Towards understanding sycophancy in language models.
+\newblock \emph{arXiv preprint arXiv:2310.13548}, October 2023.
+\newblock URL \url{https://arxiv.org/abs/2310.13548}.
 
 \bibitem[Viswanathan and Zick(2023)]{viswanathan2023}
 Vignesh Viswanathan and Yair Zick.

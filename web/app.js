@@ -19,7 +19,7 @@
   function renderStampBar() {
     const pills = [
       `378 simulated LLM games (Anthropic, OpenAI, Google)`,
-      `Boss Immunity Tax: +$4.62 Claude · +$16.31 OpenAI`,
+      `Seniority deference (VP penalty): +$4.62 Claude · +$16.31 OpenAI`,
       `Fixed $30 + Option + Freeze (high α): +$0.35`,
       `December 2026`,
     ];
@@ -434,8 +434,8 @@
     document.getElementById("hierarchy-chart").innerHTML = svg;
 
     document.getElementById("hierarchy-callout").innerHTML = isLuna
-      ? `<strong>OpenAI GPT-6 Luna:</strong> Model-implied Boss Immunity Tax (−β<sub>VP</sub>/β<sub>val</sub>) on stealing the VP's top gift is <strong>+$16.31 [11.60, 22.08]</strong> (β = −1.74, economy-clustered p &lt; 0.0001; within-game randomized titles). Luna also steals less overall when the VP holds the best gift (+$6.87 [3.40, 10.03]), spares the Intern similarly (9.1% vs. 8.8%), and cites titles on <strong>69.9%</strong> of turns. <em>Caveats:</em> Luna lacks a social-only control (its comparison is numeric baseline, where total steals were 3.57 higher), and the VP seat's final payoff shows no detectable shift (<strong>+$0.49 [−5.74, +6.56]</strong>).`
-      : `<strong>Claude Haiku 5.5:</strong> Model-implied Boss Immunity Tax (−β<sub>VP</sub>/β<sub>val</sub>) on stealing the VP's top gift is <strong>+$4.62 [1.06, 8.57]</strong> (β = −1.80, economy-clustered p = 0.029; absent in the social-only control without titles: −$1.09 [−3.44, +0.55]). The overall steal-rate association when the VP holds the best gift is near zero (+$0.66 [−1.05, +2.57]), while the VP still stole on <strong>66.1%</strong> of turns. Unconditional VP steals suffered moved from 1.53 to 1.33 (−0.20 [−0.60, +0.17]), with no detectable shift in VP final payoff (<strong>+$0.88 [−2.45, +4.33]</strong>).`;
+      ? `<strong>OpenAI GPT-6 Luna:</strong> Model-implied VP steal penalty (−β<sub>VP</sub>/β<sub>val</sub>) on targeting the VP's top gift is <strong>+$16.31 [11.60, 22.08]</strong> (β = −1.74, economy-clustered p &lt; 0.0001; within-game randomized titles). Luna also steals less overall when the VP holds the best gift (+$6.87 [3.40, 10.03]), spares the Intern similarly (9.1% vs. 8.8%), and cites titles on <strong>69.9%</strong> of turns. <em>Caveats:</em> Luna lacks a social-only control (its comparison is numeric baseline, where total steals were 3.57 higher), and the VP seat's final payoff shows no detectable shift (<strong>+$0.49 [−5.74, +6.56]</strong>).`
+      : `<strong>Claude Haiku 5.5:</strong> Model-implied VP steal penalty (−β<sub>VP</sub>/β<sub>val</sub>) on targeting the VP's top gift is <strong>+$4.62 [1.06, 8.57]</strong> (β = −1.80, economy-clustered p = 0.029; absent in the social-only control without titles: −$1.09 [−3.44, +0.55]). The overall steal-rate association when the VP holds the best gift is near zero (+$0.66 [−1.05, +2.57]), while the VP still stole on <strong>66.1%</strong> of turns. Unconditional VP steals suffered moved from 1.53 to 1.33 (−0.20 [−0.60, +0.17]), with no detectable shift in VP final payoff (<strong>+$0.88 [−2.45, +4.33]</strong>).`;
   }
 
   function renderLitBenchmark() {
