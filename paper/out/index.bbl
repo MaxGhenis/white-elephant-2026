@@ -25,11 +25,14 @@ David Applegate and N.~J.~A. Sloane.
 \newblock \emph{arXiv preprint arXiv:0907.0513}, 2009.
 \newblock URL \url{https://arxiv.org/abs/0907.0513}.
 
-\bibitem[Casselman(2014)]{casselman2014}
+\bibitem[Casselman(2015)]{casselman2015}
 Ben Casselman.
-\newblock The game theory of the yankee swap.
-\newblock FiveThirtyEight, 2014.
+\newblock The ultimate guide to winning your white elephant gift exchange using
+  game theory.
+\newblock FiveThirtyEight, December 2015.
 \newblock URL \url{https://github.com/BenCasselman/YankeeSwap}.
+\newblock December 11, 2015; R simulation code at
+  \url{https://github.com/BenCasselman/YankeeSwap}.
 
 \bibitem[Ghenis(2013)]{ghenis2013}
 Max Ghenis.

@@ -2,7 +2,7 @@
 inspired by 4 published White Elephant models:
   1. Ghosh & Mahdian (FUN 2010 / Theory of Computing Systems 2011)
   2. Ghenis (2013) — analyze stuff ("How fair is White Elephant?")
-  3. Casselman / FiveThirtyEight (2014) — YankeeSwap (multiplicative valuations, N=15)
+  3. Casselman / FiveThirtyEight (2015) — YankeeSwap (multiplicative valuations, N=15)
   4. Quigley (2026) — arXiv:2604.05219 (N=29, unlimited steals, P1 final turn; Indep / Corr / Polarized)
 
 Statistical rigor:
@@ -135,7 +135,7 @@ ENVIRONMENTS = [
     },
     {
         "id": "casselman_2014",
-        "label": "Casselman / 538 (2014)",
+        "label": "Casselman / 538 (2015)",
         "desc": "N=15, multiplicative g·U(0.1,1.9), 3-steal cap, no-steal-back, no P1 bonus",
         "n": 15,
         "rules": GameRules(max_steals=3, steal_restriction="no_immediate_steal_back", player1_final_turn=False),
@@ -191,7 +191,7 @@ STRATEGIES = [
     ("naive_2013", "Ghenis 2013 Naive"),
     ("always_steal", "Always Steal"),
     ("ghosh_mahdian", "Ghosh-Mahdian (2010)"),
-    ("casselman_mean", "Casselman Mean (2014)"),
+    ("casselman_mean", "Casselman Mean (2015)"),
     ("quigley_thresh", "Quigley Thresh (τ=.6)"),
     ("fixed_prior", "Fixed Prior (μ₀)"),
     ("quigley_ev_oracle", "Quigley Unopened Oracle*"),

@@ -97,7 +97,7 @@ def export_all_transcripts() -> list[dict]:
     # 2. Study v2 packs: 6 conditions x 30 economies = 180 games on Claude Haiku 5.5
     econs = json.loads((STUDY_DIR / "economies.json").read_text())
     study_conds = [
-        ("social_hierarchy", "Study v2: Social + Permuted Titles (Boss Tax)"),
+        ("social_hierarchy", "Study v2: Social + Permuted Titles (Seniority Deference)"),
         ("social_talk", "Study v2: Social + Table Talk"),
         ("social_only", "Study v2: Social Framing Only"),
         ("numeric_base", "Study v2: Numeric Base"),

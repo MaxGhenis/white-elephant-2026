@@ -27,7 +27,7 @@ TRANSCRIPT_PACKS = [
     ("v2_mixed_arena", "4v4 same-table arena: Claude Haiku 5.5 vs. Casselman (60 games)", "transcripts/v2_mixed_arena.json", 60),
     ("v2_opus55_numeric", "Claude Opus 5.5 — Numeric baseline (30 games)", "transcripts/v2_opus55_numeric.json", 30),
     ("v2_gpt6luna", "OpenAI GPT-6 Luna — Numeric & workplace hierarchy (60 games)", "transcripts/v2_gpt6luna.json", 60),
-    ("v2_social_hierarchy", "Claude Haiku 5.5 — Workplace hierarchy & Boss Immunity Tax (30 games)", "transcripts/v2_social_hierarchy.json", 30),
+    ("v2_social_hierarchy", "Claude Haiku 5.5 — Seniority deference & workplace titles (30 games)", "transcripts/v2_social_hierarchy.json", 30),
     ("v2_social_talk", "Claude Haiku 5.5 — Office party with table talk (30 games)", "transcripts/v2_social_talk.json", 30),
     ("v2_social_only", "Claude Haiku 5.5 — Office-party framing (30 games)", "transcripts/v2_social_only.json", 30),
     ("v2_numeric_base", "Claude Haiku 5.5 — Numeric baseline (30 games)", "transcripts/v2_numeric_base.json", 30),

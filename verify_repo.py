@@ -154,6 +154,19 @@ def check_artifacts():
         assert stale not in idx_txt and stale not in app_txt, f"Stale CI {stale} found in web files"
     assert "-\\$1.53, -\\$0.11" not in qmd_txt and "+\\$0.31, +\\$1.49" not in qmd_txt, "Stale CI found in paper/index.qmd"
     assert str(vs["opus_vs_haiku"]["all_diff_boot"][1]).replace("-", "−") in idx_txt
+
+    # Ensure stale "Boss Immunity Tax" / "Boss Tax" terminology is gone from all public artifacts
+    for rel in [
+        "web/index.html",
+        "web/app.js",
+        "web/data.js",
+        "web/transcripts/v2_gpt6luna.json",
+        "web/transcripts/v2_social_hierarchy.json",
+        "paper/index.qmd",
+        "README.md",
+    ]:
+        t = (ROOT / rel).read_text(encoding="utf-8")
+        assert "boss immunity tax" not in t.lower() and "boss tax" not in t.lower(), f"Stale Boss Tax label in {rel}"
     print("Artifacts & consistency checks OK.")
 
 

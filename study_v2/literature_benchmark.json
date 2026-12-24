@@ -53,7 +53,7 @@
         },
         {
           "id": "casselman_mean",
-          "label": "Casselman Mean (2014)",
+          "label": "Casselman Mean (2015)",
           "tournament_mean": 0.5047,
           "tournament_se": 0.0035,
           "tournament_n_seats": 6650,
@@ -177,7 +177,7 @@
         },
         {
           "id": "casselman_mean",
-          "label": "Casselman Mean (2014)",
+          "label": "Casselman Mean (2015)",
           "tournament_mean": 0.5709,
           "tournament_se": 0.0024,
           "tournament_n_seats": 6698,
@@ -251,7 +251,7 @@
     },
     {
       "id": "casselman_2014",
-      "label": "Casselman / 538 (2014)",
+      "label": "Casselman / 538 (2015)",
       "desc": "N=15, multiplicative g\u00b7U(0.1,1.9), 3-steal cap, no-steal-back, no P1 bonus",
       "n": 15,
       "n_runs": 5000,
@@ -301,7 +301,7 @@
         },
         {
           "id": "casselman_mean",
-          "label": "Casselman Mean (2014)",
+          "label": "Casselman Mean (2015)",
           "tournament_mean": 0.6493,
           "tournament_se": 0.0046,
           "tournament_n_seats": 8261,
@@ -425,7 +425,7 @@
         },
         {
           "id": "casselman_mean",
-          "label": "Casselman Mean (2014)",
+          "label": "Casselman Mean (2015)",
           "tournament_mean": 0.8892,
           "tournament_se": 0.0017,
           "tournament_n_seats": 6543,
@@ -549,7 +549,7 @@
         },
         {
           "id": "casselman_mean",
-          "label": "Casselman Mean (2014)",
+          "label": "Casselman Mean (2015)",
           "tournament_mean": 0.9515,
           "tournament_se": 0.0031,
           "tournament_n_seats": 6497,
@@ -673,7 +673,7 @@
         },
         {
           "id": "casselman_mean",
-          "label": "Casselman Mean (2014)",
+          "label": "Casselman Mean (2015)",
           "tournament_mean": 0.8824,
           "tournament_se": 0.002,
           "tournament_n_seats": 6474,

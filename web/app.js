@@ -174,9 +174,9 @@
       rank_fixed_2013:
         "Isolating the reporting bug from the gameplay bug: fixing RankMap() alone lifts Seat 6's favorite-gift advantage from +2.1 pp to +26.4 pp while stale per-round steal flags still suppress Seat 6's utility.",
       fixed_2013:
-        "Both bugs fixed (same 2013 naive coin-flip rule): Seat 6 gets their #1 favorite gift 70.0% of the time (+50.1 pp vs Seats 1–5) and their worst gift only 2.9%.",
+        "Both bugs fixed (same 2013 probabilistic steal rule): Seat 6 gets their #1 favorite gift 70.0% of the time (+50.1 pp vs Seats 1–5) and their worst gift only 2.9%.",
       casselman_std:
-        "Switching from coin-flip steals to Ben Casselman's strict mean-threshold rule (value > avg opened) lifts surplus captured from 33.6% to 46.0% and lowers Seat 6's worst-gift risk to 0.5%.",
+        "Switching from the 2013 probabilistic steal rule to Ben Casselman's strict mean-threshold rule (value > avg opened) lifts surplus captured from 33.6% to 46.0% and lowers Seat 6's worst-gift risk to 0.5%.",
       casselman_p1:
         "Adding the Player 1 final turn lifts Seat 1 from 0.4972 to #1 (0.7010, 0.0% worst gift). Seat 6 takes the largest hit (−0.082, to 0.6128), while Seat 2 loses −0.027 (comparable to Seat 3's −0.023) yet finishes lowest because it started near the bottom.",
     };
@@ -357,9 +357,9 @@
 
   function renderContrastForest() {
     const items = [
-      { label: "Social-prompt treatment (office party − numeric)", key: "Pure social framing (social_only - numeric_base)" },
-      { label: "Pure cheap talk (talk - social)", key: "Pure cheap talk (social_talk - social_only)" },
-      { label: "Permuted hierarchy (titles - social)", key: "Pure hierarchy labels (social_hierarchy - social_only)" },
+      { label: "Social framing (office − numeric)", key: "Pure social framing (social_only - numeric_base)" },
+      { label: "Pure cheap talk (talk − social)", key: "Pure cheap talk (social_talk - social_only)" },
+      { label: "Permuted titles (titles − social)", key: "Pure hierarchy labels (social_hierarchy - social_only)" },
       { label: "P1 bonus (numeric)", key: "P1 bonus under numeric (numeric_p1bonus - numeric_base)" },
       { label: "P1 bonus (social)", key: "P1 bonus under social (social_p1bonus - social_only)" },
       { label: "Social under P1 bonus", key: "Social framing under P1 bonus (social_p1bonus - numeric_p1bonus)" },
@@ -434,8 +434,8 @@
     document.getElementById("hierarchy-chart").innerHTML = svg;
 
     document.getElementById("hierarchy-callout").innerHTML = isLuna
-      ? `<strong>OpenAI GPT-6 Luna:</strong> Model-implied VP steal penalty (−β<sub>VP</sub>/β<sub>val</sub>) on targeting the VP's top gift is <strong>+$16.31 [11.60, 22.08]</strong> (β = −1.74, economy-clustered p &lt; 0.0001; within-game randomized titles). Luna also steals less overall when the VP holds the best gift (+$6.87 [3.40, 10.03]), spares the Intern similarly (9.1% vs. 8.8%), and cites titles on <strong>69.9%</strong> of turns. <em>Caveats:</em> Luna lacks a social-only control (its comparison is numeric baseline, where total steals were 3.57 higher), and the VP seat's final payoff shows no detectable shift (<strong>+$0.49 [−5.74, +6.56]</strong>).`
-      : `<strong>Claude Haiku 5.5:</strong> Model-implied VP steal penalty (−β<sub>VP</sub>/β<sub>val</sub>) on targeting the VP's top gift is <strong>+$4.62 [1.06, 8.57]</strong> (β = −1.80, economy-clustered p = 0.029; absent in the social-only control without titles: −$1.09 [−3.44, +0.55]). The overall steal-rate association when the VP holds the best gift is near zero (+$0.66 [−1.05, +2.57]), while the VP still stole on <strong>66.1%</strong> of turns. Unconditional VP steals suffered moved from 1.53 to 1.33 (−0.20 [−0.60, +0.17]), with no detectable shift in VP final payoff (<strong>+$0.88 [−2.45, +4.33]</strong>).`;
+      ? `<strong>OpenAI GPT-6 Luna:</strong> Model-implied VP steal penalty (−β<sub>VP</sub>/β<sub>val</sub>) on targeting the VP's top gift is <strong>+$16.31 [11.60, 22.08]</strong> (β = −1.74, economy-clustered p &lt; 0.0001; within-game randomized titles). Luna also steals less overall when the VP holds the best gift (+$6.87 [3.40, 10.03]), spares the Intern similarly (9.1% vs. 8.8%), and cites titles on <strong>69.9%</strong> of turns with a steal available. <em>Caveats:</em> Luna lacks a social-only control (its comparison is numeric baseline, where total steals were 3.57 higher), and the VP seat's final payoff shows no detectable shift (<strong>+$0.49 [−5.74, +6.56]</strong>).`
+      : `<strong>Claude Haiku 5.5:</strong> Model-implied VP steal penalty (−β<sub>VP</sub>/β<sub>val</sub>) on targeting the VP's top gift is <strong>+$4.62 [1.06, 8.57]</strong> (β = −1.80, economy-clustered p = 0.029; absent in the social-only control without titles: −$1.09 [−3.44, +0.55]). The overall steal-rate association when the VP holds the best gift is near zero (+$0.66 [−1.05, +2.57]), while the VP still stole on <strong>66.1%</strong> of turns with a steal available. Unconditional VP steals suffered moved from 1.53 to 1.33 (−0.20 [−0.60, +0.17]), with no detectable shift in VP final payoff (<strong>+$0.88 [−2.45, +4.33]</strong>).`;
   }
 
   function renderLitBenchmark() {
