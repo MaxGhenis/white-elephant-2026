@@ -195,7 +195,7 @@ We place nine strategies at shared tables in six settings modeled on @ghosh2010,
 : Average value of the final gift when all nine strategies share tables, $\pm$ standard errors clustered by game, with ranks out of nine. Bold marks the best feasible strategy in each setting. \*The oracle sees the average value of the wrapped gifts. Two strategies not shown, the 2013 random rule and always stealing, rank ninth and eighth on average. {#tbl-lit}
 
 
-The two best strategies a player could follow finish close together: a fixed threshold at the known average, with an average rank of 3.00 (95% CI: 2.67 to 4.00), and EB-OPT, at 3.67 (2.83 to 4.50). We repeated the benchmark with 12 fresh sets of random draws, 324,000 games in all. The fixed threshold ranks ahead of EB-OPT in seven sets, behind in four and level in one, with average ranks of 3.50 and 3.92. On average, the strategies from the four studies rank 4.93 or worse. Within each setting, the top two feasible strategies finish within about 1.5 standard errors of each other.
+The two best strategies a player could follow finish close together: a fixed threshold at the known average, with an average rank of 3.00 (95% CI: 2.67 to 4.00), and EB-OPT, at 3.67 (2.83 to 4.50). We repeated the benchmark with 12 fresh sets of random draws, 324,000 games in all. The fixed threshold ranks ahead of EB-OPT in seven sets, behind in four and level in one, with average ranks of 3.50 and 3.92. Ranked on all 324,000 games pooled, EB-OPT comes out slightly ahead, 3.50 to 3.67. On average, the strategies from the four studies rank 4.93 or worse. Within each setting, the top two feasible strategies finish within about 1.5 standard errors of each other.
 
 ## The 2013 simulation {#sec-2013}
 
