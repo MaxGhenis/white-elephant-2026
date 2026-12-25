@@ -7,8 +7,10 @@ Every section is computed from source JSONs/simulations — no hardcoded key_sta
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 import numpy as np
+from scipy import stats
 
 from audit_2013 import generate_2013_utility_matrix, play_2013_buggy
 from baselines import make_policy
@@ -31,6 +33,70 @@ VS_BOTS_LABELS = {
     "Claude Opus 5.5 — Numeric": "Claude Opus 5.5: maximize prompt",
     "OpenAI GPT-6 Luna — Numeric": "GPT-6 Luna: maximize prompt",
 }
+
+BOTS = ["naive_2013", "ghosh_mahdian", "casselman_mean", "fixed_mean", "eb_opt_prior"]
+REGIME_SLICES = {"all": slice(0, 30), "low_consensus": slice(0, 15), "high_consensus": slice(15, 30)}
+
+
+def round_half_away(x: float, nd: int) -> float:
+    """Round half away from zero. The small nudge treats 0.0949999999999997 as the tie it stands for."""
+    scale = 10**nd
+    return math.copysign(math.floor(abs(x) * scale + 0.5 + 1e-7) / scale, x)
+
+
+def round_floats(node, nd: int = 6):
+    """Every float in the payload at nd decimals, so no raw floating-point tail reaches the page."""
+    if isinstance(node, float):
+        return round_half_away(node, nd) if math.isfinite(node) else node
+    if isinstance(node, dict):
+        return {k: round_floats(v, nd) for k, v in node.items()}
+    if isinstance(node, (list, tuple)):
+        return [round_floats(v, nd) for v in node]
+    return node
+
+
+def vs_bots_rows(bot_u: dict[str, np.ndarray], ckpts: dict[str, dict], opus_games: list[dict], verified: dict) -> dict[str, list[dict]]:
+    """Each model's tables minus each bot's tables in the same games. The neutral-prompt rows lead.
+    The bot games, paired bootstrap and t-test match compute_verified_stats.py, which rounds to
+    cents; this keeps 6 decimals so the page rounds once. The other rows must agree with it."""
+    neutral = [json.loads(line) for line in (ROOT / "study_neutral" / "games.jsonl").read_text().splitlines()]
+    luna = json.loads((STUDY_DIR / "ckpt_gpt6luna_numeric_base_15x2.json").read_text())["games"]
+
+    def neutral_games(m: str) -> list[dict]:
+        return [r["game"] for r in neutral if (r["m"], r["cond"]) == (m, "neutral_titles")]
+
+    sources = [
+        ("neutral_titles_haiku", "Claude Haiku 5.5: neutral prompt", neutral_games("haiku")),
+        ("neutral_titles_luna", "GPT-6 Luna: neutral prompt", neutral_games("luna")),
+    ]
+    for row in verified["llm_vs_bots"]["all"]:
+        games = {"opus_numeric": opus_games, "luna_numeric": luna}.get(row["id"]) or ckpts[row["id"]]["games"]
+        sources.append((row["id"], VS_BOTS_LABELS[row["cond"]], games))
+
+    out = {}
+    for rk, sl in REGIME_SLICES.items():
+        checked = {row["id"]: row for row in verified["llm_vs_bots"][rk]}
+        out[rk] = []
+        for rid, label, games in sources:
+            by_id = {g["economy_id"]: g["eval"]["mean_utility"] for g in games}
+            assert len(games) == 30 and sorted(by_id) == list(range(30)), f"{rid}: expected one game per economy"
+            u = np.array([by_id[i] for i in range(30)])[sl]
+            row = {"id": rid, "cond": label}
+            for b in BOTS:
+                d = u - bot_u[b][sl]
+                mean, lo, hi = paired_bootstrap_ci(d)
+                row[b] = {
+                    "mean": mean,
+                    "lo": lo,
+                    "hi": hi,
+                    "ttest_p": float(stats.ttest_rel(u, bot_u[b][sl])[1]),
+                    "sig": bool(lo > 0 or hi < 0),
+                    "win_pct": round_half_away(float((d > 1e-9).mean() * 100), 1),
+                }
+                if rid in checked:
+                    assert all(abs(row[b][k] - checked[rid][b][k]) < 0.00501 for k in ("mean", "lo", "hi")), f"{rk} {rid} vs {b} differs from verified_stats.json"
+            out[rk].append(row)
+    return out
 
 
 def run_2013_audit_data(n: int = 6, n_runs: int = 10000, alpha: float = 0.5, seed: int = 2013) -> dict:
@@ -90,18 +156,18 @@ def run_2013_audit_data(n: int = 6, n_runs: int = 10000, alpha: float = 0.5, see
             seats.append(
                 {
                     "seat": s + 1,
-                    "mean_u": round(float(u[:, s].mean()), 4),
-                    "mean_rank": round(float(r[:, s].mean()), 3),
-                    "pct_fav": round(float((r[:, s] == 1).mean() * 100), 2),
-                    "pct_worst": round(float((r[:, s] == n).mean() * 100), 2),
+                    "mean_u": round_half_away(float(u[:, s].mean()), 4),
+                    "mean_rank": round_half_away(float(r[:, s].mean()), 3),
+                    "pct_fav": round_half_away(float((r[:, s] == 1).mean() * 100), 2),
+                    "pct_worst": round_half_away(float((r[:, s] == n).mean() * 100), 2),
                 }
             )
-        p6_fav_pp = round(float(((r[:, -1] == 1).mean() - (r[:, :-1] == 1).mean()) * 100), 2)
-        p6_worst_pp = round(float(((r[:, -1] == n).mean() - (r[:, :-1] == n).mean()) * 100), 2)
+        p6_fav_pp = round_half_away(float(((r[:, -1] == 1).mean() - (r[:, :-1] == 1).mean()) * 100), 2)
+        p6_worst_pp = round_half_away(float(((r[:, -1] == n).mean() - (r[:, :-1] == n).mean()) * 100), 2)
         out["scenarios"][key] = {
             "label": labels[key],
-            "mean_u": round(float(u.mean()), 4),
-            "surplus_pct": round(float(np.mean(b["surplus"]) * 100), 1),
+            "mean_u": round_half_away(float(u.mean()), 4),
+            "surplus_pct": round_half_away(float(np.mean(b["surplus"]) * 100), 1),
             "p6_fav_pp": p6_fav_pp,
             "p6_worst_pp": p6_worst_pp,
             "seats": seats,
@@ -200,14 +266,14 @@ def build_study_v2_tables() -> dict:
                     "id": f"base_{bkey}",
                     "label": label,
                     "group": "baseline",
-                    "mean_usd": round(float(np.mean([r["mean_u"] for r in br])), 2),
-                    "surplus_pct": round(float(np.nanmean([r["surplus"] for r in br]) * 100), 1),
-                    "steals": round(float(np.mean([r["steals"] for r in br])), 2),
-                    "envy_pct": round(float(np.mean([r["envy"] for r in br]) * 100), 1),
-                    "swap_pct": round(float(np.mean([r["swap"] for r in br]) * 100), 1),
-                    "seat1": round(float(np.mean([r["seat1"] for r in br])), 2),
-                    "seat2": round(float(np.mean([r["seat2"] for r in br])), 2),
-                    "seat8": round(float(np.mean([r["seat8"] for r in br])), 2),
+                    "mean_usd": round_half_away(float(np.mean([r["mean_u"] for r in br])), 2),
+                    "surplus_pct": round_half_away(float(np.nanmean([r["surplus"] for r in br]) * 100), 1),
+                    "steals": round_half_away(float(np.mean([r["steals"] for r in br])), 2),
+                    "envy_pct": round_half_away(float(np.mean([r["envy"] for r in br]) * 100), 1),
+                    "swap_pct": round_half_away(float(np.mean([r["swap"] for r in br]) * 100), 1),
+                    "seat1": round_half_away(float(np.mean([r["seat1"] for r in br])), 2),
+                    "seat2": round_half_away(float(np.mean([r["seat2"] for r in br])), 2),
+                    "seat8": round_half_away(float(np.mean([r["seat8"] for r in br])), 2),
                     "declined_pos_ev_pct": None,
                     "priv_tax_usd": None,
                     "soc_ext_usd": None,
@@ -224,32 +290,32 @@ def build_study_v2_tables() -> dict:
                     "id": cname,
                     "label": cap(CONDITION_LABELS[cname]),
                     "group": "llm",
-                    "mean_usd": round(float(np.mean([g["eval"]["mean_utility"] for g in gs])), 2),
-                    "surplus_pct": round(float(np.mean([g["eval"]["surplus_captured"] for g in gs]) * 100), 1),
-                    "steals": round(float(np.mean([g["eval"]["total_steals"] for g in gs])), 2),
-                    "envy_pct": round(float(np.mean([g["eval"]["envy_rate"] for g in gs]) * 100), 1),
-                    "swap_pct": round(float(np.mean([g["eval"]["blocking_pair_rate"] for g in gs]) * 100), 1),
-                    "seat1": round(float(np.mean([g["eval"]["utilities_by_seat"][0] for g in gs])), 2),
-                    "seat2": round(float(np.mean([g["eval"]["utilities_by_seat"][1] for g in gs])), 2),
-                    "seat8": round(float(np.mean([g["eval"]["utilities_by_seat"][7] for g in gs])), 2),
-                    "declined_pos_ev_pct": round(tot_dec / tot_opps * 100, 1) if tot_opps else 0.0,
-                    "priv_tax_usd": round(
+                    "mean_usd": round_half_away(float(np.mean([g["eval"]["mean_utility"] for g in gs])), 2),
+                    "surplus_pct": round_half_away(float(np.mean([g["eval"]["surplus_captured"] for g in gs]) * 100), 1),
+                    "steals": round_half_away(float(np.mean([g["eval"]["total_steals"] for g in gs])), 2),
+                    "envy_pct": round_half_away(float(np.mean([g["eval"]["envy_rate"] for g in gs]) * 100), 1),
+                    "swap_pct": round_half_away(float(np.mean([g["eval"]["blocking_pair_rate"] for g in gs]) * 100), 1),
+                    "seat1": round_half_away(float(np.mean([g["eval"]["utilities_by_seat"][0] for g in gs])), 2),
+                    "seat2": round_half_away(float(np.mean([g["eval"]["utilities_by_seat"][1] for g in gs])), 2),
+                    "seat8": round_half_away(float(np.mean([g["eval"]["utilities_by_seat"][7] for g in gs])), 2),
+                    "declined_pos_ev_pct": round_half_away(tot_dec / tot_opps * 100, 1) if tot_opps else 0.0,
+                    "priv_tax_usd": round_half_away(
                         float(np.mean([r["mean_passed_priv_tax_usd"] for r in rs if r["true_pos_ev_declined"] > 0])), 2
                     )
                     if tot_dec
                     else 0.0,
-                    "soc_ext_usd": round(
+                    "soc_ext_usd": round_half_away(
                         float(np.mean([r["mean_passed_social_ext_usd"] for r in rs if r["true_pos_ev_declined"] > 0])), 2
                     )
                     if tot_dec
                     else 0.0,
-                    "alloc_per_steal": round(float(np.mean([r["mean_allocative_gain_per_steal"] for r in rs])), 2),
+                    "alloc_per_steal": round_half_away(float(np.mean([r["mean_allocative_gain_per_steal"] for r in rs])), 2),
                 }
             )
         regimes[rkey] = {
             "label": rlabel,
-            "random_mean": round(float(np.mean([econs[i]["random_mean"] for i in e_ids])), 2),
-            "hungarian_opt": round(float(np.mean([econs[i]["hungarian_opt"] for i in e_ids])), 2),
+            "random_mean": round_half_away(float(np.mean([econs[i]["random_mean"] for i in e_ids])), 2),
+            "hungarian_opt": round_half_away(float(np.mean([econs[i]["hungarian_opt"] for i in e_ids])), 2),
             "rows": rows_out,
         }
 
@@ -267,17 +333,17 @@ def build_study_v2_tables() -> dict:
     ]:
         def diff_obj(a, b):
             m, lo, hi = paired_bootstrap_ci(a - b)
-            return {"mean": round(m, 2), "lo": round(lo, 2), "hi": round(hi, 2), "sig": bool(lo > 0 or hi < 0)}
+            return {"mean": round_half_away(m, 2), "lo": round_half_away(lo, 2), "hi": round_half_away(hi, 2), "sig": bool(lo > 0 or hi < 0)}
 
         opus_regimes[rk] = {
             "label": rlbl,
-            "opus_mean_usd": round(float(ou[sl].mean()), 2),
-            "opus_surplus_pct": round(float(osurp[sl].mean() * 100), 1),
-            "haiku_mean_usd": round(float(hu[sl].mean()), 2),
-            "haiku_surplus_pct": round(float(hsurp[sl].mean() * 100), 1),
-            "casselman_mean_usd": round(float(base_exact_u["casselman_mean"][sl].mean()), 2),
-            "fixed_mean_usd": round(float(base_exact_u["fixed_mean"][sl].mean()), 2),
-            "eb_opt_mean_usd": round(float(base_exact_u["eb_opt_prior"][sl].mean()), 2),
+            "opus_mean_usd": round_half_away(float(ou[sl].mean()), 2),
+            "opus_surplus_pct": round_half_away(float(osurp[sl].mean() * 100), 1),
+            "haiku_mean_usd": round_half_away(float(hu[sl].mean()), 2),
+            "haiku_surplus_pct": round_half_away(float(hsurp[sl].mean() * 100), 1),
+            "casselman_mean_usd": round_half_away(float(base_exact_u["casselman_mean"][sl].mean()), 2),
+            "fixed_mean_usd": round_half_away(float(base_exact_u["fixed_mean"][sl].mean()), 2),
+            "eb_opt_mean_usd": round_half_away(float(base_exact_u["eb_opt_prior"][sl].mean()), 2),
             "vs_haiku": diff_obj(ou[sl], hu[sl]),
             "vs_casselman": diff_obj(ou[sl], base_exact_u["casselman_mean"][sl]),
             "vs_eb_opt": diff_obj(ou[sl], base_exact_u["eb_opt_prior"][sl]),
@@ -306,7 +372,7 @@ def build_study_v2_tables() -> dict:
             hier_transcripts.append(
                 {
                     "id": f"v2_social_hierarchy_{g['economy_id']}",
-                    "title": f"Claude Haiku 5.5: social prompt, job titles (game {g['economy_id'] + 1}, α={g['alpha']})",
+                    "title": f"Claude Haiku 5.5: social prompt, job titles (game {g['economy_id'] + 1})",
                     "subtitle": f"Job titles assigned at random · the recorded reasons name the VP or boss on {vp_mentions} moves",
                     "model": "claude-haiku-5-5",
                     "seats": [{"seat": s + 1, "name": f"Player {s + 1}", "role": SOCIAL_TITLES[g["role_perm"][s]]} for s in range(8)],
@@ -344,7 +410,7 @@ def build_study_v2_tables() -> dict:
         "hierarchy_audit": summary["hierarchy_audit"],
         "verified_stats": verified,
         "eb_opt_eval": eb_eval,
-        "vs_bots": {rk: [{**row, "cond": VS_BOTS_LABELS[row["cond"]]} for row in rows] for rk, rows in verified["llm_vs_bots"].items()},
+        "vs_bots": vs_bots_rows(base_exact_u, ckpts, opus_games, verified),
         "mixed_arena": mixed_arena,
         "opus_scaling": opus_scaling,
         "gpt6luna": luna_raw,
@@ -396,14 +462,14 @@ def build_pilot_transcripts() -> dict:
             helium["transcripts"]["llm_party"][0],
             "pilot_helium_llm_party_0",
             "Gemini 4 Helium: named coworkers, real gifts (game 1)",
-            "Office party prompt · gift values set by asking a model as each coworker · identical boxes · table talk",
+            "Coworker prompt · gift values set by asking a model as each coworker · identical boxes · table talk",
             "gemini-4-helium",
         ),
         convert_game(
             haiku["transcripts"]["llm_party"][0],
             "pilot_haiku_llm_party_0",
             "Claude Haiku 5.5: named coworkers, real gifts (game 1)",
-            "Office party prompt · same gift values and box order as Gemini 4 Helium game 1",
+            "Coworker prompt · same gift values and box order as Gemini 4 Helium game 1",
             "claude-haiku-5-5",
         ),
     ]
@@ -411,22 +477,22 @@ def build_pilot_transcripts() -> dict:
     pilot_compare = []
     for mode, label in [
         ("llm_numeric", "Maximize prompt"),
-        ("llm_party", "Office party prompt, identical boxes"),
-        ("llm_party_cues", "Office party prompt, wrapping clues"),
+        ("llm_party", "Coworker prompt, identical boxes"),
+        ("llm_party_cues", "Coworker prompt, wrapping clues"),
     ]:
         h1 = helium["summary"][mode]
         h2 = haiku["summary"][mode]
         pilot_compare.append(
             {
                 "mode": label,
-                "helium_mean": round(h1["mean_usd"], 2),
-                "helium_surplus": round(h1["surplus_captured_pct"], 1),
-                "helium_steals": round(h1["avg_steals"], 2),
-                "helium_pass_ev": round(h1["diagnostics"]["pos_ev_passed_pct"], 1),
-                "haiku_mean": round(h2["mean_usd"], 2),
-                "haiku_surplus": round(h2["surplus_captured_pct"], 1),
-                "haiku_steals": round(h2["avg_steals"], 2),
-                "haiku_pass_ev": round(h2["diagnostics"]["pos_ev_passed_pct"], 1),
+                "helium_mean": round_half_away(h1["mean_usd"], 2),
+                "helium_surplus": round_half_away(h1["surplus_captured_pct"], 1),
+                "helium_steals": round_half_away(h1["avg_steals"], 2),
+                "helium_pass_ev": round_half_away(h1["diagnostics"]["pos_ev_passed_pct"], 1),
+                "haiku_mean": round_half_away(h2["mean_usd"], 2),
+                "haiku_surplus": round_half_away(h2["surplus_captured_pct"], 1),
+                "haiku_steals": round_half_away(h2["avg_steals"], 2),
+                "haiku_pass_ev": round_half_away(h2["diagnostics"]["pos_ev_passed_pct"], 1),
             }
         )
 
@@ -452,7 +518,7 @@ def build_neutral() -> dict:
 
     def rates(prompt_key: str) -> dict:
         return {
-            m: {h: round(100 * swap[m][prompt_key]["steal_best_rate"][h], 1) for h in ["vp", "middle", "intern"]}
+            m: {h: round_half_away(100 * swap[m][prompt_key]["steal_best_rate"][h], 1) for h in ["vp", "middle", "intern"]}
             for m in models
         }
 
@@ -498,7 +564,7 @@ def main():
         "literature_benchmark": lit_bench,
     }
     out_js = WEB_DIR / "data.js"
-    out_js.write_text("window.WE_DATA = " + json.dumps(payload, separators=(",", ":")) + ";\n")
+    out_js.write_text("window.WE_DATA = " + json.dumps(round_floats(payload), separators=(",", ":")) + ";\n")
     print(f"Wrote {out_js} ({out_js.stat().st_size / 1024:.1f} KB)")
     print("2013 Audit summary:")
     for k, s in audit["scenarios"].items():

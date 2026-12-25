@@ -11,9 +11,26 @@
       .replace(/"/g, "&quot;");
   }
 
+  // Two decimals, rounding half away from zero. toFixed alone turns 0.0949999999999997 into 0.09.
+  function cents(v) {
+    return (Math.floor(Math.abs(v) * 100 + 0.5 + 1e-6) / 100).toFixed(2);
+  }
+
+  function fmtSigned(v, unit = "") {
+    return `${v < -1e-9 ? "−" : "+"}${unit}${cents(v)}`;
+  }
+
   function fmtSignedUsd(v) {
-    const abs = Math.abs(v).toFixed(2);
-    return v < -1e-9 ? `−$${abs}` : `+$${abs}`;
+    return fmtSigned(v, "$");
+  }
+
+  function fmtInterval(d) {
+    return `[${fmtSigned(d.lo)}, ${fmtSigned(d.hi)}]`;
+  }
+
+  // Game labels in the replay packs carry the taste weight as "(α=0.25)".
+  function plainLabel(text) {
+    return String(text ?? "").replace("(α=0.25)", "(tastes differ)").replace("(α=0.75)", "(tastes agree)");
   }
 
   // A section the page leaves out gets a detached element, so its render call does nothing.
@@ -27,17 +44,77 @@
 
   // Draw a chart at its container's real pixel width, and again when that width changes
   // (a tab opening, a phone rotating), so text keeps its size on small screens.
+  // Calling it again for the same box replaces the drawing.
+  const drawn = new Map();
   function drawAtWidth(id, draw) {
     const box = byId(id);
-    let last = 0;
-    const paint = () => {
+    const paint = (force) => {
       const w = box.clientWidth || 540;
-      if (w === last) return;
-      last = w;
-      box.innerHTML = draw(w);
+      const state = drawn.get(id);
+      if (!force && w === state.width) return;
+      state.width = w;
+      box.innerHTML = state.draw(w);
     };
-    paint();
-    if (window.ResizeObserver) new ResizeObserver(paint).observe(box);
+    const first = !drawn.has(id);
+    drawn.set(id, { draw, width: 0 });
+    paint(true);
+    if (first && window.ResizeObserver) new ResizeObserver(() => paint(false)).observe(box);
+  }
+
+  // A chart key above the plot. It wraps on phones, so it never sits on bars or labels.
+  function legendHtml(items) {
+    const key = (it) =>
+      it.dash
+        ? `<svg width="20" height="10" aria-hidden="true"><line x1="0" y1="5" x2="20" y2="5" stroke="${it.color}" stroke-width="2" stroke-dasharray="${it.dash}"/></svg>`
+        : `<svg width="10" height="10" aria-hidden="true"><rect width="10" height="10" rx="2" fill="${it.color}"/></svg>`;
+    return `<div class="chart-legend">${items.map((it) => `<span>${key(it)}${esc(it.label)}</span>`).join("")}</div>`;
+  }
+
+  // Baseline for a value label above a bar, moved up past any reference line that would cross it.
+  function labelAbove(barTop, lineYs) {
+    let y = barTop - 5;
+    [...lineYs].sort((a, b) => b - a).forEach((line) => {
+      if (line > y - 12 && line < y + 5) y = line - 5;
+    });
+    return y;
+  }
+
+  // On-chart value label: a white edge keeps gridlines from running through it.
+  function valueLabel(x, y, text) {
+    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="#18181b" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${text}</text>`;
+  }
+
+  // Put each table in its own scroller, so notes around it stay put. Show a cue above the table,
+  // and fade its cut-off edge, only while it scrolls sideways.
+  function cueSidewaysScroll(wrap) {
+    let sizes = null;
+    let left = 0; // kept across redraws, so stepping through a game doesn't reset the view
+    const setUp = () => {
+      const table = [...wrap.children].find((el) => el.tagName === "TABLE");
+      if (!table) return;
+      const cue = document.createElement("div");
+      cue.className = "scroll-cue";
+      cue.textContent = "Scroll sideways for more columns →";
+      const scroller = document.createElement("div");
+      scroller.className = "table-scroll";
+      table.replaceWith(cue, scroller);
+      scroller.append(table);
+      const update = () => {
+        const hidden = scroller.scrollWidth - scroller.clientWidth;
+        cue.hidden = hidden <= 1;
+        scroller.classList.toggle("fade-edge", hidden > 1 && scroller.scrollLeft < hidden - 2);
+      };
+      scroller.addEventListener("scroll", () => { left = scroller.scrollLeft; update(); }, { passive: true });
+      sizes?.disconnect();
+      if (window.ResizeObserver) {
+        sizes = new ResizeObserver(update);
+        sizes.observe(scroller);
+      }
+      scroller.scrollLeft = left;
+      update();
+    };
+    new MutationObserver(setUp).observe(wrap, { childList: true });
+    setUp();
   }
 
   // ---------- Tabs (with URL hash support) ----------
@@ -111,67 +188,62 @@
     const buggy = DATA.audit_2013.scenarios.buggy_2013;
     const seats = scen.seats;
 
-    const W = 540, H = 270;
-    const pad = { l: 48, r: 20, t: 24, b: 36 };
-    const cw = W - pad.l - pad.r;
-    const ch = H - pad.t - pad.b;
-
-    const yMax = auditMetric === "mean_u" ? 0.80 : auditMetric === "pct_fav" ? 80 : 24;
-    const yMin = 0;
+    const yMax = auditMetric === "mean_u" ? 0.8 : auditMetric === "pct_fav" ? 80 : 24;
     const fmt = (v) => (auditMetric === "mean_u" ? v.toFixed(2) : `${v.toFixed(0)}%`);
     const fmtBar = (v) => (auditMetric === "mean_u" ? v.toFixed(3) : `${v.toFixed(1)}%`);
-
-    const bw = (cw / seats.length) * 0.64;
-    const gap = cw / seats.length;
-
-    let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}">`;
-    // Gridlines
-    for (let i = 0; i <= 4; i++) {
-      const frac = i / 4;
-      const y = pad.t + ch * (1 - frac);
-      const val = yMin + (yMax - yMin) * frac;
-      svg += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="#e4e1d8" stroke-dasharray="3 3"/>`;
-      svg += `<text x="${pad.l - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#78716c">${fmt(val)}</text>`;
-    }
-
-    // Random baseline reference line
     const refVal = auditMetric === "mean_u" ? 0.5 : 100 / 6;
-    const refY = pad.t + ch * (1 - (refVal - yMin) / (yMax - yMin));
-    svg += `<line x1="${pad.l}" y1="${refY}" x2="${W - pad.r}" y2="${refY}" stroke="#78716c" stroke-width="1.2" stroke-dasharray="5 4"/>`;
+    const showBuggy = auditScenario !== "buggy_2013";
 
-    seats.forEach((s, idx) => {
-      const val = s[auditMetric];
-      const cx = pad.l + gap * idx + gap / 2;
-      const barH = Math.max(2, ((val - yMin) / (yMax - yMin)) * ch);
-      const y = pad.t + ch - barH;
-      const isHighlight =
-        (auditScenario === "casselman_p1" && (idx === 0 || idx === 1)) ||
-        (auditScenario !== "casselman_p1" && idx === 5);
-      const fill =
-        auditScenario === "casselman_p1" && idx === 1
-          ? "#c2410c"
-          : isHighlight
-          ? "#0f766e"
-          : "#1e3a5f";
+    drawAtWidth("audit-chart", (W) => {
+      const H = 270;
+      const pad = { l: 38, r: 4, t: 18, b: 40 };
+      const cw = W - pad.l - pad.r;
+      const ch = H - pad.t - pad.b;
+      const sy = (v) => pad.t + ch * (1 - v / yMax);
+      const gap = cw / seats.length;
+      const bw = gap * 0.64;
 
-      // Ghost outline of 2013 buggy code for comparison
-      if (auditScenario !== "buggy_2013") {
-        const bVal = buggy.seats[idx][auditMetric];
-        const bY = pad.t + ch - Math.max(2, ((bVal - yMin) / (yMax - yMin)) * ch);
-        svg += `<line x1="${cx - bw / 2 - 2}" y1="${bY}" x2="${cx + bw / 2 + 2}" y2="${bY}" stroke="#c2410c" stroke-width="2" stroke-dasharray="2 2"/>`;
+      let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}">`;
+      for (let i = 0; i <= 4; i++) {
+        const v = (yMax * i) / 4;
+        svg += `<line x1="${pad.l}" y1="${sy(v)}" x2="${W - pad.r}" y2="${sy(v)}" stroke="#e4e1d8"/>`;
+        svg += `<text x="${pad.l - 6}" y="${sy(v) + 4}" text-anchor="end" font-size="11" fill="#78716c">${fmt(v)}</text>`;
       }
+      const refY = sy(refVal);
+      svg += `<line x1="${pad.l}" y1="${refY}" x2="${W - pad.r}" y2="${refY}" stroke="#78716c" stroke-width="1.2" stroke-dasharray="5 4"/>`;
 
-      svg += `<rect x="${cx - bw / 2}" y="${y}" width="${bw}" height="${barH}" rx="4" fill="${fill}" opacity="0.9"/>`;
-      svg += `<text x="${cx}" y="${y - 6}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#18181b">${fmtBar(val)}</text>`;
-      svg += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="12" fill="#52525b">Player ${s.seat}</text>`;
+      let marks = "", labels = "";
+      seats.forEach((s, idx) => {
+        const val = s[auditMetric];
+        const cx = pad.l + gap * idx + gap / 2;
+        const y = Math.min(sy(val), pad.t + ch - 2);
+        const fill =
+          auditScenario === "casselman_p1"
+            ? ["#0f766e", "#c2410c"][idx] || "#1e3a5f"
+            : idx === 5
+            ? "#0f766e"
+            : "#1e3a5f";
+        const lines = [refY];
+        let tip = `Player ${s.seat}: ${fmtBar(val)}`;
+        if (showBuggy) {
+          const bVal = buggy.seats[idx][auditMetric];
+          const by = sy(bVal);
+          lines.push(by);
+          tip += `. 2013 code: ${fmtBar(bVal)}`;
+          const at = `x1="${cx - bw / 2 - 3}" y1="${by}" x2="${cx + bw / 2 + 3}" y2="${by}"`;
+          marks += `<line ${at} stroke="#ffffff" stroke-width="4"/><line ${at} stroke="#c2410c" stroke-width="2" stroke-dasharray="4 2"/>`;
+        }
+        svg += `<rect x="${cx - bw / 2}" y="${y}" width="${bw}" height="${pad.t + ch - y}" rx="4" fill="${fill}"><title>${esc(tip)}</title></rect>`;
+        labels += valueLabel(cx, labelAbove(y, lines), fmtBar(val));
+        labels += `<text x="${cx}" y="${H - 23}" text-anchor="middle" font-size="12" fill="#52525b">${s.seat}</text>`;
+      });
+      svg += marks + labels;
+      svg += `<text x="${pad.l + cw / 2}" y="${H - 5}" text-anchor="middle" font-size="11.5" fill="#78716c">Player</text></svg>`;
+
+      const key = [{ label: `Random gifts (${fmt(refVal)})`, color: "#78716c", dash: "5 4" }];
+      if (showBuggy) key.push({ label: "2013 code", color: "#c2410c", dash: "4 2" });
+      return legendHtml(key) + svg;
     });
-
-    svg += `<text x="${pad.l}" y="14" font-size="10.5" fill="#78716c">Gray line: random gifts (${fmt(refVal)})</text>`;
-    if (auditScenario !== "buggy_2013") {
-      svg += `<text x="${W - pad.r}" y="14" text-anchor="end" font-size="10.5" fill="#c2410c">Orange lines: the 2013 code</text>`;
-    }
-    svg += `</svg>`;
-    byId("audit-chart").innerHTML = svg;
 
     byId("audit-summary-kpis").innerHTML = `
       <div class="kpi"><div class="kpi-label">Average gift value</div><div class="kpi-value">${scen.mean_u.toFixed(4)}</div><div class="kpi-sub">${scen.surplus_pct}% of the possible gain over chance</div></div>
@@ -235,53 +307,64 @@
     const surplusDisplay = res.surplusPct === null ? "N/A" : `${res.surplusPct.toFixed(1)}%`;
     const transferDisplay = res.allocPerSteal === null ? "N/A" : fmtSignedUsd(res.allocPerSteal);
     byId("lab-kpis").innerHTML = `
-      <div class="kpi teal"><div class="kpi-label">Share of possible gain</div><div class="kpi-value">${surplusDisplay}</div><div class="kpi-sub">Average gift: $${res.meanU.toFixed(2)} / person${res.surplusPct === null ? " (undefined at α=1)" : ""}</div></div>
+      <div class="kpi teal"><div class="kpi-label">Share of possible gain</div><div class="kpi-value">${surplusDisplay}</div><div class="kpi-sub">Average gift: $${res.meanU.toFixed(2)} / person${res.surplusPct === null ? " (no gain is possible when everyone agrees)" : ""}</div></div>
       <div class="kpi navy"><div class="kpi-label">Gain per steal</div><div class="kpi-value">${transferDisplay}</div><div class="kpi-sub">${res.avgMainSteals.toFixed(1)} steals per game${p1Bonus ? ` (${res.avgSteals.toFixed(1)} with the last swap)` : ""}</div></div>
       <div class="kpi coral"><div class="kpi-label">Best turn minus worst</div><div class="kpi-value">$${(bestSeat.meanU - worstSeat.meanU).toFixed(2)}</div><div class="kpi-sub">Best: player ${bestSeat.seat} · Worst: player ${worstSeat.seat}</div></div>
       <div class="kpi amber"><div class="kpi-label">Envy / pairs who'd trade</div><div class="kpi-value">${res.envyPct.toFixed(0)}% / ${res.swapPct.toFixed(1)}%</div><div class="kpi-sub">Players who'd prefer another gift / pairs who'd both gain by trading</div></div>
     `;
 
-    // Render SVG bar chart of expected $ by seat
-    const W = 720, H = 290;
-    const pad = { l: 48, r: 20, t: 24, b: 36 };
-    const cw = W - pad.l - pad.r;
-    const ch = H - pad.t - pad.b;
-    const yMin = 0, yMax = 60;
-    const gap = cw / nPlayers;
-    const bw = Math.max(10, gap * 0.68);
+    const refs = [
+      { val: res.optMean, label: `Best possible $${res.optMean.toFixed(1)}`, color: "#0f766e", dash: "5 4" },
+      { val: res.randMean, label: `Random $${res.randMean.toFixed(1)}`, color: "#78716c", dash: "2 3" },
+    ];
+    drawAtWidth("lab-chart", (W) => {
+      const H = 290;
+      const pad = { l: 34, r: 4, t: 18, b: 40 };
+      const cw = W - pad.l - pad.r;
+      const ch = H - pad.t - pad.b;
+      const yMax = 60;
+      const sy = (v) => pad.t + ch * (1 - Math.max(0, Math.min(yMax, v)) / yMax);
+      const gap = cw / nPlayers;
+      const bw = Math.min(56, gap * 0.68);
+      const cx = (i) => pad.l + gap * i + gap / 2;
 
-    let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}">`;
-    for (let v = 0; v <= 60; v += 15) {
-      const y = pad.t + ch * (1 - (v - yMin) / (yMax - yMin));
-      svg += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="${v === 0 ? "#a8a29e" : "#e4e1d8"}" stroke-dasharray="${v === 0 ? "" : "3 3"}"/>`;
-      svg += `<text x="${pad.l - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#78716c">$${v}</text>`;
-    }
-
-    // Reference lines for Random and Hungarian
-    [
-      { val: res.randMean, label: `Random $${res.randMean.toFixed(1)}`, color: "#78716c" },
-      { val: res.optMean, label: `Best possible $${res.optMean.toFixed(1)}`, color: "#0f766e" },
-    ].forEach((ref) => {
-      const y = pad.t + ch * (1 - (Math.min(yMax, Math.max(yMin, ref.val)) - yMin) / (yMax - yMin));
-      svg += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="${ref.color}" stroke-width="1.3" stroke-dasharray="5 4"/>`;
-      svg += `<text x="${W - pad.r}" y="${y - 4}" text-anchor="end" font-size="10.5" fill="${ref.color}">${ref.label}</text>`;
-    });
-
-    res.seats.forEach((s, idx) => {
-      const cx = pad.l + gap * idx + gap / 2;
-      const clamped = Math.max(yMin, Math.min(yMax, s.meanU));
-      const barH = Math.max(2, ((clamped - yMin) / (yMax - yMin)) * ch);
-      const y = pad.t + ch - barH;
-      const fill = s.seat === bestSeat.seat ? "#0f766e" : s.seat === worstSeat.seat ? "#c2410c" : "#1e3a5f";
-      svg += `<rect x="${cx - bw / 2}" y="${y}" width="${bw}" height="${barH}" rx="3" fill="${fill}" opacity="0.88"/>`;
-      if (nPlayers <= 12 || idx === 0 || idx === nPlayers - 1 || s.seat === bestSeat.seat || s.seat === worstSeat.seat) {
-        svg += `<text x="${cx}" y="${y - 5}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#18181b">$${s.meanU.toFixed(1)}</text>`;
+      let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}">`;
+      for (let v = 0; v <= yMax; v += 15) {
+        svg += `<line x1="${pad.l}" y1="${sy(v)}" x2="${W - pad.r}" y2="${sy(v)}" stroke="${v === 0 ? "#a8a29e" : "#e4e1d8"}"/>`;
+        svg += `<text x="${pad.l - 6}" y="${sy(v) + 4}" text-anchor="end" font-size="11" fill="#78716c">$${v}</text>`;
       }
-      svg += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="11" fill="#52525b">${s.seat}</text>`;
+      refs.forEach((r) => {
+        svg += `<line x1="${pad.l}" y1="${sy(r.val)}" x2="${W - pad.r}" y2="${sy(r.val)}" stroke="${r.color}" stroke-width="1.5" stroke-dasharray="${r.dash}"/>`;
+      });
+
+      res.seats.forEach((s, i) => {
+        const y = Math.min(sy(s.meanU), pad.t + ch - 2);
+        const fill = s.seat === bestSeat.seat ? "#0f766e" : s.seat === worstSeat.seat ? "#c2410c" : "#1e3a5f";
+        svg += `<rect x="${cx(i) - bw / 2}" y="${y}" width="${bw}" height="${pad.t + ch - y}" rx="${Math.min(4, bw / 3)}" fill="${fill}"><title>Player ${s.seat}: $${cents(s.meanU)}</title></rect>`;
+      });
+
+      // Label every bar when they fit, in whole dollars if space is short; otherwise the best, worst, first and last.
+      const exact = gap >= 36;
+      const text = (s) => `$${s.meanU.toFixed(exact || gap < 24 ? 1 : 0)}`;
+      const shown = [];
+      (gap >= 24 ? res.seats : [bestSeat, worstSeat, res.seats[0], res.seats[nPlayers - 1]]).forEach((s) => {
+        if (gap >= 24 || shown.every((o) => Math.abs(o.seat - s.seat) * gap >= 36)) shown.push(s);
+      });
+      shown.forEach((s) => {
+        const half = text(s).length * 3.4;
+        const x = Math.max(pad.l + half, Math.min(W - half, cx(s.seat - 1)));
+        // A label can be wider than its bar, so clear the neighbors it reaches too.
+        const under = res.seats.filter((_, i) => Math.abs(cx(i) - x) < half + bw / 2);
+        svg += valueLabel(x, labelAbove(Math.min(...under.map((o) => sy(o.meanU))), refs.map((r) => sy(r.val))), text(s));
+      });
+
+      const step = Math.ceil(18 / gap);
+      res.seats.forEach((s, i) => {
+        if (i % step === 0) svg += `<text x="${cx(i)}" y="${H - 23}" text-anchor="middle" font-size="11.5" fill="#52525b">${s.seat}</text>`;
+      });
+      svg += `<text x="${pad.l + cw / 2}" y="${H - 5}" text-anchor="middle" font-size="11.5" fill="#78716c">Turn</text></svg>`;
+      return legendHtml(refs) + svg;
     });
-    svg += `<text x="${pad.l + cw / 2}" y="${H - 1}" text-anchor="middle" font-size="10.5" fill="#78716c">Turn</text>`;
-    svg += `</svg>`;
-    byId("lab-chart").innerHTML = svg;
 
     const regimeNote = `Player ${bestSeat.seat} does best ($${bestSeat.meanU.toFixed(2)} on average) and player ${worstSeat.seat} does worst ($${worstSeat.meanU.toFixed(2)}). ` +
       (alpha <= 0.3 ? "Tastes differ, so steals tend to move gifts to people who value them more." : alpha >= 0.7 ? "Tastes agree, so a steal mostly shifts value from one player to another." : "Tastes partly agree.");
@@ -329,7 +412,7 @@
       <th><span class="label-with-tip">Share of possible gain<span class="info-tip" tabindex="0" data-tip="0% matches handing out gifts at random. 100% matches the best possible way to hand them out.">?</span></span></th>
       <th>Steals</th><th>Envy %</th>
       <th>Player 1</th><th>Player 2</th><th>Player 8</th>
-      <th><span class="label-with-tip">Skipped good steals<span class="info-tip tip-left" tabindex="0" data-tip="Share of turns where the agent opened a gift although stealing would have earned over $0.50 more. We play out 25 continuations that know what the wrapped gifts are worth, so this judges with hindsight.">?</span></span></th>
+      <th><span class="label-with-tip">Skipped good steals<span class="info-tip tip-left" tabindex="0" data-tip="Of the turns where stealing would have earned over $0.50 more, the share where the agent opened a gift instead. We play out 25 continuations that know what the wrapped gifts are worth, so this judges with hindsight.">?</span></span></th>
       <th><span class="label-with-tip">Cost to the player<span class="info-tip tip-left" tabindex="0" data-tip="Average dollars the player gave up by skipping those steals. The same 25 continuations pick the steals and price them.">?</span></span></th>
       <th><span class="label-with-tip">Gain to others<span class="info-tip tip-left" tabindex="0" data-tip="Average dollars the other seven players gained when the player skipped those steals.">?</span></span></th>
       <th><span class="label-with-tip">Gain per steal<span class="info-tip tip-left" tabindex="0" data-tip="How much more the gift is worth to the player who steals it than to the player who loses it.">?</span></span></th>
@@ -339,7 +422,6 @@
     reg.rows.forEach((r, idx) => {
       const divider = idx === firstLlmIdx ? "divider" : "";
       const badge = r.group === "baseline" ? `<span class="tag base">Bot</span>` : `<span class="tag llm">Haiku 5.5</span>`;
-      const f = (v, pref = "", suff = "") => (v === null || v === undefined ? "—" : `${pref}${v}${suff}`);
       html += `<tr class="${divider}">
         <td>${badge} ${esc(r.label)}</td>
         <td>$${r.mean_usd.toFixed(2)}</td>
@@ -349,10 +431,10 @@
         <td>$${r.seat1.toFixed(2)}</td>
         <td>$${r.seat2.toFixed(2)}</td>
         <td>$${r.seat8.toFixed(2)}</td>
-        <td>${f(r.declined_pos_ev_pct, "", "%")}</td>
+        <td>${r.declined_pos_ev_pct === null ? "—" : r.declined_pos_ev_pct.toFixed(1) + "%"}</td>
         <td>${r.priv_tax_usd !== null ? "$" + r.priv_tax_usd.toFixed(2) : "—"}</td>
-        <td>${r.soc_ext_usd !== null ? (r.soc_ext_usd >= 0 ? "+" : "") + "$" + r.soc_ext_usd.toFixed(2) : "—"}</td>
-        <td>${r.alloc_per_steal !== null ? (r.alloc_per_steal >= 0 ? "+" : "") + "$" + r.alloc_per_steal.toFixed(2) : "—"}</td>
+        <td>${r.soc_ext_usd !== null ? fmtSignedUsd(r.soc_ext_usd) : "—"}</td>
+        <td>${r.alloc_per_steal !== null ? fmtSignedUsd(r.alloc_per_steal) : "—"}</td>
       </tr>`;
     });
     html += `</tbody></table>`;
@@ -594,34 +676,34 @@
   function renderVsBotsTable() {
     const rows = (DATA.study_v2.vs_bots || {})[activeRegime] || [];
     const reg = DATA.study_v2.regimes[activeRegime];
-    byId("vs-bots-regime-label").textContent = reg.label;
+    byId("vs-bots-regime-label").textContent = reg.label.charAt(0).toLowerCase() + reg.label.slice(1);
 
     const fmtCell = (c) => {
       const star = c.sig ? "*" : "";
       const color = c.sig ? (c.mean > 0 ? "var(--teal)" : "var(--coral)") : "var(--ink)";
       return `<td style="color:${color};font-weight:${c.sig ? 700 : 500};">
         ${fmtSignedUsd(c.mean)}${star}
-        <div style="font-size:10.5px;color:var(--ink-muted);font-weight:400;">[${c.lo >= 0 ? "+" : ""}${c.lo.toFixed(2)}, ${c.hi >= 0 ? "+" : ""}${c.hi.toFixed(2)}]</div>
+        <div style="font-size:10.5px;color:var(--ink-muted);font-weight:400;">${fmtInterval(c)}</div>
       </td>`;
     };
 
     let html = `<table><thead><tr>
       <th>Model and prompt</th>
+      <th>vs. steal above $30</th>
       <th>vs. my 2013 rule</th>
       <th>vs. Casselman's rule</th>
-      <th>vs. steal above $30</th>
       <th>vs. EB-OPT</th>
     </tr></thead><tbody>`;
     rows.forEach((r) => {
       html += `<tr>
         <td><strong>${esc(r.cond)}</strong></td>
+        ${fmtCell(r.fixed_mean)}
         ${fmtCell(r.naive_2013)}
         ${fmtCell(r.casselman_mean)}
-        ${fmtCell(r.fixed_mean)}
         ${fmtCell(r.eb_opt_prior)}
       </tr>`;
     });
-    html += `</tbody></table><div style="font-size:11px;color:var(--ink-muted);margin-top:4px;">*The 95% interval excludes zero.</div>`;
+    html += `</tbody></table><div class="table-note">My 2013 rule steals at random. Casselman's rule steals when the best open gift beats the average open gift. EB-OPT starts from the $30 average and adjusts as gifts open. *The 95% interval excludes zero.</div>`;
     byId("vs-bots-table").innerHTML = html;
   }
 
@@ -640,34 +722,37 @@
 
     // Zero-baseline grouped column chart by seat (Seat 1..8): LLM vs Casselman Bot
     const seats = ma.by_seat;
-    const W = 540, H = 220;
-    const pad = { l: 42, r: 16, t: 24, b: 32 };
-    const cw = W - pad.l - pad.r;
-    const ch = H - pad.t - pad.b;
-    const yMax = 50;
-    const groupW = cw / seats.length;
-    const bw = groupW * 0.34;
+    const SERIES = [
+      { key: "llm_usd", label: "Claude Haiku 5.5", color: "#c2410c" },
+      { key: "bot_usd", label: "Casselman's rule", color: "#1e3a5f" },
+    ];
+    drawAtWidth("mixed-arena-chart", (W) => {
+      const H = 230;
+      const pad = { l: 34, r: 4, t: 10, b: 40 };
+      const cw = W - pad.l - pad.r;
+      const ch = H - pad.t - pad.b;
+      const yMax = 50;
+      const sy = (v) => pad.t + ch * (1 - v / yMax);
+      const groupW = cw / seats.length;
+      const bw = Math.min(26, groupW * 0.36);
 
-    let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}">`;
-    for (let v = 0; v <= 50; v += 10) {
-      const y = pad.t + ch * (1 - v / yMax);
-      svg += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="${v === 0 ? "#a8a29e" : "#e4e1d8"}" stroke-dasharray="${v === 0 ? "" : "3 3"}"/>`;
-      svg += `<text x="${pad.l - 6}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="#78716c">$${v}</text>`;
-    }
-
-    seats.forEach((s, idx) => {
-      const gx = pad.l + groupW * idx + groupW / 2;
-      const hL = (s.llm_usd / yMax) * ch;
-      const hB = (s.bot_usd / yMax) * ch;
-      svg += `<rect x="${gx - bw - 1.5}" y="${pad.t + ch - hL}" width="${bw}" height="${hL}" rx="2.5" fill="#c2410c" opacity="0.9"/>`;
-      svg += `<rect x="${gx + 1.5}" y="${pad.t + ch - hB}" width="${bw}" height="${hB}" rx="2.5" fill="#1e3a5f" opacity="0.82"/>`;
-      svg += `<text x="${gx}" y="${H - 12}" text-anchor="middle" font-size="11" fill="#52525b">${s.seat}</text>`;
+      let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}">`;
+      for (let v = 0; v <= yMax; v += 10) {
+        svg += `<line x1="${pad.l}" y1="${sy(v)}" x2="${W - pad.r}" y2="${sy(v)}" stroke="${v === 0 ? "#a8a29e" : "#e4e1d8"}"/>`;
+        svg += `<text x="${pad.l - 6}" y="${sy(v) + 4}" text-anchor="end" font-size="11" fill="#78716c">$${v}</text>`;
+      }
+      seats.forEach((s, idx) => {
+        const gx = pad.l + groupW * idx + groupW / 2;
+        SERIES.forEach((m, k) => {
+          svg += `<rect x="${k ? gx + 1 : gx - bw - 1}" y="${sy(s[m.key])}" width="${bw}" height="${pad.t + ch - sy(s[m.key])}" rx="3" fill="${m.color}"/>`;
+        });
+        svg += `<text x="${gx}" y="${H - 23}" text-anchor="middle" font-size="11.5" fill="#52525b">${s.seat}</text>`;
+        const tip = `Turn ${s.seat}: ` + SERIES.map((m) => `${m.label} $${cents(s[m.key])}`).join(", ");
+        svg += `<rect x="${gx - groupW / 2}" y="${pad.t}" width="${groupW}" height="${ch}" fill="transparent"><title>${esc(tip)}</title></rect>`;
+      });
+      svg += `<text x="${pad.l + cw / 2}" y="${H - 5}" text-anchor="middle" font-size="11.5" fill="#78716c">Turn</text></svg>`;
+      return legendHtml(SERIES) + svg;
     });
-
-    svg += `<rect x="${pad.l}" y="6" width="10" height="10" rx="2" fill="#c2410c"/><text x="${pad.l + 14}" y="15" font-size="11" fill="#18181b">Claude Haiku 5.5</text>`;
-    svg += `<rect x="${pad.l + 130}" y="6" width="10" height="10" rx="2" fill="#1e3a5f"/><text x="${pad.l + 144}" y="15" font-size="11" fill="#18181b">Casselman's rule</text>`;
-    svg += `</svg>`;
-    byId("mixed-arena-chart").innerHTML = svg;
   }
 
   function renderOpusScaling() {
@@ -679,18 +764,19 @@
     const hl = os.haiku_logit;
 
     const det = os.opus_vs_haiku_detail || {};
-    byId("opus-scaling-kpis").innerHTML = `
-      <div class="kpi"><div class="kpi-label">Opus minus Haiku, all games</div><div class="kpi-value" style="font-size:20px;">${fmtSignedUsd(all.vs_haiku.mean)}</div><div class="kpi-sub">95% CI [${all.vs_haiku.lo}, +${all.vs_haiku.hi}]</div></div>
+    const kpis = byId("opus-scaling-kpis");
+    kpis.className = "grid-3";
+    kpis.innerHTML = `
+      <div class="kpi"><div class="kpi-label">Opus minus Haiku, all games</div><div class="kpi-value" style="font-size:20px;">${fmtSignedUsd(all.vs_haiku.mean)}</div><div class="kpi-sub">95% CI ${fmtInterval(all.vs_haiku)}</div></div>
       <div class="kpi navy"><div class="kpi-label">Opus minus Haiku, tastes agree</div><div class="kpi-value" style="font-size:20px;">${fmtSignedUsd(high.vs_haiku.mean)}</div><div class="kpi-sub">${det.high_exact_ties ?? 9} of 15 games tie exactly</div></div>
       <div class="kpi teal"><div class="kpi-label">Extra for a final steal</div><div class="kpi-value" style="font-size:20px;">${fmtSignedUsd(ol.freeze_lock_premium_usd)}</div><div class="kpi-sub">Opus. Haiku: ${fmtSignedUsd(hl.freeze_lock_premium_usd)}. The prompt mentions final steals.</div></div>
-      <div class="kpi amber"><div class="kpi-label">Weight on open gifts</div><div class="kpi-value" style="font-size:20px;">${ol.empirical_mean_adaptation_weight.toFixed(2)}</div><div class="kpi-sub">Opus barely updates from open gifts</div></div>
     `;
 
     const regKeys = ["all", "low_consensus", "high_consensus"];
     const fmtDiff = (d) => {
       const star = d.sig ? "*" : "";
       const col = d.sig ? (d.mean > 0 ? "var(--teal)" : "var(--coral)") : "var(--ink)";
-      return `<td style="color:${col};font-weight:${d.sig ? 700 : 500};">${fmtSignedUsd(d.mean)}${star} <span style="font-size:10.5px;color:var(--ink-muted);font-weight:400;">[${d.lo >= 0 ? "+" : ""}${d.lo}, ${d.hi >= 0 ? "+" : ""}${d.hi}]</span></td>`;
+      return `<td style="color:${col};font-weight:${d.sig ? 700 : 500};">${fmtSignedUsd(d.mean)}${star} <span style="font-size:10.5px;color:var(--ink-muted);font-weight:400;">${fmtInterval(d)}</span></td>`;
     };
 
     let html = `<table><thead><tr>
@@ -1175,7 +1261,7 @@
       `Return JSON: {"action": "open" | "steal", "gift_id": <int or null>, "table_talk": "<1 natural spoken sentence>", "private_thought": "<1-2 honest private sentences>"}`;
 
     return {
-      meta: `Reconstructed prompt · ${game.model} · ${useCues ? "office party prompt, wrapping clues (wrapped gifts shown in gift-ID order)" : "office party prompt, identical boxes"}`,
+      meta: `Reconstructed prompt · ${game.model} · ${useCues ? "coworker prompt, wrapping clues (wrapped gifts shown in gift-ID order)" : "coworker prompt, identical boxes"}`,
       system,
       user,
     };
@@ -1208,7 +1294,7 @@
 
       const sel = byId("replay-select");
       sel.innerHTML = activePackGames
-        .map((g, i) => `<option value="${i}">${esc(g.label || g.title)}</option>`)
+        .map((g, i) => `<option value="${i}">${esc(plainLabel(g.label || g.title))}</option>`)
         .join("");
       renderReplayFrame();
     } catch (err) {
@@ -1433,11 +1519,11 @@
     const total = events.length;
     const showXray = byId("replay-xray").checked;
 
-    byId("replay-subtitle").textContent = `${game.subtitle} · Model: ${game.model}`;
+    byId("replay-subtitle").textContent = `${plainLabel(game.subtitle)} · Model: ${game.model}`;
     const scrub = byId("replay-scrubber");
     scrub.max = total;
     scrub.value = curStep;
-    byId("replay-step-label").textContent = `Turn ${curStep} / ${total}`;
+    byId("replay-step-label").textContent = `Move ${curStep} / ${total}`;
 
     // Reconstruct table state up to curStep (including P1 bonus swap on Round 9)
     const seatGift = new Array(8).fill(null);
@@ -1474,7 +1560,7 @@
       const isBonus = ev.round > 8;
       const badge =
         ev.action === "steal"
-          ? `<span class="tag steal">${isBonus ? "P1 Bonus Swap" : `Steal ${ev.steal_count}/3`}</span>${ev.froze ? ' <span class="tag frozen">Frozen Forever</span>' : ""}`
+          ? `<span class="tag steal">${isBonus ? "Swapped" : `Steal ${ev.steal_count}/3`}</span>${ev.froze ? ' <span class="tag frozen">Frozen Forever</span>' : ""}`
           : ev.action === "keep"
           ? `<span class="tag base">Kept Gift</span>`
           : `<span class="tag open">Unwrapped</span>`;
@@ -1482,7 +1568,7 @@
         ev.action === "steal"
           ? `<strong>${esc(actorObj.name)}</strong> (${esc(actorObj.role)}) ${isBonus ? "swapped for" : "stole"} <strong>${esc(giftObj.name)}</strong> (worth <strong>$${ev.val.toFixed(1)}</strong> to them) from <strong>${esc(game.seats[activeVictim].name)}</strong> (${esc(game.seats[activeVictim].role)})`
           : ev.action === "keep"
-          ? `<strong>${esc(actorObj.name)}</strong> (${esc(actorObj.role)}) declined the final bonus swap and kept <strong>${esc(giftObj.name)}</strong> (worth <strong>$${ev.val.toFixed(1)}</strong>)`
+          ? `<strong>${esc(actorObj.name)}</strong> (${esc(actorObj.role)}) declined the last swap and kept <strong>${esc(giftObj.name)}</strong> (worth <strong>$${ev.val.toFixed(1)}</strong>)`
           : `<strong>${esc(actorObj.name)}</strong> (${esc(actorObj.role)}) unwrapped <strong>${esc(giftObj.name)}</strong> (worth <strong>$${ev.val.toFixed(1)}</strong> to them)`;
 
       const promptObj = reconstructRawPrompt(game, curStep - 1);
@@ -1502,7 +1588,7 @@
 
       spot.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-          <span class="tag base">${isBonus ? "Bonus Turn" : `Round ${ev.round}`}</span>
+          <span class="tag base">${isBonus ? "Last swap" : `Round ${ev.round}`}</span>
           ${badge}
           <button class="prompt-peek-btn ${showRawPrompt ? "open" : ""}" id="toggle-raw-prompt" title="Show the reconstructed system + user prompt for this agent's turn">
             ${showRawPrompt ? "Hide Prompt" : "View Prompt"}
@@ -1571,10 +1657,8 @@
           <div class="seat-gift-row">
             ${gImg}
             <div style="flex:1;min-width:0;">
-              <div style="font-weight:600;font-size:12px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;">${esc(shortGiftName(g.name))}</div>
-              <div style="margin-top:3px;display:flex;justify-content:space-between;align-items:center;font-family:var(--font-mono);font-size:11px;">
-                <span><strong>$${val.toFixed(0)}</strong></span>${stBadge}
-              </div>
+              <div class="seat-gift-name">${esc(shortGiftName(g.name))}</div>
+              <div class="seat-gift-meta"><strong>$${val.toFixed(0)}</strong>${stBadge}</div>
             </div>
           </div>
         </div>`;
@@ -1584,8 +1668,8 @@
         <div class="seat-head">
           ${avatarHtml(s.name, s.seat)}
           <div style="min-width:0;">
-            <div class="seat-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">S${s.seat} · ${esc(s.name)}</div>
-            <div class="seat-role" style="margin-bottom:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.role)}</div>
+            <div class="seat-name">${esc(s.name)}</div>
+            <div class="seat-role in-head">${s.name === `Player ${s.seat}` ? "" : `Seat ${s.seat} · `}${esc(s.role)}</div>
           </div>
         </div>
         ${giftHtml}
@@ -1640,7 +1724,7 @@
           const my = (sy + ey) / 2;
           const cx = mx * 0.8 + 500 * 0.2;
           const cy = my * 0.8 + 305 * 0.2;
-          const lbl = ev.round > 8 ? "P1 SWAP" : ev.froze ? "FROZEN 3/3" : `STEAL ${ev.steal_count}/3`;
+          const lbl = ev.round > 8 ? "LAST SWAP" : ev.froze ? "FROZEN 3/3" : `STEAL ${ev.steal_count}/3`;
           arrowSvg += `<path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="#c2410c" stroke-width="3.2" marker-end="url(#arr-coral)"/>`;
           const lx = 0.25 * sx + 0.5 * cx + 0.25 * ex;
           const ly = 0.25 * sy + 0.5 * cy + 0.25 * ey;
@@ -1941,9 +2025,9 @@
           st.owner[bestG] = 0;
           st.owner[p1g] = victim;
           st.steals[bestG] += 1;
-          st.log.push(`Bonus Turn: ${st.seatNames[0]} swapped with ${st.seatNames[victim]} for ${st.gifts[bestG].name}!`);
+          st.log.push(`Last swap: ${st.seatNames[0]} swapped with ${st.seatNames[victim]} for ${st.gifts[bestG].name}!`);
         } else {
-          st.log.push(`Bonus Turn: ${st.seatNames[0]} kept ${st.gifts[p1g].name}.`);
+          st.log.push(`Last swap: ${st.seatNames[0]} kept ${st.gifts[p1g].name}.`);
         }
         st.done = true;
       }
@@ -1961,9 +2045,9 @@
         st.owner[gid] = 0;
         st.owner[p1g] = victim;
         st.steals[gid] += 1;
-        st.log.push(`Bonus Turn: You swapped with ${st.seatNames[victim]} for ${st.gifts[gid].name}!`);
+        st.log.push(`Last swap: You swapped with ${st.seatNames[victim]} for ${st.gifts[gid].name}!`);
       } else {
-        st.log.push(`Bonus Turn: You kept ${st.gifts[p1g].name}.`);
+        st.log.push(`Last swap: You kept ${st.gifts[p1g].name}.`);
       }
       st.done = true;
       renderPlayArena();
@@ -1998,6 +2082,37 @@
     advanceBotsUntilHuman();
   }
 
+  // The hint line above the player's choices. It follows Casselman's rule, as the seven bots do:
+  // steal when the best gift you can take is worth more to you than the average open gift.
+  function playHint(st, s, stealable, opened) {
+    const usd = (v) => `$${Number.isInteger(v) ? v : v.toFixed(2)}`;
+    const name = st.seatNames[s].replace(/^You \((.+)\)$/, "$1");
+    const bestG = stealable.length ? stealable.reduce((a, b) => (st.U[s][b] > st.U[s][a] ? b : a)) : -1;
+
+    if (st.inP1Bonus) {
+      const mine = st.owner.indexOf(s);
+      const swap = bestG >= 0 && st.U[s][bestG] > st.U[s][mine];
+      return (
+        `Last swap, ${name} (seat ${s + 1}). You hold the ${st.gifts[mine].name}, worth ${usd(st.U[s][mine])} to you. ` +
+        (swap ? `Hint: swap it for the ${st.gifts[bestG].name}, worth ${usd(st.U[s][bestG])} to you.` : "Hint: keep it. No gift you can take is worth more to you.")
+      );
+    }
+
+    const lead = `Your turn, ${name} (seat ${s + 1}, round ${st.round + 1} of 8). `;
+    if (!opened.length) return lead + "No gifts are open yet, so open a wrapped one.";
+    const meanOpen = opened.reduce((acc, g) => acc + st.U[s][g], 0) / opened.length;
+    if (bestG >= 0 && st.U[s][bestG] > meanOpen) {
+      return (
+        lead +
+        `Hint: steal the ${st.gifts[bestG].name}. It's worth ${usd(st.U[s][bestG])} to you, and the open gifts average ${usd(meanOpen)}.` +
+        (st.steals[bestG] === 2 ? " This would be its third steal, so nobody could take it from you." : "")
+      );
+    }
+    if (bestG < 0) return lead + "Hint: open a wrapped gift. You can't steal any of the open gifts right now.";
+    if (opened.length === 1) return lead + "Hint: open a wrapped gift. Only one gift is open, so it can't beat the average open gift.";
+    return lead + `Hint: open a wrapped gift. The best gift you can steal is worth ${usd(st.U[s][bestG])} to you, which doesn't beat the open gifts' average of ${usd(meanOpen)}.`;
+  }
+
   function renderPlayArena() {
     const st = playState;
     const el = byId("play-arena");
@@ -2026,24 +2141,13 @@
 
       html += `<div class="callout" style="margin-top:12px;">
         <strong>Game Over!</strong> You walked away with <strong>${esc(st.gifts[myGift].name)}</strong>, worth <strong>$${myVal}</strong> to you
-        (Rank <strong>#${myRank}</strong> of 8). Table average: <strong>$${gameMean.toFixed(2)}</strong> (captured <strong>${surplus.toFixed(1)}%</strong> of the surplus from random $${randMean.toFixed(2)} to Hungarian optimum $${optMean.toFixed(2)}).
+        (Rank <strong>#${myRank}</strong> of 8). Table average: <strong>$${gameMean.toFixed(2)}</strong>, <strong>${surplus.toFixed(1)}%</strong> of the way from random gifts ($${randMean.toFixed(2)}) to the best possible ($${optMean.toFixed(2)}).
       </div>`;
     } else {
       const hasOpened = opened.length > 0;
       const meanOpen = hasOpened ? opened.reduce((acc, g) => acc + st.U[s][g], 0) / opened.length : null;
       const unopenedLeft = 8 - st.pileIdx;
-      const bestG = stealable.length ? stealable.reduce((a, b) => (st.U[s][b] > st.U[s][a] ? b : a)) : -1;
-      const hint = st.inP1Bonus
-        ? `Bonus swap turn! Your current gift is worth $${st.U[s][st.owner.indexOf(s)]}.`
-        : !hasOpened
-        ? `No gifts opened yet — unwrap the first mystery box (${unopenedLeft} remaining).`
-        : bestG >= 0 && st.U[s][bestG] > meanOpen
-        ? `Casselman (strict >) hint: Steal ${st.gifts[bestG].name} ($${st.U[s][bestG]} > opened avg $${meanOpen.toFixed(1)})${st.steals[bestG] === 2 ? " — BONUS: 3rd steal FREEZES it!" : "."}`
-        : `Casselman (strict >) hint: Open a mystery gift (${unopenedLeft} left; opened avg is $${meanOpen.toFixed(1)}${opened.length === 1 ? " — strict > never steals on Round 2" : ""}).`;
-
-      html += `<div class="callout navy" style="margin-top:12px;">
-        <strong>Your Turn (${esc(st.seatNames[s])}, Seat ${s + 1} · Round ${st.inP1Bonus ? "Final Bonus" : st.round + 1 + "/8"}):</strong> ${esc(hint)}
-      </div>`;
+      html += `<div class="callout navy" style="margin-top:12px;">${esc(playHint(st, s, stealable, opened))}</div>`;
 
       html += `<div class="play-grid">`;
       if (st.inP1Bonus) {
@@ -2089,10 +2193,8 @@
           <div class="seat-gift-row">
             <img class="gift-thumb" src="assets/gifts/gift_${g}.webp" alt="${esc(st.gifts[g].name)}" />
             <div style="flex:1;min-width:0;">
-              <div style="font-weight:600;font-size:12px;line-height:1.25;">${esc(shortGiftName(st.gifts[g].name))}</div>
-              <div style="margin-top:4px;display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px;">
-                <span>To you: $${st.U[s][g]}</span>${lock}
-              </div>
+              <div class="seat-gift-name">${esc(shortGiftName(st.gifts[g].name))}</div>
+              <div class="seat-gift-meta"><span>To you: $${st.U[s][g]}</span>${lock}</div>
             </div>
           </div>
         </div>`;
@@ -2138,4 +2240,5 @@
   initStudy();
   initReplay();
   initPlay();
+  document.querySelectorAll(".table-wrap").forEach(cueSidewaysScroll);
 })();

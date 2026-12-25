@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>How fair is White Elephant? Your turn matters more than your title — Max Ghenis</title>
-  <meta name="description" content="Watch AI agents play 558 games of White Elephant, play a round yourself, and see why going last pays off and the VP gets no special treatment." />
+  <meta name="description" content="Watch AI agents play 558 games of White Elephant, play a round yourself, and see why going last pays off and what happens to the VP." />
   <link rel="canonical" href="https://maxghenis.com/white-elephant/" />
   <meta property="og:title" content="How fair is White Elephant? Your turn matters more than your title" />
-  <meta property="og:description" content="Watch AI agents play 558 games of White Elephant, play a round yourself, and see why going last pays off and the VP gets no special treatment." />
+  <meta property="og:description" content="Watch AI agents play 558 games of White Elephant, play a round yourself, and see why going last pays off and what happens to the VP." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://maxghenis.com/white-elephant/" />
   <meta property="og:image" content="https://maxghenis.com/white-elephant/og-card-v3.png" />
@@ -16,7 +16,7 @@
   <meta property="og:image:alt" content="How fair is White Elephant? Your turn matters more than your title. Eight coworkers sit around a table of gifts." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="How fair is White Elephant? Your turn matters more than your title" />
-  <meta name="twitter:description" content="Watch AI agents play 558 games of White Elephant, play a round yourself, and see why going last pays off and the VP gets no special treatment." />
+  <meta name="twitter:description" content="Watch AI agents play 558 games of White Elephant, play a round yourself, and see why going last pays off and what happens to the VP." />
   <meta name="twitter:image" content="https://maxghenis.com/white-elephant/og-card-v3.png" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Crect x='7' y='13' width='18' height='13' rx='2' fill='%23faf9f6'/%3E%3Crect x='14.5' y='13' width='3' height='13' fill='%23c2410c'/%3E%3Crect x='5.5' y='9' width='21' height='4.5' rx='1.5' fill='%23faf9f6'/%3E%3Crect x='14.5' y='9' width='3' height='4.5' fill='%23c2410c'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
@@ -32,7 +32,7 @@
       </div>
       <h1>How fair is White Elephant?</h1>
       <p class="subtitle">
-        Your turn matters more than your title. In games between AI agents, the last of eight players finishes with a gift worth about $16 more to them than the first player's. The agents take the VP's gift as readily as anyone else's, unless the prompt tells them to weigh social awkwardness.
+        Your turn matters more than your title. With a neutral prompt, the last of eight AI agents finishes with a gift worth about $16 more to them than the first player's, and agents steal from the VP as readily as from a colleague. With a prompt written to sound like an office party, they spare the VP.
       </p>
     </header>
 
@@ -90,7 +90,7 @@
 
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
             <input type="range" id="replay-scrubber" min="0" max="1" value="0" style="flex:1;" />
-            <span class="control-val" id="replay-step-label" style="min-width:95px;text-align:right;">Turn 0 / 0</span>
+            <span class="control-val" id="replay-step-label" style="min-width:95px;text-align:right;">Move 0 / 0</span>
           </div>
 
           <div class="event-spotlight" id="replay-spotlight"></div>
@@ -124,7 +124,7 @@
             <div>
               <h2>Play an 8-player office White Elephant</h2>
               <p class="card-desc" style="margin-bottom:0;">
-                Eight real gifts, each worth about $30. Gemini 4 Helium set what each one is worth to each coworker. Pick your seat and play against seven bots that steal whenever the best open gift beats the average open gift.
+                Eight real gifts that each cost about $30. Gemini 4 Helium set what each one is worth to each coworker. Pick your seat and play against seven bots that steal whenever the best open gift beats the average open gift.
               </p>
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
@@ -161,32 +161,32 @@
         </p>
         <div class="chart-box" id="turn-chart"></div>
         <p class="card-desc" style="margin-top:12px;margin-bottom:0;">
-          No gift can change hands twice in a round, and the game ends with the last player's round, so the last player keeps whatever they steal. Simple bots playing the same 30 games produce a $17 gap.
+          A player who loses a gift moves again right away, and the round ends when someone opens a wrapped gift. The last player chooses among seven open gifts, while the first player has none to choose from. No gift can change hands twice in a round, either, so the last player keeps whatever they steal. Simple bots playing the same 30 games produce a $17 gap.
         </p>
       </div>
 
       <div class="card">
-        <h2>The VP gets no special treatment, unless the prompt brings up awkwardness</h2>
+        <h2>With a neutral prompt, agents steal from the VP too. A social prompt changes that.</h2>
         <p class="card-desc">
-          Each model faced the same 300 decisions with three different people holding the best gift. Only the job titles moved. The neutral prompt lists the titles and says nothing about them. The social prompt asks players to weigh a gift against "social awkwardness, fairness, and not coming across as ruthless" and calls the VP a "skip-level boss."
+          Each model faced the same 300 decisions with three different people holding the best gift. Only the job titles moved. The neutral prompt lists the titles and says nothing about them. The social prompt asks them to play like real coworkers at a holiday party, to weigh a gift against "social awkwardness, fairness, and not coming across as ruthless" and calls the VP a "skip-level boss."
         </p>
         <div class="chart-box" id="title-chart"></div>
         <p class="card-desc" style="margin-top:12px;margin-bottom:0;">
-          In every decision, the best gift was worth more than $30 to a mid-level player. With the neutral prompt, both models took it almost every time, so a slight reluctance could escape this test. The two prompts differ in several lines, so the comparison doesn't show which words made the difference.
+          In every decision, the best gift was worth more than $30 to a mid-level player. With the neutral prompt, both models took it almost every time, so the test could miss a slight reluctance. In closer calls from the full games, with a best gift worth $24 to $36, agents took it from the VP in 31 of 56 decisions (55%) and from others in 361 of 567 (64%), a gap that could be chance. The two prompts differ in several lines, so the comparison doesn't show which words made the difference.
         </p>
       </div>
 
       <div class="card">
-        <h2>One rule does as well as the models: steal anything worth more than $30</h2>
+        <h2>Tables that follow one rule do as well as tables of models: steal anything worth more than $30</h2>
         <p class="card-desc">
-          The average gift is worth $30. With the neutral prompt, Haiku made the choice this rule makes on 95% of its turns and Luna on 97%, though the prompt never mentions the rule. Tables of either model finished within 25 cents per player of tables that followed it.
+          The average gift is worth $30. With the neutral prompt, Haiku made the choice this rule makes on 95% of its turns and Luna on 97%, though the prompt never mentions the rule. Tables of either model finished within 25 cents per player of tables that followed it. No game seated the rule against a model, so this doesn't show which would win head to head.
         </p>
         <div class="grid-2">
           <div>
             <h3>Models against simple rules: <span id="vs-bots-regime-label">all 30 games</span></h3>
             <div class="table-wrap" id="vs-bots-table"></div>
             <p class="card-desc" style="margin-top:12px;margin-bottom:0;">
-              Dollars per player that a table of each model gains or loses against a table of each bot, with 95% confidence intervals. The maximize prompt tells players that the dollar value of their gift is all that matters.
+              Dollars per player that a table of each model gains or loses against a table of each bot, with 95% bootstrap intervals. The maximize prompt tells players that the dollar value of their gift is all that matters.
             </p>
           </div>
           <div>
@@ -198,14 +198,14 @@
       </div>
 
       <div class="card">
-        <h2>The rule also leads strategies from four earlier studies</h2>
+        <h2>The rule ranks ahead of the strategies from four earlier studies</h2>
         <p class="card-desc">
-          Nine strategies share tables in 27,000 simulated games, set up to match
+          Nine strategies share tables in 27,000 simulated games, modeled on
           <a href="https://link.springer.com/chapter/10.1007/978-3-642-13122-6_23" target="_blank" rel="noopener">Ghosh and Mahdian (2010)</a>,
           <a href="https://www.r-bloggers.com/2013/12/how-fair-is-white-elephant/" target="_blank" rel="noopener">Ghenis (2013)</a>,
           <a href="https://github.com/BenCasselman/YankeeSwap" target="_blank" rel="noopener">Casselman (2015)</a> and
           <a href="https://arxiv.org/abs/2604.05219" target="_blank" rel="noopener">Quigley (2026)</a>.
-          Stealing whenever the best gift beats the known average earns an average rank of 3.00 (95% CI: 2.67 to 4.00). EB-OPT, a rule that also learns from the gifts already open, earns 3.67 (2.83 to 4.50). Only an oracle that sees inside the wrapped gifts ranks higher.
+          Stealing whenever the best gift beats the known average earns an average rank of 3.00 (95% CI: 2.67 to 4.00). EB-OPT, a rule that also learns from the gifts already open, earns 3.67 (2.83 to 4.50). With 12 fresh sets of random draws, those two swap places from set to set, and both stay ahead of the published strategies. Only an oracle that knows the average value of the wrapped gifts ranks higher.
         </p>
         <div class="table-wrap" id="lit-benchmark-table"></div>
       </div>
@@ -214,7 +214,7 @@
         <summary style="font-weight:700;font-size:17px;color:var(--ink);list-style:revert;cursor:pointer;">Does a more expensive model play better?</summary>
         <div style="margin-top:14px;">
           <p class="card-desc">
-            Tables of Claude Opus 5.5 averaged $0.12 more per player than tables of Claude Haiku 5.5 in the same 30 games (95% CI: <span style="white-space:nowrap">−$0.22 to +$0.53</span>), at about 29 times the estimated cost. Both were told to maximize the value of their gift.
+            Tables of Claude Opus 5.5 averaged $0.12 more per player than tables of Claude Haiku 5.5 in the same 30 games (95% CI: <span style="white-space:nowrap">−$0.22 to +$0.53</span>), at an estimated 29 times the cost. Both were told to maximize the value of their gift.
           </p>
           <div class="grid-4" id="opus-scaling-kpis" style="margin-bottom:14px;"></div>
           <div class="table-wrap" id="opus-scaling-table"></div>
@@ -231,8 +231,8 @@
           <div class="controls-row" style="margin-top:14px;">
             <div class="seg-group" id="study-regime-seg">
               <button class="seg-btn active" data-regime="all">All 30 games</button>
-              <button class="seg-btn" data-regime="low_consensus">Tastes differ (α=0.25)</button>
-              <button class="seg-btn" data-regime="high_consensus">Tastes agree (α=0.75)</button>
+              <button class="seg-btn" data-regime="low_consensus">Tastes differ</button>
+              <button class="seg-btn" data-regime="high_consensus">Tastes agree</button>
             </div>
           </div>
           <div class="table-wrap" id="study-table-wrap"></div>
@@ -243,7 +243,7 @@
         <summary style="font-weight:700;font-size:17px;color:var(--ink);list-style:revert;cursor:pointer;">How do Gemini and Claude play with real gifts and personalities?</summary>
         <div style="margin-top:14px;">
           <p class="card-desc">
-            Gemini 4 Helium and Claude Haiku 5.5 each played 24 games as eight named coworkers with real gifts. Their prompt describes each coworker and asks them to weigh social awkwardness.
+            Gemini 4 Helium and Claude Haiku 5.5 each played 24 games with real gifts. In 16 of them, the coworker prompt describes each coworker and asks them to weigh social awkwardness. In the other 8, the maximize prompt tells anonymous players to go for value.
           </p>
           <div class="table-wrap" id="pilot-compare-table"></div>
         </div>
@@ -269,7 +269,7 @@
 
           <div class="control-block">
             <div class="control-header">
-              <span class="label-with-tip">Consensus weight (α)
+              <span class="label-with-tip">How much tastes agree
                 <span class="info-tip tip-right" tabindex="0" data-tip="How much players agree on gift quality: U_ij = $60 · (α·gift_quality + (1−α)·personal_taste). At 0, everyone wants different gifts. At 1, everyone wants the same ones.">?</span>
               </span>
               <span class="control-val" id="lab-alpha-val">0.50</span>
@@ -367,8 +367,8 @@
           <div>
             <h2>The 2013 simulation, with and without its bugs</h2>
             <p class="card-desc" style="margin-bottom:0;">
-              My <a href="https://www.r-bloggers.com/2013/12/how-fair-is-white-elephant/" target="_blank" rel="noopener">December 2013 post</a> reported that the last of six players was 3.2% more likely than the others to get their favorite gift. Two bugs in the
-              <a href="https://github.com/analyzestuff/posts/blob/master/white_elephant/white_elephant.R" target="_blank" rel="noopener">R script</a> hid most of the advantage: with both fixed, the last player gets their favorite 70% of the time and the others average 20%. Switch between the versions, and compare them with
+              My <a href="https://www.r-bloggers.com/2013/12/how-fair-is-white-elephant/" target="_blank" rel="noopener">December 2013 post</a> reported that the last of six players was 3.2% more likely than the others to get their favorite gift. The post did find that the last player does best. Two bugs in the
+              <a href="https://github.com/analyzestuff/posts/blob/master/white_elephant/white_elephant.R" target="_blank" rel="noopener">R script</a> hid the size of that edge. With both fixed, the last player gets their favorite 70% of the time and the others average 20%. Switch between the versions, and compare them with
               <a href="https://github.com/BenCasselman/YankeeSwap" target="_blank" rel="noopener">Ben Casselman's rule</a>.
             </p>
           </div>
@@ -396,7 +396,7 @@
           <div class="bug-item">
             <h3>1. Ranks attached to the wrong gifts</h3>
             <p style="margin:0;font-size:13.5px;color:var(--ink-secondary);">
-              <code>RankMap()</code> returned a table with rows and columns swapped, so the script paired player <em>p</em>'s gift <em>g</em> with player <em>g</em>'s rank of gift <em>p</em>. That hid most of the last player's edge.
+              <code>RankMap()</code> returned a table with rows and columns swapped, so the script paired player <em>p</em>'s gift <em>g</em> with player <em>g</em>'s rank of gift <em>p</em>. That hid how often the last player got their favorite gift.
             </p>
           </div>
           <div class="bug-item">

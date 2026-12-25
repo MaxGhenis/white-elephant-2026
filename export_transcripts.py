@@ -42,8 +42,8 @@ CONDITION_LABELS = {
     "numeric_p1bonus": "maximize prompt, Player 1 gets a last swap",
 }
 PILOT_MODE_LABELS = {
-    "llm_party": "office party prompt, identical boxes",
-    "llm_party_cues": "office party prompt, wrapping clues",
+    "llm_party": "coworker prompt, identical boxes",
+    "llm_party_cues": "coworker prompt, wrapping clues",
     "llm_numeric": "maximize prompt",
 }
 HAIKU, LUNA, OPUS, HELIUM = "Claude Haiku 5.5", "GPT-6 Luna", "Claude Opus 5.5", "Gemini 4 Helium"
