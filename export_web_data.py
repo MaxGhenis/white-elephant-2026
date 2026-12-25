@@ -7,13 +7,16 @@ Every section is computed from source JSONs/simulations — no hardcoded key_sta
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 import numpy as np
+from scipy import stats
 
 from audit_2013 import generate_2013_utility_matrix, play_2013_buggy
 from baselines import make_policy
 from bayesian_strategies import make_eb_opt_policy
 from engine import GameRules, compute_ranks, evaluate_game, hungarian_optimal_mean, play_game
+from export_transcripts import CONDITION_LABELS, SOCIAL_TITLES, cap, pack_manifest
 from personas import GIFTS, PERSONAS
 from stats_utils import paired_bootstrap_ci
 
@@ -21,19 +24,79 @@ ROOT = Path(__file__).resolve().parent
 STUDY_DIR = ROOT / "study_v2"
 WEB_DIR = ROOT / "web"
 
-TRANSCRIPT_PACKS = [
-    ("pilot_helium", "Gemini 4 Helium — Real-gift office party (24 games)", "transcripts/pilot_helium.json", 24),
-    ("pilot_haiku", "Claude Haiku 5.5 — Real-gift office party (24 games)", "transcripts/pilot_haiku.json", 24),
-    ("v2_mixed_arena", "4v4 same-table arena: Claude Haiku 5.5 vs. Casselman (60 games)", "transcripts/v2_mixed_arena.json", 60),
-    ("v2_opus55_numeric", "Claude Opus 5.5 — Numeric baseline (30 games)", "transcripts/v2_opus55_numeric.json", 30),
-    ("v2_gpt6luna", "OpenAI GPT-6 Luna — Numeric & workplace hierarchy (60 games)", "transcripts/v2_gpt6luna.json", 60),
-    ("v2_social_hierarchy", "Claude Haiku 5.5 — Seniority deference & workplace titles (30 games)", "transcripts/v2_social_hierarchy.json", 30),
-    ("v2_social_talk", "Claude Haiku 5.5 — Office party with table talk (30 games)", "transcripts/v2_social_talk.json", 30),
-    ("v2_social_only", "Claude Haiku 5.5 — Office-party framing (30 games)", "transcripts/v2_social_only.json", 30),
-    ("v2_numeric_base", "Claude Haiku 5.5 — Numeric baseline (30 games)", "transcripts/v2_numeric_base.json", 30),
-    ("v2_social_p1bonus", "Claude Haiku 5.5 — Office party + Player 1 final turn (30 games)", "transcripts/v2_social_p1bonus.json", 30),
-    ("v2_numeric_p1bonus", "Claude Haiku 5.5 — Numeric + Player 1 final turn (30 games)", "transcripts/v2_numeric_p1bonus.json", 30),
-]
+# Plain names for the LLM rows of the all-LLM vs. all-bot table.
+VS_BOTS_LABELS = {
+    "Claude Haiku 5.5 — Numeric": "Claude Haiku 5.5: maximize prompt",
+    "Claude Haiku 5.5 — Social": "Claude Haiku 5.5: social prompt",
+    "Claude Haiku 5.5 — Talk": "Claude Haiku 5.5: social prompt, table talk",
+    "Claude Haiku 5.5 — Titles": "Claude Haiku 5.5: social prompt, job titles",
+    "Claude Opus 5.5 — Numeric": "Claude Opus 5.5: maximize prompt",
+    "OpenAI GPT-6 Luna — Numeric": "GPT-6 Luna: maximize prompt",
+}
+
+BOTS = ["naive_2013", "ghosh_mahdian", "casselman_mean", "fixed_mean", "eb_opt_prior"]
+REGIME_SLICES = {"all": slice(0, 30), "low_consensus": slice(0, 15), "high_consensus": slice(15, 30)}
+
+
+def round_half_away(x: float, nd: int) -> float:
+    """Round half away from zero. The small nudge treats 0.0949999999999997 as the tie it stands for."""
+    scale = 10**nd
+    return math.copysign(math.floor(abs(x) * scale + 0.5 + 1e-7) / scale, x)
+
+
+def round_floats(node, nd: int = 6):
+    """Every float in the payload at nd decimals, so no raw floating-point tail reaches the page."""
+    if isinstance(node, float):
+        return round_half_away(node, nd) if math.isfinite(node) else node
+    if isinstance(node, dict):
+        return {k: round_floats(v, nd) for k, v in node.items()}
+    if isinstance(node, (list, tuple)):
+        return [round_floats(v, nd) for v in node]
+    return node
+
+
+def vs_bots_rows(bot_u: dict[str, np.ndarray], ckpts: dict[str, dict], opus_games: list[dict], verified: dict) -> dict[str, list[dict]]:
+    """Each model's tables minus each bot's tables in the same games. The neutral-prompt rows lead.
+    The bot games, paired bootstrap and t-test match compute_verified_stats.py, which rounds to
+    cents; this keeps 6 decimals so the page rounds once. The other rows must agree with it."""
+    neutral = [json.loads(line) for line in (ROOT / "study_neutral" / "games.jsonl").read_text().splitlines()]
+    luna = json.loads((STUDY_DIR / "ckpt_gpt6luna_numeric_base_15x2.json").read_text())["games"]
+
+    def neutral_games(m: str) -> list[dict]:
+        return [r["game"] for r in neutral if (r["m"], r["cond"]) == (m, "neutral_titles")]
+
+    sources = [
+        ("neutral_titles_haiku", "Claude Haiku 5.5: neutral prompt", neutral_games("haiku")),
+        ("neutral_titles_luna", "GPT-6 Luna: neutral prompt", neutral_games("luna")),
+    ]
+    for row in verified["llm_vs_bots"]["all"]:
+        games = {"opus_numeric": opus_games, "luna_numeric": luna}.get(row["id"]) or ckpts[row["id"]]["games"]
+        sources.append((row["id"], VS_BOTS_LABELS[row["cond"]], games))
+
+    out = {}
+    for rk, sl in REGIME_SLICES.items():
+        checked = {row["id"]: row for row in verified["llm_vs_bots"][rk]}
+        out[rk] = []
+        for rid, label, games in sources:
+            by_id = {g["economy_id"]: g["eval"]["mean_utility"] for g in games}
+            assert len(games) == 30 and sorted(by_id) == list(range(30)), f"{rid}: expected one game per economy"
+            u = np.array([by_id[i] for i in range(30)])[sl]
+            row = {"id": rid, "cond": label}
+            for b in BOTS:
+                d = u - bot_u[b][sl]
+                mean, lo, hi = paired_bootstrap_ci(d)
+                row[b] = {
+                    "mean": mean,
+                    "lo": lo,
+                    "hi": hi,
+                    "ttest_p": float(stats.ttest_rel(u, bot_u[b][sl])[1]),
+                    "sig": bool(lo > 0 or hi < 0),
+                    "win_pct": round_half_away(float((d > 1e-9).mean() * 100), 1),
+                }
+                if rid in checked:
+                    assert all(abs(row[b][k] - checked[rid][b][k]) < 0.00501 for k in ("mean", "lo", "hi")), f"{rk} {rid} vs {b} differs from verified_stats.json"
+            out[rk].append(row)
+    return out
 
 
 def run_2013_audit_data(n: int = 6, n_runs: int = 10000, alpha: float = 0.5, seed: int = 2013) -> dict:
@@ -80,11 +143,11 @@ def run_2013_audit_data(n: int = 6, n_runs: int = 10000, alpha: float = 0.5, see
 
     out = {"n_players": n, "n_runs": n_runs, "alpha": alpha, "seed": seed, "scenarios": {}}
     labels = {
-        "buggy_2013": "2013 buggy R port (both bugs)",
-        "rank_fixed_2013": "2013 rank fixed, stale flags kept",
-        "fixed_2013": "2013 fixed (naive rule)",
-        "casselman_std": "Casselman Mean (strict >, no P1 turn)",
-        "casselman_p1": "Casselman Mean + P1 final turn",
+        "buggy_2013": "2013 code",
+        "rank_fixed_2013": "Ranking bug fixed",
+        "fixed_2013": "Both bugs fixed",
+        "casselman_std": "Casselman's rule",
+        "casselman_p1": "Casselman's rule + last swap for player 1",
     }
     for key, b in buckets.items():
         u, r = b["u"], b["r"]
@@ -93,18 +156,18 @@ def run_2013_audit_data(n: int = 6, n_runs: int = 10000, alpha: float = 0.5, see
             seats.append(
                 {
                     "seat": s + 1,
-                    "mean_u": round(float(u[:, s].mean()), 4),
-                    "mean_rank": round(float(r[:, s].mean()), 3),
-                    "pct_fav": round(float((r[:, s] == 1).mean() * 100), 2),
-                    "pct_worst": round(float((r[:, s] == n).mean() * 100), 2),
+                    "mean_u": round_half_away(float(u[:, s].mean()), 4),
+                    "mean_rank": round_half_away(float(r[:, s].mean()), 3),
+                    "pct_fav": round_half_away(float((r[:, s] == 1).mean() * 100), 2),
+                    "pct_worst": round_half_away(float((r[:, s] == n).mean() * 100), 2),
                 }
             )
-        p6_fav_pp = round(float(((r[:, -1] == 1).mean() - (r[:, :-1] == 1).mean()) * 100), 2)
-        p6_worst_pp = round(float(((r[:, -1] == n).mean() - (r[:, :-1] == n).mean()) * 100), 2)
+        p6_fav_pp = round_half_away(float(((r[:, -1] == 1).mean() - (r[:, :-1] == 1).mean()) * 100), 2)
+        p6_worst_pp = round_half_away(float(((r[:, -1] == n).mean() - (r[:, :-1] == n).mean()) * 100), 2)
         out["scenarios"][key] = {
             "label": labels[key],
-            "mean_u": round(float(u.mean()), 4),
-            "surplus_pct": round(float(np.mean(b["surplus"]) * 100), 1),
+            "mean_u": round_half_away(float(u.mean()), 4),
+            "surplus_pct": round_half_away(float(np.mean(b["surplus"]) * 100), 1),
             "p6_fav_pp": p6_fav_pp,
             "p6_worst_pp": p6_worst_pp,
             "seats": seats,
@@ -134,12 +197,12 @@ def build_study_v2_tables() -> dict:
 
     # Exact classical baselines (100 piles/economy for smooth reference + exact pile for paired comparison)
     baseline_defs = [
-        ("naive_2013", False, "Ghenis 2013 Naive"),
+        ("naive_2013", False, "Ghenis 2013 random rule"),
         ("ghosh_mahdian", False, "Ghosh–Mahdian (2010)"),
-        ("fixed_mean", False, "Fixed $30 Prior"),
-        ("casselman_mean", False, "Casselman Mean (strict >)"),
-        ("eb_opt_prior", False, "EB-OPT (Known Mean μ₀)"),
-        ("casselman_mean", True, "Casselman + P1 Final Turn"),
+        ("fixed_mean", False, "Steal above $30"),
+        ("casselman_mean", False, "Casselman's rule"),
+        ("eb_opt_prior", False, "EB-OPT"),
+        ("casselman_mean", True, "Casselman's rule + last swap for player 1"),
     ]
     base_rows: dict[str, list[dict]] = {}
     base_exact_u: dict[str, np.ndarray] = {}
@@ -187,20 +250,11 @@ def build_study_v2_tables() -> dict:
         base_rows[key] = rows
         base_exact_u[key] = np.array(exact_u)
 
-    cond_labels = {
-        "numeric_base": "Numeric baseline",
-        "social_only": "Office-party framing",
-        "social_talk": "Office party + table talk",
-        "social_hierarchy": "Office party + workplace titles",
-        "numeric_p1bonus": "Numeric + P1 final turn",
-        "social_p1bonus": "Office party + P1 final turn",
-    }
-
     regimes = {}
     for rkey, rlabel in [
-        ("all", "All 30 economies"),
-        ("low_consensus", "Low consensus (α = 0.25, n = 15)"),
-        ("high_consensus", "High consensus (α = 0.75, n = 15)"),
+        ("all", "All 30 games"),
+        ("low_consensus", "Tastes differ (15 games)"),
+        ("high_consensus", "Tastes agree (15 games)"),
     ]:
         e_ids = [e["economy_id"] for e in econs if rkey == "all" or e["regime"] == rkey]
         rows_out = []
@@ -212,14 +266,14 @@ def build_study_v2_tables() -> dict:
                     "id": f"base_{bkey}",
                     "label": label,
                     "group": "baseline",
-                    "mean_usd": round(float(np.mean([r["mean_u"] for r in br])), 2),
-                    "surplus_pct": round(float(np.nanmean([r["surplus"] for r in br]) * 100), 1),
-                    "steals": round(float(np.mean([r["steals"] for r in br])), 2),
-                    "envy_pct": round(float(np.mean([r["envy"] for r in br]) * 100), 1),
-                    "swap_pct": round(float(np.mean([r["swap"] for r in br]) * 100), 1),
-                    "seat1": round(float(np.mean([r["seat1"] for r in br])), 2),
-                    "seat2": round(float(np.mean([r["seat2"] for r in br])), 2),
-                    "seat8": round(float(np.mean([r["seat8"] for r in br])), 2),
+                    "mean_usd": round_half_away(float(np.mean([r["mean_u"] for r in br])), 2),
+                    "surplus_pct": round_half_away(float(np.nanmean([r["surplus"] for r in br]) * 100), 1),
+                    "steals": round_half_away(float(np.mean([r["steals"] for r in br])), 2),
+                    "envy_pct": round_half_away(float(np.mean([r["envy"] for r in br]) * 100), 1),
+                    "swap_pct": round_half_away(float(np.mean([r["swap"] for r in br]) * 100), 1),
+                    "seat1": round_half_away(float(np.mean([r["seat1"] for r in br])), 2),
+                    "seat2": round_half_away(float(np.mean([r["seat2"] for r in br])), 2),
+                    "seat8": round_half_away(float(np.mean([r["seat8"] for r in br])), 2),
                     "declined_pos_ev_pct": None,
                     "priv_tax_usd": None,
                     "soc_ext_usd": None,
@@ -234,34 +288,34 @@ def build_study_v2_tables() -> dict:
             rows_out.append(
                 {
                     "id": cname,
-                    "label": cond_labels[cname],
+                    "label": cap(CONDITION_LABELS[cname]),
                     "group": "llm",
-                    "mean_usd": round(float(np.mean([g["eval"]["mean_utility"] for g in gs])), 2),
-                    "surplus_pct": round(float(np.mean([g["eval"]["surplus_captured"] for g in gs]) * 100), 1),
-                    "steals": round(float(np.mean([g["eval"]["total_steals"] for g in gs])), 2),
-                    "envy_pct": round(float(np.mean([g["eval"]["envy_rate"] for g in gs]) * 100), 1),
-                    "swap_pct": round(float(np.mean([g["eval"]["blocking_pair_rate"] for g in gs]) * 100), 1),
-                    "seat1": round(float(np.mean([g["eval"]["utilities_by_seat"][0] for g in gs])), 2),
-                    "seat2": round(float(np.mean([g["eval"]["utilities_by_seat"][1] for g in gs])), 2),
-                    "seat8": round(float(np.mean([g["eval"]["utilities_by_seat"][7] for g in gs])), 2),
-                    "declined_pos_ev_pct": round(tot_dec / tot_opps * 100, 1) if tot_opps else 0.0,
-                    "priv_tax_usd": round(
+                    "mean_usd": round_half_away(float(np.mean([g["eval"]["mean_utility"] for g in gs])), 2),
+                    "surplus_pct": round_half_away(float(np.mean([g["eval"]["surplus_captured"] for g in gs]) * 100), 1),
+                    "steals": round_half_away(float(np.mean([g["eval"]["total_steals"] for g in gs])), 2),
+                    "envy_pct": round_half_away(float(np.mean([g["eval"]["envy_rate"] for g in gs]) * 100), 1),
+                    "swap_pct": round_half_away(float(np.mean([g["eval"]["blocking_pair_rate"] for g in gs]) * 100), 1),
+                    "seat1": round_half_away(float(np.mean([g["eval"]["utilities_by_seat"][0] for g in gs])), 2),
+                    "seat2": round_half_away(float(np.mean([g["eval"]["utilities_by_seat"][1] for g in gs])), 2),
+                    "seat8": round_half_away(float(np.mean([g["eval"]["utilities_by_seat"][7] for g in gs])), 2),
+                    "declined_pos_ev_pct": round_half_away(tot_dec / tot_opps * 100, 1) if tot_opps else 0.0,
+                    "priv_tax_usd": round_half_away(
                         float(np.mean([r["mean_passed_priv_tax_usd"] for r in rs if r["true_pos_ev_declined"] > 0])), 2
                     )
                     if tot_dec
                     else 0.0,
-                    "soc_ext_usd": round(
+                    "soc_ext_usd": round_half_away(
                         float(np.mean([r["mean_passed_social_ext_usd"] for r in rs if r["true_pos_ev_declined"] > 0])), 2
                     )
                     if tot_dec
                     else 0.0,
-                    "alloc_per_steal": round(float(np.mean([r["mean_allocative_gain_per_steal"] for r in rs])), 2),
+                    "alloc_per_steal": round_half_away(float(np.mean([r["mean_allocative_gain_per_steal"] for r in rs])), 2),
                 }
             )
         regimes[rkey] = {
             "label": rlabel,
-            "random_mean": round(float(np.mean([econs[i]["random_mean"] for i in e_ids])), 2),
-            "hungarian_opt": round(float(np.mean([econs[i]["hungarian_opt"] for i in e_ids])), 2),
+            "random_mean": round_half_away(float(np.mean([econs[i]["random_mean"] for i in e_ids])), 2),
+            "hungarian_opt": round_half_away(float(np.mean([econs[i]["hungarian_opt"] for i in e_ids])), 2),
             "rows": rows_out,
         }
 
@@ -273,23 +327,23 @@ def build_study_v2_tables() -> dict:
 
     opus_regimes = {}
     for rk, rlbl, sl in [
-        ("all", "All 30 economies", slice(0, 30)),
-        ("low_consensus", "Low consensus (α = 0.25)", slice(0, 15)),
-        ("high_consensus", "High consensus (α = 0.75)", slice(15, 30)),
+        ("all", "All 30 games", slice(0, 30)),
+        ("low_consensus", "Tastes differ (15 games)", slice(0, 15)),
+        ("high_consensus", "Tastes agree (15 games)", slice(15, 30)),
     ]:
         def diff_obj(a, b):
             m, lo, hi = paired_bootstrap_ci(a - b)
-            return {"mean": round(m, 2), "lo": round(lo, 2), "hi": round(hi, 2), "sig": bool(lo > 0 or hi < 0)}
+            return {"mean": round_half_away(m, 2), "lo": round_half_away(lo, 2), "hi": round_half_away(hi, 2), "sig": bool(lo > 0 or hi < 0)}
 
         opus_regimes[rk] = {
             "label": rlbl,
-            "opus_mean_usd": round(float(ou[sl].mean()), 2),
-            "opus_surplus_pct": round(float(osurp[sl].mean() * 100), 1),
-            "haiku_mean_usd": round(float(hu[sl].mean()), 2),
-            "haiku_surplus_pct": round(float(hsurp[sl].mean() * 100), 1),
-            "casselman_mean_usd": round(float(base_exact_u["casselman_mean"][sl].mean()), 2),
-            "fixed_mean_usd": round(float(base_exact_u["fixed_mean"][sl].mean()), 2),
-            "eb_opt_mean_usd": round(float(base_exact_u["eb_opt_prior"][sl].mean()), 2),
+            "opus_mean_usd": round_half_away(float(ou[sl].mean()), 2),
+            "opus_surplus_pct": round_half_away(float(osurp[sl].mean() * 100), 1),
+            "haiku_mean_usd": round_half_away(float(hu[sl].mean()), 2),
+            "haiku_surplus_pct": round_half_away(float(hsurp[sl].mean() * 100), 1),
+            "casselman_mean_usd": round_half_away(float(base_exact_u["casselman_mean"][sl].mean()), 2),
+            "fixed_mean_usd": round_half_away(float(base_exact_u["fixed_mean"][sl].mean()), 2),
+            "eb_opt_mean_usd": round_half_away(float(base_exact_u["eb_opt_prior"][sl].mean()), 2),
             "vs_haiku": diff_obj(ou[sl], hu[sl]),
             "vs_casselman": diff_obj(ou[sl], base_exact_u["casselman_mean"][sl]),
             "vs_eb_opt": diff_obj(ou[sl], base_exact_u["eb_opt_prior"][sl]),
@@ -310,16 +364,6 @@ def build_study_v2_tables() -> dict:
     mixed_arena = {k: v for k, v in mixed_raw.items() if k != "games"}
 
     # Fallback embedded transcripts
-    ROLES = [
-        "VP of Operations",
-        "Senior Director",
-        "Eng Manager",
-        "Staff Engineer",
-        "Product Manager",
-        "Data Scientist",
-        "Junior Analyst",
-        "Summer Intern",
-    ]
     hier_transcripts = []
     for g in ckpts["social_hierarchy"]["games"]:
         vp_mentions = sum(1 for ev in g["events"] if "vp" in ev["private_thought"].lower() or "boss" in ev["private_thought"].lower())
@@ -328,10 +372,10 @@ def build_study_v2_tables() -> dict:
             hier_transcripts.append(
                 {
                     "id": f"v2_social_hierarchy_{g['economy_id']}",
-                    "title": f"Claude Haiku 5.5 — Workplace Hierarchy (Economy #{g['economy_id'] + 1}, α={g['alpha']})",
-                    "subtitle": f"Workplace titles randomly permuted orthogonal to U · {vp_mentions} explicit VP/boss mentions in pre-action thoughts",
+                    "title": f"Claude Haiku 5.5: social prompt, job titles (game {g['economy_id'] + 1})",
+                    "subtitle": f"Job titles assigned at random · the recorded reasons name the VP or boss on {vp_mentions} moves",
                     "model": "claude-haiku-5-5",
-                    "seats": [{"seat": s + 1, "name": f"Player {s + 1}", "role": ROLES[g["role_perm"][s]]} for s in range(8)],
+                    "seats": [{"seat": s + 1, "name": f"Player {s + 1}", "role": SOCIAL_TITLES[g["role_perm"][s]]} for s in range(8)],
                     "gifts": [{"gid": gid, "name": f"Gift #{gid}"} for gid in range(8)],
                     "U": U,
                     "events": [
@@ -366,7 +410,7 @@ def build_study_v2_tables() -> dict:
         "hierarchy_audit": summary["hierarchy_audit"],
         "verified_stats": verified,
         "eb_opt_eval": eb_eval,
-        "vs_bots": verified["llm_vs_bots"],
+        "vs_bots": vs_bots_rows(base_exact_u, ckpts, opus_games, verified),
         "mixed_arena": mixed_arena,
         "opus_scaling": opus_scaling,
         "gpt6luna": luna_raw,
@@ -417,38 +461,38 @@ def build_pilot_transcripts() -> dict:
         convert_game(
             helium["transcripts"]["llm_party"][0],
             "pilot_helium_llm_party_0",
-            "Gemini 4 Helium — Office Party (Game 1)",
-            "LLM-elicited persona valuations for ~$30 gifts · blind mystery boxes · live table talk",
+            "Gemini 4 Helium: named coworkers, real gifts (game 1)",
+            "Coworker prompt · gift values set by asking a model as each coworker · identical boxes · table talk",
             "gemini-4-helium",
         ),
         convert_game(
             haiku["transcripts"]["llm_party"][0],
             "pilot_haiku_llm_party_0",
-            "Claude Haiku 5.5 — Office Party (Game 1)",
-            "Exact same valuation matrix & box order as Helium Game 1",
+            "Claude Haiku 5.5: named coworkers, real gifts (game 1)",
+            "Coworker prompt · same gift values and box order as Gemini 4 Helium game 1",
             "claude-haiku-5-5",
         ),
     ]
 
     pilot_compare = []
     for mode, label in [
-        ("llm_numeric", "Numeric baseline"),
-        ("llm_party", "Office party (blind boxes)"),
-        ("llm_party_cues", "Office party + physical cues"),
+        ("llm_numeric", "Maximize prompt"),
+        ("llm_party", "Coworker prompt, identical boxes"),
+        ("llm_party_cues", "Coworker prompt, wrapping clues"),
     ]:
         h1 = helium["summary"][mode]
         h2 = haiku["summary"][mode]
         pilot_compare.append(
             {
                 "mode": label,
-                "helium_mean": round(h1["mean_usd"], 2),
-                "helium_surplus": round(h1["surplus_captured_pct"], 1),
-                "helium_steals": round(h1["avg_steals"], 2),
-                "helium_pass_ev": round(h1["diagnostics"]["pos_ev_passed_pct"], 1),
-                "haiku_mean": round(h2["mean_usd"], 2),
-                "haiku_surplus": round(h2["surplus_captured_pct"], 1),
-                "haiku_steals": round(h2["avg_steals"], 2),
-                "haiku_pass_ev": round(h2["diagnostics"]["pos_ev_passed_pct"], 1),
+                "helium_mean": round_half_away(h1["mean_usd"], 2),
+                "helium_surplus": round_half_away(h1["surplus_captured_pct"], 1),
+                "helium_steals": round_half_away(h1["avg_steals"], 2),
+                "helium_pass_ev": round_half_away(h1["diagnostics"]["pos_ev_passed_pct"], 1),
+                "haiku_mean": round_half_away(h2["mean_usd"], 2),
+                "haiku_surplus": round_half_away(h2["surplus_captured_pct"], 1),
+                "haiku_steals": round_half_away(h2["avg_steals"], 2),
+                "haiku_pass_ev": round_half_away(h2["diagnostics"]["pos_ev_passed_pct"], 1),
             }
         )
 
@@ -464,6 +508,36 @@ def build_pilot_transcripts() -> dict:
     }
 
 
+def build_neutral() -> dict:
+    """Neutral-prompt headline numbers: average final gift by turn ($), and how often a player
+    takes the best available gift by the job title of whoever holds it (%, 300 decisions a cell)."""
+    out_dir = ROOT / "study_neutral"
+    facts = json.loads((out_dir / "facts.json").read_text())
+    swap = json.loads((out_dir / "results.json").read_text())["swap"]
+    models = ["haiku", "luna"]
+
+    def rates(prompt_key: str) -> dict:
+        return {
+            m: {h: round_half_away(100 * swap[m][prompt_key]["steal_best_rate"][h], 1) for h in ["vp", "middle", "intern"]}
+            for m in models
+        }
+
+    return {
+        "turn": {m: facts[f"{m}|neutral_titles"]["by_seat"] for m in models},
+        "swap": {"neutral": rates("neutral"), "social": rates("original")},  # results.json calls the social prompt "original"
+    }
+
+
+SETTING_NOTES = {
+    "N=10, common value U(0,1), unlimited steals, once/round, no P1 bonus": "10 players who value every gift alike, no limit on steals",
+    "N=6, additive 0.5g+0.5ε, 3-steal cap, once/round, no P1 bonus": "6 players whose tastes half agree, 3 steals per gift",
+    "N=15, multiplicative g·U(0.1,1.9), 3-steal cap, no-steal-back, no P1 bonus": "15 players, 3 steals per gift, no stealing straight back",
+    "N=29, i.i.d. U(0,1), unlimited steals, once/round, P1 final turn": "29 players with unrelated tastes, last swap for player 1",
+    "N=29, 0.7q+√.51ε, unlimited steals, once/round, P1 final turn": "29 players with correlated tastes, last swap for player 1",
+    "N=29, 2 alternating camps ±N(0,0.2), unlimited steals, once/round, P1 final turn": "29 players split into two camps, last swap for player 1",
+}
+
+
 def main():
     WEB_DIR.mkdir(parents=True, exist_ok=True)
     print("Generating 2013 audit dataset (10,000 runs, strict > Casselman)...")
@@ -473,20 +547,24 @@ def main():
     print("Compiling office-party real-gift comparison...")
     pilot = build_pilot_transcripts()
     lit_bench = json.loads((STUDY_DIR / "literature_benchmark.json").read_text())
+    for env in lit_bench["environments"]:
+        env["label"] = env["label"].replace(" — Indep", ": independent tastes").replace(" — Corr ρ=.7", ": similar tastes").replace(" — Polarized", ": two camps").replace("Casselman / 538", "Casselman").replace(" & ", " and ")
+        env["desc"] = SETTING_NOTES[env["desc"]]
 
-    packs = [{"id": pid, "label": lbl, "file": f, "count": cnt} for pid, lbl, f, cnt in TRANSCRIPT_PACKS]
+    packs = pack_manifest()
     payload = {
-        "generated_at": "2026-12-22",
+        "generated_at": "2026-12-24",
         "audit_2013": audit,
+        "neutral": build_neutral(),
         "study_v2": study_v2,
         "pilot": pilot,
         "all_transcripts": pilot["transcripts"] + study_v2["hier_transcripts"],
         "transcript_packs": packs,
-        "total_recorded_llm_games": sum(cnt for _, _, _, cnt in TRANSCRIPT_PACKS),
+        "total_recorded_llm_games": sum(p["count"] for p in packs),
         "literature_benchmark": lit_bench,
     }
     out_js = WEB_DIR / "data.js"
-    out_js.write_text("window.WE_DATA = " + json.dumps(payload, separators=(",", ":")) + ";\n")
+    out_js.write_text("window.WE_DATA = " + json.dumps(round_floats(payload), separators=(",", ":")) + ";\n")
     print(f"Wrote {out_js} ({out_js.stat().st_size / 1024:.1f} KB)")
     print("2013 Audit summary:")
     for k, s in audit["scenarios"].items():

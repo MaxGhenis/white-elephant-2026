@@ -1,0 +1,68 @@
+{
+ "ties": [
+  {
+   "rule": "casselman_mean",
+   "alpha": 0.25,
+   "lead": 0.422,
+   "se": 0.059
+  },
+  {
+   "rule": "casselman_mean",
+   "alpha": 0.5,
+   "lead": 1.181,
+   "se": 0.064
+  },
+  {
+   "rule": "casselman_mean",
+   "alpha": 0.75,
+   "lead": 2.007,
+   "se": 0.068
+  },
+  {
+   "rule": "casselman_mean_ge",
+   "alpha": 0.25,
+   "lead": 0.011,
+   "se": 0.059
+  },
+  {
+   "rule": "casselman_mean_ge",
+   "alpha": 0.5,
+   "lead": 0.352,
+   "se": 0.06
+  },
+  {
+   "rule": "casselman_mean_ge",
+   "alpha": 0.75,
+   "lead": 0.788,
+   "se": 0.062
+  }
+ ],
+ "seeds": {
+  "n_sets": 12,
+  "games": 324000,
+  "mean_rank": {
+   "naive_2013": 9.0,
+   "always_steal": 7.94,
+   "ghosh_mahdian": 4.93,
+   "casselman_mean": 5.01,
+   "quigley_thresh": 5.46,
+   "fixed_prior": 3.5,
+   "quigley_ev_oracle": 1.0,
+   "eb_opt_zero": 4.24,
+   "eb_opt_prior": 3.92
+  },
+  "pooled_rank": {
+   "naive_2013": 9.0,
+   "always_steal": 8.0,
+   "ghosh_mahdian": 4.83,
+   "casselman_mean": 5.17,
+   "quigley_thresh": 5.17,
+   "fixed_prior": 3.67,
+   "quigley_ev_oracle": 1.0,
+   "eb_opt_zero": 4.67,
+   "eb_opt_prior": 3.5
+  },
+  "fixed_beats_eb": 7,
+  "eb_beats_fixed": 4
+ }
+}
