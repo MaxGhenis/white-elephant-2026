@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>How fair is White Elephant? Your turn matters more than your title — Max Ghenis</title>
-  <meta name="description" content="Watch AI agents play 558 games of White Elephant, play a round yourself, and see why going last pays off and what happens to the VP." />
+  <meta name="description" content="Watch AI agents play 558 games of White Elephant, play a round yourself, and see how the last player comes out ahead and when agents spare the VP." />
   <link rel="canonical" href="https://maxghenis.com/white-elephant/" />
   <meta property="og:title" content="How fair is White Elephant? Your turn matters more than your title" />
-  <meta property="og:description" content="Watch AI agents play 558 games of White Elephant, play a round yourself, and see why going last pays off and what happens to the VP." />
+  <meta property="og:description" content="Watch AI agents play 558 games of White Elephant, play a round yourself, and see how the last player comes out ahead and when agents spare the VP." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://maxghenis.com/white-elephant/" />
   <meta property="og:image" content="https://maxghenis.com/white-elephant/og-card-v3.png" />
@@ -16,7 +16,7 @@
   <meta property="og:image:alt" content="How fair is White Elephant? Your turn matters more than your title. Eight coworkers sit around a table of gifts." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="How fair is White Elephant? Your turn matters more than your title" />
-  <meta name="twitter:description" content="Watch AI agents play 558 games of White Elephant, play a round yourself, and see why going last pays off and what happens to the VP." />
+  <meta name="twitter:description" content="Watch AI agents play 558 games of White Elephant, play a round yourself, and see how the last player comes out ahead and when agents spare the VP." />
   <meta name="twitter:image" content="https://maxghenis.com/white-elephant/og-card-v3.png" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Crect x='7' y='13' width='18' height='13' rx='2' fill='%23faf9f6'/%3E%3Crect x='14.5' y='13' width='3' height='13' fill='%23c2410c'/%3E%3Crect x='5.5' y='9' width='21' height='4.5' rx='1.5' fill='%23faf9f6'/%3E%3Crect x='14.5' y='9' width='3' height='4.5' fill='%23c2410c'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
@@ -166,7 +166,7 @@
       </div>
 
       <div class="card">
-        <h2>With a neutral prompt, agents steal from the VP too. A social prompt changes that.</h2>
+        <h2>With a neutral prompt, agents steal from the VP too. With a social prompt, they hold back.</h2>
         <p class="card-desc">
           Each model faced the same 300 decisions with three different people holding the best gift. Only the job titles moved. The neutral prompt lists the titles and says nothing about them. The social prompt asks them to play like real coworkers at a holiday party, to weigh a gift against "social awkwardness, fairness, and not coming across as ruthless" and calls the VP a "skip-level boss."
         </p>
@@ -205,7 +205,7 @@
           <a href="https://www.r-bloggers.com/2013/12/how-fair-is-white-elephant/" target="_blank" rel="noopener">Ghenis (2013)</a>,
           <a href="https://github.com/BenCasselman/YankeeSwap" target="_blank" rel="noopener">Casselman (2015)</a> and
           <a href="https://arxiv.org/abs/2604.05219" target="_blank" rel="noopener">Quigley (2026)</a>.
-          Stealing whenever the best gift beats the known average earns an average rank of 3.00 (95% CI: 2.67 to 4.00). EB-OPT, a rule that also learns from the gifts already open, earns 3.67 (2.83 to 4.50). With 12 fresh sets of random draws, those two swap places from set to set, and both stay ahead of the published strategies. Only an oracle that knows the average value of the wrapped gifts ranks higher.
+          Stealing whenever the best gift beats the known average earns an average rank of 3.00 (95% CI: 2.67 to 4.00). EB-OPT, a rule that also learns from the gifts already open, earns 3.67 (2.83 to 4.50). With 12 fresh sets of random draws, those two swap places from set to set, and both beat the published strategies on average. Only an oracle that knows the average value of the wrapped gifts ranks higher.
         </p>
         <div class="table-wrap" id="lit-benchmark-table"></div>
       </div>
