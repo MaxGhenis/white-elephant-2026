@@ -8,14 +8,14 @@ quarto render
 # 2. Build a verified, standalone arXiv source bundle (index.tex + index.bbl + references.bib)
 TMPDIR="$(mktemp -d)"
 trap 'rm -rf "$TMPDIR"' EXIT
-cp index.tex references.bib "$TMPDIR/"
+cp -R index.tex references.bib figures "$TMPDIR/"
 (
   cd "$TMPDIR"
   pdflatex -interaction=nonstopmode index.tex >/dev/null
   bibtex index >/dev/null
   pdflatex -interaction=nonstopmode index.tex >/dev/null
   pdflatex -interaction=nonstopmode index.tex >/dev/null
-  tar -czf arxiv_source.tar.gz index.tex index.bbl references.bib
+  tar -czf arxiv_source.tar.gz index.tex index.bbl references.bib figures
 )
 cp "$TMPDIR/arxiv_source.tar.gz" out/arxiv_source.tar.gz
 cp "$TMPDIR/index.bbl" out/index.bbl

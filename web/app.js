@@ -16,22 +16,34 @@
     return v < -1e-9 ? `−$${abs}` : `+$${abs}`;
   }
 
-  function renderStampBar() {
-    const pills = [
-      `378 simulated LLM games (Anthropic, OpenAI, Google)`,
-      `Seniority deference (VP penalty): +$4.62 Claude · +$16.31 OpenAI`,
-      `Fixed $30 + Option + Freeze (high α): +$0.35`,
-      `December 2026`,
-    ];
-    document.getElementById("stamp-bar").innerHTML = pills
-      .map((p) => `<span class="stamp-pill">${esc(p)}</span>`)
-      .join("");
+  // A section the page leaves out gets a detached element, so its render call does nothing.
+  function byId(id) {
+    return document.getElementById(id) || document.createElement("div");
+  }
+
+  function hasAll(ids) {
+    return ids.every((id) => document.getElementById(id));
+  }
+
+  // Draw a chart at its container's real pixel width, and again when that width changes
+  // (a tab opening, a phone rotating), so text keeps its size on small screens.
+  function drawAtWidth(id, draw) {
+    const box = byId(id);
+    let last = 0;
+    const paint = () => {
+      const w = box.clientWidth || 540;
+      if (w === last) return;
+      last = w;
+      box.innerHTML = draw(w);
+    };
+    paint();
+    if (window.ResizeObserver) new ResizeObserver(paint).observe(box);
   }
 
   // ---------- Tabs (with URL hash support) ----------
   function activateTab(tabId, updateHash = true) {
     const btn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
-    const panel = document.getElementById(`tab-${tabId}`);
+    const panel = byId(`tab-${tabId}`);
     if (!btn || !panel) return;
     document.querySelectorAll(".tab-btn").forEach((b) => {
       b.classList.remove("active");
@@ -61,11 +73,11 @@
   // TAB 1: 2013 BUG AUDIT
   // ==========================================================
   let auditScenario = "fixed_2013";
-  let auditMetric = "mean_u";
+  let auditMetric = "pct_fav";
 
   function initAudit() {
     const scenarios = DATA.audit_2013.scenarios;
-    const seg = document.getElementById("audit-scenario-seg");
+    const seg = byId("audit-scenario-seg");
     seg.innerHTML = Object.entries(scenarios)
       .map(
         ([k, s]) =>
@@ -126,7 +138,6 @@
     const refVal = auditMetric === "mean_u" ? 0.5 : 100 / 6;
     const refY = pad.t + ch * (1 - (refVal - yMin) / (yMax - yMin));
     svg += `<line x1="${pad.l}" y1="${refY}" x2="${W - pad.r}" y2="${refY}" stroke="#78716c" stroke-width="1.2" stroke-dasharray="5 4"/>`;
-    svg += `<text x="${W - pad.r}" y="${refY - 5}" text-anchor="end" font-size="10.5" fill="#78716c">Random (${fmt(refVal)})</text>`;
 
     seats.forEach((s, idx) => {
       const val = s[auditMetric];
@@ -152,35 +163,31 @@
 
       svg += `<rect x="${cx - bw / 2}" y="${y}" width="${bw}" height="${barH}" rx="4" fill="${fill}" opacity="0.9"/>`;
       svg += `<text x="${cx}" y="${y - 6}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#18181b">${fmtBar(val)}</text>`;
-      svg += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="12" fill="#52525b">Seat ${s.seat}</text>`;
+      svg += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="12" fill="#52525b">Player ${s.seat}</text>`;
     });
 
+    svg += `<text x="${pad.l}" y="14" font-size="10.5" fill="#78716c">Gray line: random gifts (${fmt(refVal)})</text>`;
     if (auditScenario !== "buggy_2013") {
-      svg += `<text x="${pad.l}" y="14" font-size="10.5" fill="#c2410c">--- Dashed coral marks show 2013 buggy R values</text>`;
+      svg += `<text x="${W - pad.r}" y="14" text-anchor="end" font-size="10.5" fill="#c2410c">Orange lines: the 2013 code</text>`;
     }
     svg += `</svg>`;
-    document.getElementById("audit-chart").innerHTML = svg;
+    byId("audit-chart").innerHTML = svg;
 
-    document.getElementById("audit-summary-kpis").innerHTML = `
-      <div class="kpi"><div class="kpi-label">Overall Mean U</div><div class="kpi-value">${scen.mean_u.toFixed(4)}</div><div class="kpi-sub">Surplus vs Hungarian: ${scen.surplus_pct}%</div></div>
-      <div class="kpi teal"><div class="kpi-label">Seat 6 vs 1–5 (#1 Fav)</div><div class="kpi-value">${scen.p6_fav_pp >= 0 ? "+" : ""}${scen.p6_fav_pp.toFixed(1)} pp</div><div class="kpi-sub">Worst gift diff: ${scen.p6_worst_pp >= 0 ? "+" : ""}${scen.p6_worst_pp.toFixed(1)} pp</div></div>
-      <div class="kpi navy"><div class="kpi-label">Seat 1 Mean U</div><div class="kpi-value">${seats[0].mean_u.toFixed(4)}</div><div class="kpi-sub">#1 fav: ${seats[0].pct_fav.toFixed(1)}% · worst: ${seats[0].pct_worst.toFixed(1)}%</div></div>
-      <div class="kpi coral"><div class="kpi-label">Seat 2 Mean U</div><div class="kpi-value">${seats[1].mean_u.toFixed(4)}</div><div class="kpi-sub">#1 fav: ${seats[1].pct_fav.toFixed(1)}% · worst: ${seats[1].pct_worst.toFixed(1)}%</div></div>
+    byId("audit-summary-kpis").innerHTML = `
+      <div class="kpi"><div class="kpi-label">Average gift value</div><div class="kpi-value">${scen.mean_u.toFixed(4)}</div><div class="kpi-sub">${scen.surplus_pct}% of the possible gain over chance</div></div>
+      <div class="kpi teal"><div class="kpi-label">Last player's favorite-gift edge</div><div class="kpi-value">${scen.p6_fav_pp >= 0 ? "+" : ""}${scen.p6_fav_pp.toFixed(1)}</div><div class="kpi-sub">percentage points (least favorite: ${scen.p6_worst_pp >= 0 ? "+" : ""}${scen.p6_worst_pp.toFixed(1)})</div></div>
+      <div class="kpi navy"><div class="kpi-label">Player 1 average</div><div class="kpi-value">${seats[0].mean_u.toFixed(4)}</div><div class="kpi-sub">Favorite: ${seats[0].pct_fav.toFixed(1)}% · least favorite: ${seats[0].pct_worst.toFixed(1)}%</div></div>
+      <div class="kpi coral"><div class="kpi-label">Player 2 average</div><div class="kpi-value">${seats[1].mean_u.toFixed(4)}</div><div class="kpi-sub">Favorite: ${seats[1].pct_fav.toFixed(1)}% · least favorite: ${seats[1].pct_worst.toFixed(1)}%</div></div>
     `;
 
     const insights = {
-      buggy_2013:
-        "Both bugs present: Seat 6 appears only +2.1 pp more likely to get their favorite gift and +0.2 pp more likely to get their worst gift (the 2013 post reported +3.2% and +0.6% with another seed)—driven by the transposed RankMap() matrix.",
-      rank_fixed_2013:
-        "Isolating the reporting bug from the gameplay bug: fixing RankMap() alone lifts Seat 6's favorite-gift advantage from +2.1 pp to +26.4 pp while stale per-round steal flags still suppress Seat 6's utility.",
-      fixed_2013:
-        "Both bugs fixed (same 2013 probabilistic steal rule): Seat 6 gets their #1 favorite gift 70.0% of the time (+50.1 pp vs Seats 1–5) and their worst gift only 2.9%.",
-      casselman_std:
-        "Switching from the 2013 probabilistic steal rule to Ben Casselman's strict mean-threshold rule (value > avg opened) lifts surplus captured from 33.6% to 46.0% and lowers Seat 6's worst-gift risk to 0.5%.",
-      casselman_p1:
-        "Adding the Player 1 final turn lifts Seat 1 from 0.4972 to #1 (0.7010, 0.0% worst gift). Seat 6 takes the largest hit (−0.082, to 0.6128), while Seat 2 loses −0.027 (comparable to Seat 3's −0.023) yet finishes lowest because it started near the bottom.",
+      buggy_2013: "The last player looks only 2.1 percentage points more likely than the others to get their favorite gift. (My 2013 post reported 3.2%, from a different random draw.)",
+      rank_fixed_2013: "Matching each rank to the right gift lifts the last player's edge from 2.1 to 26.4 percentage points. The second bug still blocks some of their steals.",
+      fixed_2013: "The last player gets their favorite gift 70.0% of the time, 50.1 percentage points more than the others, and their least favorite only 2.9% of the time.",
+      casselman_std: "Stealing whenever the best open gift beats the average open gift raises everyone's average value. The last player gets their favorite 59.3% of the time.",
+      casselman_p1: "One last swap lifts player 1 from near the bottom to the top. Player 2 finishes lowest.",
     };
-    document.getElementById("audit-insight").innerHTML = `<strong>${esc(scen.label)}:</strong> ${insights[auditScenario]}`;
+    byId("audit-insight").innerHTML = `<strong>${esc(scen.label)}:</strong> ${insights[auditScenario]}`;
   }
 
   // ==========================================================
@@ -189,18 +196,18 @@
   let labSeed = 2026;
 
   function runLab() {
-    const nPlayers = parseInt(document.getElementById("lab-n").value, 10);
-    const alpha = parseFloat(document.getElementById("lab-alpha").value);
-    const strategy = document.getElementById("lab-strategy").value;
-    const socialCost = parseFloat(document.getElementById("lab-tau").value);
-    const maxSteals = parseInt(document.getElementById("lab-maxs").value, 10);
-    const stealRestriction = document.getElementById("lab-restrict").value;
-    const p1Bonus = document.getElementById("lab-p1bonus").checked;
+    const nPlayers = parseInt(byId("lab-n").value, 10);
+    const alpha = parseFloat(byId("lab-alpha").value);
+    const strategy = byId("lab-strategy").value;
+    const socialCost = parseFloat(byId("lab-tau").value);
+    const maxSteals = parseInt(byId("lab-maxs").value, 10);
+    const stealRestriction = byId("lab-restrict").value;
+    const p1Bonus = byId("lab-p1bonus").checked;
 
-    document.getElementById("lab-n-val").textContent = nPlayers;
-    document.getElementById("lab-alpha-val").textContent = alpha.toFixed(2);
-    document.getElementById("lab-tau-val").textContent = `$${socialCost}`;
-    document.getElementById("lab-maxs-val").textContent = maxSteals;
+    byId("lab-n-val").textContent = nPlayers;
+    byId("lab-alpha-val").textContent = alpha.toFixed(2);
+    byId("lab-tau-val").textContent = `$${socialCost}`;
+    byId("lab-maxs-val").textContent = maxSteals;
 
     const t0 = performance.now();
     const nRuns = nPlayers <= 12 ? 1200 : 600;
@@ -217,8 +224,8 @@
     });
     const dt = (performance.now() - t0).toFixed(0);
 
-    document.getElementById("lab-timing").textContent =
-      `Simulated ${nRuns.toLocaleString()} games in ${dt} ms · Random = $${res.randMean.toFixed(2)} · Hungarian Opt = $${res.optMean.toFixed(2)}`;
+    byId("lab-timing").textContent =
+      `Simulated ${nRuns.toLocaleString()} games in ${dt} ms · Random = $${res.randMean.toFixed(2)} · Best possible = $${res.optMean.toFixed(2)}`;
 
     const seat1 = res.seats[0].meanU;
     const seatLast = res.seats[nPlayers - 1].meanU;
@@ -227,11 +234,11 @@
 
     const surplusDisplay = res.surplusPct === null ? "N/A" : `${res.surplusPct.toFixed(1)}%`;
     const transferDisplay = res.allocPerSteal === null ? "N/A" : fmtSignedUsd(res.allocPerSteal);
-    document.getElementById("lab-kpis").innerHTML = `
-      <div class="kpi teal"><div class="kpi-label">Surplus Captured</div><div class="kpi-value">${surplusDisplay}</div><div class="kpi-sub">Mean: $${res.meanU.toFixed(2)} / person${res.surplusPct === null ? " (undefined at α=1)" : ""}</div></div>
-      <div class="kpi navy"><div class="kpi-label">Immediate Transfer Δ / Steal</div><div class="kpi-value">${transferDisplay}</div><div class="kpi-sub">${res.avgMainSteals.toFixed(1)} main-round steals / game${p1Bonus ? ` (${res.avgSteals.toFixed(1)} incl. P1 swap)` : ""}</div></div>
-      <div class="kpi coral"><div class="kpi-label">Positional Spread</div><div class="kpi-value">$${(bestSeat.meanU - worstSeat.meanU).toFixed(2)}</div><div class="kpi-sub">Best: Seat ${bestSeat.seat} · Worst: Seat ${worstSeat.seat}</div></div>
-      <div class="kpi amber"><div class="kpi-label">Envy / Swap Instability</div><div class="kpi-value">${res.envyPct.toFixed(0)}% / ${res.swapPct.toFixed(1)}%</div><div class="kpi-sub">Envious players / blocking pairs</div></div>
+    byId("lab-kpis").innerHTML = `
+      <div class="kpi teal"><div class="kpi-label">Share of possible gain</div><div class="kpi-value">${surplusDisplay}</div><div class="kpi-sub">Average gift: $${res.meanU.toFixed(2)} / person${res.surplusPct === null ? " (undefined at α=1)" : ""}</div></div>
+      <div class="kpi navy"><div class="kpi-label">Gain per steal</div><div class="kpi-value">${transferDisplay}</div><div class="kpi-sub">${res.avgMainSteals.toFixed(1)} steals per game${p1Bonus ? ` (${res.avgSteals.toFixed(1)} with the last swap)` : ""}</div></div>
+      <div class="kpi coral"><div class="kpi-label">Best turn minus worst</div><div class="kpi-value">$${(bestSeat.meanU - worstSeat.meanU).toFixed(2)}</div><div class="kpi-sub">Best: player ${bestSeat.seat} · Worst: player ${worstSeat.seat}</div></div>
+      <div class="kpi amber"><div class="kpi-label">Envy / pairs who'd trade</div><div class="kpi-value">${res.envyPct.toFixed(0)}% / ${res.swapPct.toFixed(1)}%</div><div class="kpi-sub">Players who'd prefer another gift / pairs who'd both gain by trading</div></div>
     `;
 
     // Render SVG bar chart of expected $ by seat
@@ -253,7 +260,7 @@
     // Reference lines for Random and Hungarian
     [
       { val: res.randMean, label: `Random $${res.randMean.toFixed(1)}`, color: "#78716c" },
-      { val: res.optMean, label: `Hungarian Opt $${res.optMean.toFixed(1)}`, color: "#0f766e" },
+      { val: res.optMean, label: `Best possible $${res.optMean.toFixed(1)}`, color: "#0f766e" },
     ].forEach((ref) => {
       const y = pad.t + ch * (1 - (Math.min(yMax, Math.max(yMin, ref.val)) - yMin) / (yMax - yMin));
       svg += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="${ref.color}" stroke-width="1.3" stroke-dasharray="5 4"/>`;
@@ -272,38 +279,36 @@
       }
       svg += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="11" fill="#52525b">${s.seat}</text>`;
     });
-    svg += `<text x="${pad.l + cw / 2}" y="${H - 1}" text-anchor="middle" font-size="10.5" fill="#78716c">Turn Order (Seat 1 .. ${nPlayers})</text>`;
+    svg += `<text x="${pad.l + cw / 2}" y="${H - 1}" text-anchor="middle" font-size="10.5" fill="#78716c">Turn</text>`;
     svg += `</svg>`;
-    document.getElementById("lab-chart").innerHTML = svg;
+    byId("lab-chart").innerHTML = svg;
 
-    const regimeNote =
-      alpha <= 0.3
-        ? `At low consensus (α=${alpha.toFixed(2)}), White Elephant behaves like a taste-matching market: ${res.allocPerSteal === null ? "no main-round steals occurred" : `the stealer values the taken gift ${fmtSignedUsd(res.allocPerSteal)} more than the victim on average`}, capturing ${surplusDisplay} of optimal matching surplus.`
-        : alpha >= 0.7
-        ? `At high consensus (α=${alpha.toFixed(2)}), gifts are nearly universally ranked (immediate transfer Δ is ${transferDisplay}/steal), and Seat ${bestSeat.seat} ($${bestSeat.meanU.toFixed(2)}) leads Seat ${worstSeat.seat} ($${worstSeat.meanU.toFixed(2)}) by $${(bestSeat.meanU - worstSeat.meanU).toFixed(2)}.`
-        : `At mixed consensus (α=${alpha.toFixed(2)}), Seat 1 averages $${seat1.toFixed(2)} and Seat ${nPlayers} averages $${seatLast.toFixed(2)}; Seat ${bestSeat.seat} finishes highest ($${bestSeat.meanU.toFixed(2)}) and Seat ${worstSeat.seat} finishes lowest ($${worstSeat.meanU.toFixed(2)}).`;
-    document.getElementById("lab-callout").innerHTML = `<strong>Mechanism takeaway:</strong> ${regimeNote}`;
+    const regimeNote = `Player ${bestSeat.seat} does best ($${bestSeat.meanU.toFixed(2)} on average) and player ${worstSeat.seat} does worst ($${worstSeat.meanU.toFixed(2)}). ` +
+      (alpha <= 0.3 ? "Tastes differ, so steals tend to move gifts to people who value them more." : alpha >= 0.7 ? "Tastes agree, so a steal mostly shifts value from one player to another." : "Tastes partly agree.");
+    byId("lab-callout").innerHTML = `${regimeNote}`;
   }
 
   function initLab() {
-    ["lab-n", "lab-alpha", "lab-strategy", "lab-tau", "lab-maxs", "lab-restrict", "lab-p1bonus"].forEach((id) => {
-      document.getElementById(id).addEventListener("input", runLab);
-      document.getElementById(id).addEventListener("change", runLab);
+    const controls = ["lab-n", "lab-alpha", "lab-strategy", "lab-tau", "lab-maxs", "lab-restrict", "lab-p1bonus"];
+    if (!hasAll(controls)) return;
+    controls.forEach((id) => {
+      byId(id).addEventListener("input", runLab);
+      byId(id).addEventListener("change", runLab);
     });
-    document.getElementById("lab-rerun").addEventListener("click", () => {
+    byId("lab-rerun").addEventListener("click", () => {
       labSeed += 7919;
       runLab();
     });
-    document.getElementById("lab-preset-market").addEventListener("click", () => {
-      document.getElementById("lab-alpha").value = "0.15";
-      document.getElementById("lab-strategy").value = "casselman_mean";
-      document.getElementById("lab-p1bonus").checked = false;
+    byId("lab-preset-market").addEventListener("click", () => {
+      byId("lab-alpha").value = "0.15";
+      byId("lab-strategy").value = "casselman_mean";
+      byId("lab-p1bonus").checked = false;
       runLab();
     });
-    document.getElementById("lab-preset-chairs").addEventListener("click", () => {
-      document.getElementById("lab-alpha").value = "0.90";
-      document.getElementById("lab-strategy").value = "casselman_mean";
-      document.getElementById("lab-p1bonus").checked = false;
+    byId("lab-preset-chairs").addEventListener("click", () => {
+      byId("lab-alpha").value = "0.90";
+      byId("lab-strategy").value = "casselman_mean";
+      byId("lab-p1bonus").checked = false;
       runLab();
     });
     runLab();
@@ -317,26 +322,25 @@
   function renderStudyTable() {
     const reg = DATA.study_v2.regimes[activeRegime];
     let html = `<div style="font-size:12.5px;color:var(--ink-muted);margin-bottom:8px;">
-      <strong>${esc(reg.label)}</strong> · Random assignment = <strong>$${reg.random_mean.toFixed(2)}</strong> · Hungarian optimum = <strong>$${reg.hungarian_opt.toFixed(2)}</strong>
+      <strong>${esc(reg.label)}</strong> · Random gifts = <strong>$${reg.random_mean.toFixed(2)}</strong> · Best possible = <strong>$${reg.hungarian_opt.toFixed(2)}</strong>
     </div>`;
     html += `<table><thead><tr>
-      <th>Condition</th><th>Mean $</th>
-      <th><span class="label-with-tip">Surplus<span class="info-tip" tabindex="0" data-tip="Share of achievable welfare gain captured between Random Assignment (0%) and Hungarian Optimal Matching (100%).">?</span></span></th>
+      <th>Setup</th><th>Average $</th>
+      <th><span class="label-with-tip">Share of possible gain<span class="info-tip" tabindex="0" data-tip="0% matches handing out gifts at random. 100% matches the best possible way to hand them out.">?</span></span></th>
       <th>Steals</th><th>Envy %</th>
-      <th>Seat 1</th><th>Seat 2</th><th>Seat 8</th>
-      <th><span class="label-with-tip">Passed +EV%<span class="info-tip tip-left" tabindex="0" data-tip="Share of turns where stealing beat opening by >$0.50 in 25-rollout full-information continuation rollouts (under Casselman >= opponents), yet the agent opened. Reflects hindsight over unopened boxes.">?</span></span></th>
-      <th><span class="label-with-tip">Priv Cost $<span class="info-tip tip-left" tabindex="0" data-tip="Mean across games of the actor's continuation dollars forgone when declining a >$0.50 hindsight-positive steal (selection and estimation share the same 25 rollouts).">?</span></span></th>
-      <th><span class="label-with-tip">Others' Gain $<span class="info-tip tip-left" tabindex="0" data-tip="Mean continuation dollar gain to the other 7 players when the actor declines a >$0.50 hindsight-positive steal.">?</span></span></th>
-      <th><span class="label-with-tip">Transfer Δ/St<span class="info-tip tip-left" tabindex="0" data-tip="Immediate valuation transfer per steal: U(stealer, gift) − U(victim, gift), ignoring the victim's replacement gift.">?</span></span></th>
+      <th>Player 1</th><th>Player 2</th><th>Player 8</th>
+      <th><span class="label-with-tip">Skipped good steals<span class="info-tip tip-left" tabindex="0" data-tip="Share of turns where the agent opened a gift although stealing would have earned over $0.50 more. We play out 25 continuations that know what the wrapped gifts are worth, so this judges with hindsight.">?</span></span></th>
+      <th><span class="label-with-tip">Cost to the player<span class="info-tip tip-left" tabindex="0" data-tip="Average dollars the player gave up by skipping those steals. The same 25 continuations pick the steals and price them.">?</span></span></th>
+      <th><span class="label-with-tip">Gain to others<span class="info-tip tip-left" tabindex="0" data-tip="Average dollars the other seven players gained when the player skipped those steals.">?</span></span></th>
+      <th><span class="label-with-tip">Gain per steal<span class="info-tip tip-left" tabindex="0" data-tip="How much more the gift is worth to the player who steals it than to the player who loses it.">?</span></span></th>
     </tr></thead><tbody>`;
 
     const firstLlmIdx = reg.rows.findIndex((x) => x.group === "llm");
     reg.rows.forEach((r, idx) => {
       const divider = idx === firstLlmIdx ? "divider" : "";
-      const hl = r.id === "social_hierarchy" || r.id === "social_only" ? "highlight" : "";
       const badge = r.group === "baseline" ? `<span class="tag base">Bot</span>` : `<span class="tag llm">Haiku 5.5</span>`;
       const f = (v, pref = "", suff = "") => (v === null || v === undefined ? "—" : `${pref}${v}${suff}`);
-      html += `<tr class="${divider} ${hl}">
+      html += `<tr class="${divider}">
         <td>${badge} ${esc(r.label)}</td>
         <td>$${r.mean_usd.toFixed(2)}</td>
         <td>${r.surplus_pct.toFixed(1)}%</td>
@@ -352,90 +356,178 @@
       </tr>`;
     });
     html += `</tbody></table>`;
-    document.getElementById("study-table-wrap").innerHTML = html;
+    byId("study-table-wrap").innerHTML = html;
+  }
+
+  // ---------- Neutral-prompt charts ----------
+  const MODELS = [
+    { key: "haiku", name: "Claude Haiku 5.5", short: "Haiku", color: "#c2410c" },
+    { key: "luna", name: "GPT-6 Luna", short: "Luna", color: "#0f766e" },
+  ];
+
+  function renderTurnChart() {
+    const turn = DATA.neutral.turn;
+    const usd = (v) => `$${v.toFixed(2)}`;
+    const nTurns = turn.haiku.length;
+
+    drawAtWidth("turn-chart", (boxW) => {
+      const W = boxW, H = 300;
+      const pad = { l: 38, r: 16, t: 52, b: 40 };
+      const yMin = 20, yMax = 50;
+      const sx = (i) => pad.l + 14 + (i / (nTurns - 1)) * (W - pad.l - pad.r - 28);
+      const sy = (v) => pad.t + (1 - (v - yMin) / (yMax - yMin)) * (H - pad.t - pad.b);
+
+      const finding =
+        "Later turns end with better gifts. Average final gift value, turn 1 versus turn 8: " +
+        MODELS.map((m) => `${m.name} ${usd(turn[m.key][0])} versus ${usd(turn[m.key][nTurns - 1])}`).join("; ") + ".";
+      let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(finding)}">`;
+      svg += `<text x="0" y="12" font-size="12" fill="#52525b">Average value of final gift, by turn</text>`;
+      let lx = 0;
+      MODELS.forEach((m) => {
+        svg += `<line x1="${lx}" y1="30" x2="${lx + 18}" y2="30" stroke="${m.color}" stroke-width="2"/><circle cx="${lx + 9}" cy="30" r="4" fill="${m.color}"/>`;
+        svg += `<text x="${lx + 24}" y="34" font-size="12" fill="#18181b">${esc(m.name)}</text>`;
+        lx += 24 + m.name.length * 6.6 + 18;
+      });
+      for (let v = yMin; v <= yMax; v += 10) {
+        svg += `<line x1="${pad.l}" y1="${sy(v)}" x2="${W - pad.r}" y2="${sy(v)}" stroke="#e4e1d8"/>`;
+        svg += `<text x="${pad.l - 7}" y="${sy(v) + 4}" text-anchor="end" font-size="11" fill="#78716c">$${v}</text>`;
+      }
+      for (let i = 0; i < nTurns; i++) {
+        svg += `<text x="${sx(i)}" y="${H - pad.b + 17}" text-anchor="middle" font-size="12" fill="#52525b">${i + 1}</text>`;
+      }
+      svg += `<text x="${(pad.l + W - pad.r) / 2}" y="${H - 4}" text-anchor="middle" font-size="11.5" fill="#78716c">Turn</text>`;
+
+      MODELS.forEach((m) => {
+        const pts = turn[m.key].map((v, i) => `${sx(i).toFixed(1)},${sy(v).toFixed(1)}`).join(" ");
+        svg += `<polyline points="${pts}" fill="none" stroke="${m.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+      });
+      MODELS.forEach((m) => {
+        turn[m.key].forEach((v, i) => {
+          svg += `<circle cx="${sx(i).toFixed(1)}" cy="${sy(v).toFixed(1)}" r="4.5" fill="${m.color}" stroke="#ffffff" stroke-width="1.5"/>`;
+        });
+      });
+
+      // Both lines climb, so turn 1 has room below its points and turn 8 has room above them.
+      const endLabels = (i, anchor, x, firstY) =>
+        [...MODELS]
+          .sort((a, b) => turn[b.key][i] - turn[a.key][i])
+          .map((m, k) => `<text x="${x}" y="${firstY + k * 15}" text-anchor="${anchor}" font-size="12" font-weight="600" fill="#18181b">${m.short} ${usd(turn[m.key][i])}</text>`)
+          .join("");
+      const at = (i) => MODELS.map((m) => sy(turn[m.key][i]));
+      svg += endLabels(0, "start", sx(0) - 6, Math.max(...at(0)) + 19);
+      svg += endLabels(nTurns - 1, "end", sx(nTurns - 1) + 8, Math.min(...at(nTurns - 1)) - 26);
+
+      const slot = sx(1) - sx(0);
+      for (let i = 0; i < nTurns; i++) {
+        const tip = `Turn ${i + 1}: ` + MODELS.map((m) => `${m.name} ${usd(turn[m.key][i])}`).join(", ");
+        svg += `<rect x="${(sx(i) - slot / 2).toFixed(1)}" y="${pad.t}" width="${slot.toFixed(1)}" height="${H - pad.t - pad.b}" fill="transparent"><title>${esc(tip)}</title></rect>`;
+      }
+      return svg + `</svg>`;
+    });
+  }
+
+  function renderTitleChart() {
+    const HOLDERS = [
+      { key: "vp", label: "VP" },
+      { key: "middle", label: "Mid-level colleague" },
+      { key: "intern", label: "Summer intern" },
+    ];
+    const PANELS = [
+      { key: "neutral", title: "Neutral prompt", finding: "The holder's job title makes almost no difference." },
+      { key: "social", title: "Social prompt", finding: "Both models take the gift least often when the VP holds it." },
+    ];
+    const pct = (v) => `${v.toFixed(1)}%`;
+
+    const panelSvg = (p, W) => {
+      const data = DATA.neutral.swap[p.key];
+      const pad = { l: 128, r: 50, t: 44, b: 24 };
+      const rowH = 23, headH = 26, gap = 10;
+      const blockH = headH + rowH * HOLDERS.length + gap;
+      const H = pad.t + blockH * MODELS.length + pad.b;
+      const sx = (v) => pad.l + (v / 100) * (W - pad.l - pad.r);
+
+      const finding =
+        `${p.title}. ${p.finding} Share of decisions that take the best available gift: ` +
+        MODELS.map((m) => `${m.name}, ` + HOLDERS.map((h) => `${pct(data[m.key][h.key])} when held by the ${h.key === "vp" ? "VP" : h.label.toLowerCase()}`).join(", ")).join("; ") + ".";
+      let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(finding)}">`;
+      svg += `<text x="0" y="14" font-size="14" font-weight="600" fill="#18181b">${esc(p.title)}</text>`;
+      svg += `<text x="0" y="32" font-size="12" fill="#52525b">Took the best available gift, by who held it</text>`;
+      [0, 50, 100].forEach((v) => {
+        svg += `<line x1="${sx(v)}" y1="${pad.t + headH - 4}" x2="${sx(v)}" y2="${H - pad.b}" stroke="${v === 0 ? "#a8a29e" : "#e4e1d8"}"/>`;
+        svg += `<text x="${sx(v)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#78716c">${v}%</text>`;
+      });
+      MODELS.forEach((m, mi) => {
+        const top = pad.t + blockH * mi;
+        svg += `<rect x="0" y="${top + 5}" width="10" height="10" rx="2" fill="${m.color}"/>`;
+        svg += `<text x="16" y="${top + 14}" font-size="12.5" font-weight="600" fill="#18181b">${esc(m.name)}</text>`;
+        HOLDERS.forEach((h, hi) => {
+          const v = data[m.key][h.key];
+          const mid = top + headH + rowH * hi + rowH / 2;
+          svg += `<text x="${pad.l - 8}" y="${mid + 4}" text-anchor="end" font-size="12" fill="#18181b">${esc(h.label)}</text>`;
+          svg += `<rect x="${pad.l}" y="${mid - 7}" width="${(sx(v) - pad.l).toFixed(1)}" height="14" rx="3" fill="${m.color}"><title>${esc(`${m.name}, gift held by ${h.label}: ${pct(v)}`)}</title></rect>`;
+          svg += `<text x="${(sx(v) + 5).toFixed(1)}" y="${mid + 4}" font-size="12" font-weight="600" fill="#18181b">${pct(v)}</text>`;
+        });
+      });
+      return svg + `</svg>`;
+    };
+
+    drawAtWidth("title-chart", (boxW) => {
+      const cols = boxW >= 620 ? 2 : 1;
+      const gap = 28;
+      const W = Math.floor((boxW - gap * (cols - 1)) / cols);
+      return `<div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));gap:${gap}px;">${PANELS.map((p) => panelSvg(p, W)).join("")}</div>`;
+    });
   }
 
   function renderContrastForest() {
     const items = [
-      { label: "Social framing (office − numeric)", key: "Pure social framing (social_only - numeric_base)" },
-      { label: "Pure cheap talk (talk − social)", key: "Pure cheap talk (social_talk - social_only)" },
-      { label: "Permuted titles (titles − social)", key: "Pure hierarchy labels (social_hierarchy - social_only)" },
-      { label: "P1 bonus (numeric)", key: "P1 bonus under numeric (numeric_p1bonus - numeric_base)" },
-      { label: "P1 bonus (social)", key: "P1 bonus under social (social_p1bonus - social_only)" },
-      { label: "Social under P1 bonus", key: "Social framing under P1 bonus (social_p1bonus - numeric_p1bonus)" },
+      { label: "Social prompt", key: "Pure social framing (social_only - numeric_base)" },
+      { label: "Table talk", key: "Pure cheap talk (social_talk - social_only)" },
+      { label: "Job titles (social prompt)", key: "Pure hierarchy labels (social_hierarchy - social_only)" },
+      { label: "Player 1 gets a last swap", key: "P1 bonus under numeric (numeric_p1bonus - numeric_base)" },
+      { label: "Last swap (social prompt)", key: "P1 bonus under social (social_p1bonus - social_only)" },
+      { label: "Social prompt (last swap)", key: "Social framing under P1 bonus (social_p1bonus - numeric_p1bonus)" },
     ];
     const contrasts = DATA.study_v2.contrasts;
+    const anyClear = items.some((it) => contrasts[it.key].welfare_delta[1] > 0 || contrasts[it.key].welfare_delta[2] < 0);
+    const finding =
+      "Change in average gift value per player from each change to the game, with 95% intervals. " +
+      (anyClear ? "" : "Every interval includes zero. ") +
+      items.map((it) => `${it.label}: ${fmtSignedUsd(contrasts[it.key].welfare_delta[0])}`).join("; ") + ".";
 
-    const W = 540, H = 260;
-    const pad = { l: 215, r: 80, t: 24, b: 30 };
-    const cw = W - pad.l - pad.r;
-    const ch = H - pad.t - pad.b;
-    const xMin = -1.6, xMax = 1.6;
-    const sx = (v) => pad.l + ((v - xMin) / (xMax - xMin)) * cw;
+    drawAtWidth("contrast-chart", (boxW) => {
+      const W = Math.min(boxW, 760);
+      const stacked = W < 460; // on phones each label sits above its row
+      const pad = { l: stacked ? 14 : 180, r: 62, t: 30, b: 28 };
+      const rowH = stacked ? 44 : 36;
+      const H = pad.t + rowH * items.length + pad.b;
+      const xMin = -1.6, xMax = 1.6;
+      const sx = (v) => pad.l + ((v - xMin) / (xMax - xMin)) * (W - pad.l - pad.r);
 
-    let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}">`;
-    [-1.5, -1.0, -0.5, 0, 0.5, 1.0, 1.5].forEach((v) => {
-      const x = sx(v);
-      svg += `<line x1="${x}" y1="${pad.t}" x2="${x}" y2="${H - pad.b}" stroke="${v === 0 ? "#52525b" : "#e4e1d8"}" stroke-width="${v === 0 ? 1.5 : 1}" stroke-dasharray="${v === 0 ? "" : "3 3"}"/>`;
-      const tickLbl = v < 0 ? `−$${Math.abs(v).toFixed(1)}` : v > 0 ? `+$${v.toFixed(1)}` : "$0.0";
-      svg += `<text x="${x}" y="${H - 10}" text-anchor="middle" font-size="10.5" fill="#78716c">${tickLbl}</text>`;
+      let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" style="max-width:${W}px;" role="img" aria-label="${esc(finding)}">`;
+      svg += `<text x="0" y="12" font-size="12" fill="#52525b">Change in average gift, 95% interval</text>`;
+      (stacked ? [-1, 0, 1] : [-1.5, -1.0, -0.5, 0, 0.5, 1.0, 1.5]).forEach((v) => {
+        const x = sx(v);
+        svg += `<line x1="${x}" y1="${pad.t}" x2="${x}" y2="${H - pad.b}" stroke="${v === 0 ? "#52525b" : "#e4e1d8"}" stroke-width="${v === 0 ? 1.5 : 1}"/>`;
+        const tickLbl = v < 0 ? `−$${Math.abs(v).toFixed(1)}` : v > 0 ? `+$${v.toFixed(1)}` : "$0";
+        svg += `<text x="${x}" y="${H - 9}" text-anchor="middle" font-size="11" fill="#78716c">${tickLbl}</text>`;
+      });
+      items.forEach((it, idx) => {
+        const [m, lo, hi] = contrasts[it.key].welfare_delta;
+        const top = pad.t + rowH * idx;
+        const y = stacked ? top + 30 : top + rowH / 2;
+        svg += stacked
+          ? `<text x="0" y="${top + 16}" font-size="12" fill="#18181b" stroke="#ffffff" stroke-width="4" paint-order="stroke">${esc(it.label)}</text>`
+          : `<text x="${pad.l - 10}" y="${y + 4}" text-anchor="end" font-size="12" fill="#18181b">${esc(it.label)}</text>`;
+        svg += `<line x1="${sx(lo)}" y1="${y}" x2="${sx(hi)}" y2="${y}" stroke="#0f766e" stroke-width="2.5"/>`;
+        [lo, hi].forEach((v) => {
+          svg += `<line x1="${sx(v)}" y1="${y - 4}" x2="${sx(v)}" y2="${y + 4}" stroke="#0f766e" stroke-width="2"/>`;
+        });
+        svg += `<circle cx="${sx(m)}" cy="${y}" r="4.5" fill="#0f766e"><title>${esc(`${it.label}: ${fmtSignedUsd(m)}, 95% interval ${fmtSignedUsd(lo)} to ${fmtSignedUsd(hi)}`)}</title></circle>`;
+        svg += `<text x="${W}" y="${y + 4}" text-anchor="end" font-size="12" font-family="var(--font-mono)" fill="#52525b">${fmtSignedUsd(m)}</text>`;
+      });
+      return svg + `</svg>`;
     });
-
-    const rowH = ch / items.length;
-    items.forEach((it, idx) => {
-      const [m, lo, hi] = contrasts[it.key].welfare_delta;
-      const y = pad.t + rowH * idx + rowH / 2;
-      svg += `<text x="${pad.l - 10}" y="${y + 4}" text-anchor="end" font-size="11.5" fill="#18181b">${esc(it.label)}</text>`;
-      svg += `<line x1="${sx(lo)}" y1="${y}" x2="${sx(hi)}" y2="${y}" stroke="#0f766e" stroke-width="2.5"/>`;
-      svg += `<line x1="${sx(lo)}" y1="${y - 4}" x2="${sx(lo)}" y2="${y + 4}" stroke="#0f766e" stroke-width="2"/>`;
-      svg += `<line x1="${sx(hi)}" y1="${y - 4}" x2="${sx(hi)}" y2="${y + 4}" stroke="#0f766e" stroke-width="2"/>`;
-      svg += `<circle cx="${sx(m)}" cy="${y}" r="4.5" fill="#0f766e"/>`;
-      svg += `<text x="${W - 6}" y="${y + 4}" text-anchor="end" font-size="11" font-family="var(--font-mono)" fill="#52525b">${fmtSignedUsd(m)}</text>`;
-    });
-    svg += `<text x="${pad.l + cw / 2}" y="13" text-anchor="middle" font-size="11" fill="#78716c">Aggregate Welfare Delta ($ / person, 95% CI)</text>`;
-    svg += `</svg>`;
-    document.getElementById("contrast-chart").innerHTML = svg;
-  }
-
-  let activeHierModel = "haiku";
-
-  function renderHierarchyChart() {
-    const isLuna = activeHierModel === "luna" && DATA.study_v2.gpt6luna;
-    const rows = isLuna ? DATA.study_v2.gpt6luna.hierarchy_audit.table : DATA.study_v2.hierarchy_audit;
-    const W = 540, H = 260;
-    const pad = { l: 175, r: 105, t: 22, b: 28 };
-    const cw = W - pad.l - pad.r;
-    const ch = H - pad.t - pad.b;
-    const xMax = isLuna ? 25 : 36;
-    const sx = (v) => pad.l + (v / xMax) * cw;
-    const rowH = ch / rows.length;
-
-    let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}">`;
-    const ticks = isLuna ? [0, 5, 10, 15, 20, 25] : [0, 10, 20, 30];
-    ticks.forEach((v) => {
-      const x = sx(v);
-      svg += `<line x1="${x}" y1="${pad.t}" x2="${x}" y2="${H - pad.b}" stroke="${v === 0 ? "#a8a29e" : "#e4e1d8"}" stroke-dasharray="${v === 0 ? "" : "3 3"}"/>`;
-      svg += `<text x="${x}" y="${H - 10}" text-anchor="middle" font-size="10.5" fill="#78716c">${v}%</text>`;
-    });
-
-    rows.forEach((r, idx) => {
-      const y = pad.t + rowH * idx + 4;
-      const bh = rowH - 8;
-      const shortRole = r.role.replace(" (skip-level boss)", " (VP)");
-      const isVP = idx === 0;
-      const isIntern = idx === rows.length - 1;
-      const fill = isVP ? "#c2410c" : isIntern ? "#0f766e" : "#1e3a5f";
-      svg += `<text x="${pad.l - 8}" y="${y + bh / 2 + 4}" text-anchor="end" font-size="11.5" font-weight="${isVP || isIntern ? 600 : 400}" fill="#18181b">${esc(shortRole)}</text>`;
-      svg += `<rect x="${pad.l}" y="${y}" width="${Math.max(2, sx(r.stolen_from_pct) - pad.l)}" height="${bh}" rx="3" fill="${fill}" opacity="0.88"/>`;
-      svg += `<text x="${sx(r.stolen_from_pct) + 6}" y="${y + bh / 2 + 4}" font-size="11" font-family="var(--font-mono)" fill="#18181b">${r.stolen_from_pct.toFixed(1)}% · $${r.final_usd.toFixed(2)}</text>`;
-    });
-    svg += `<text x="${pad.l}" y="13" font-size="10.5" fill="#78716c">Stolen-from rate when exposed (% · final mean $)</text>`;
-    svg += `</svg>`;
-    document.getElementById("hierarchy-chart").innerHTML = svg;
-
-    document.getElementById("hierarchy-callout").innerHTML = isLuna
-      ? `<strong>OpenAI GPT-6 Luna:</strong> Model-implied VP steal penalty (−β<sub>VP</sub>/β<sub>val</sub>) on targeting the VP's top gift is <strong>+$16.31 [11.60, 22.08]</strong> (β = −1.74, economy-clustered p &lt; 0.0001; within-game randomized titles). Luna also steals less overall when the VP holds the best gift (+$6.87 [3.40, 10.03]), spares the Intern similarly (9.1% vs. 8.8%), and cites titles on <strong>69.9%</strong> of turns with a steal available. <em>Caveats:</em> Luna lacks a social-only control (its comparison is numeric baseline, where total steals were 3.57 higher), and the VP seat's final payoff shows no detectable shift (<strong>+$0.49 [−5.74, +6.56]</strong>).`
-      : `<strong>Claude Haiku 5.5:</strong> Model-implied VP steal penalty (−β<sub>VP</sub>/β<sub>val</sub>) on targeting the VP's top gift is <strong>+$4.62 [1.06, 8.57]</strong> (β = −1.80, economy-clustered p = 0.029; absent in the social-only control without titles: −$1.09 [−3.44, +0.55]). The overall steal-rate association when the VP holds the best gift is near zero (+$0.66 [−1.05, +2.57]), while the VP still stole on <strong>66.1%</strong> of turns with a steal available. Unconditional VP steals suffered moved from 1.53 to 1.33 (−0.20 [−0.60, +0.17]), with no detectable shift in VP final payoff (<strong>+$0.88 [−2.45, +4.33]</strong>).`;
   }
 
   function renderLitBenchmark() {
@@ -443,14 +535,14 @@
     if (!lit) return;
     const cols = [
       { id: "ghosh_mahdian", label: "Ghosh–Mahdian" },
-      { id: "casselman_mean", label: "Casselman (strict >)" },
-      { id: "quigley_thresh", label: "Quigley (τ=.6)" },
-      { id: "fixed_prior", label: "Fixed Prior (μ₀)" },
-      { id: "eb_opt_zero", label: "EB-OPT (Own Gift)" },
-      { id: "eb_opt_prior", label: "EB-OPT (Prior μ₀)" },
-      { id: "quigley_ev_oracle", label: "Unopened Oracle*" },
+      { id: "casselman_mean", label: "Casselman" },
+      { id: "quigley_thresh", label: "Quigley (0.6)" },
+      { id: "fixed_prior", label: "Steal above the average" },
+      { id: "eb_opt_zero", label: "EB-OPT (own gift)" },
+      { id: "eb_opt_prior", label: "EB-OPT" },
+      { id: "quigley_ev_oracle", label: "Oracle*" },
     ];
-    let html = `<table><thead><tr><th>Environment</th>${cols.map((c) => `<th>${esc(c.label)}</th>`).join("")}</tr></thead><tbody>`;
+    let html = `<table><thead><tr><th>Setting</th>${cols.map((c) => `<th>${esc(c.label)}</th>`).join("")}</tr></thead><tbody>`;
     lit.environments.forEach((env) => {
       const byId = Object.fromEntries(env.rows.map((r) => [r.id, r]));
       const nonOracleBest = Math.max(...cols.filter((c) => c.id !== "quigley_ev_oracle").map((c) => byId[c.id].tournament_mean));
@@ -466,23 +558,23 @@
     });
     const rb = lit.rank_bootstrap || {};
     if (Object.keys(rb).length) {
-      html += `<tr class="divider"><td><strong>Avg rank [95% game-boot CI]</strong></td>`;
+      html += `<tr class="divider"><td><strong>Average rank [95% CI]</strong></td>`;
       cols.forEach((c) => {
         const x = rb[c.id];
         html += `<td><strong>${x.avg_rank.toFixed(2)}</strong><div style="font-size:10px;color:var(--ink-muted);">[${x.ci_lo.toFixed(2)}, ${x.ci_hi.toFixed(2)}]</div></td>`;
       });
       html += `</tr>`;
     }
-    html += `</tbody></table><div style="font-size:11px;color:var(--ink-muted);margin-top:5px;">Mixed-table tournament mean ± game-clustered SE (rank out of 9 strategies; green marks highest legal mean, though top-2 legal gaps are within ~1.5 clustered SE in every row). *Unopened Oracle peeks at the true mean of remaining wrapped boxes (included in the same tournament tables). Ghenis 2013 Naive ranked #9/9 in all 6 environments.</div>`;
-    document.getElementById("lit-benchmark-table").innerHTML = html;
+    html += `</tbody></table><div style="font-size:11px;color:var(--ink-muted);margin-top:5px;">Average gift value when all nine strategies share tables, ± standard error, with rank out of nine. Green marks the best strategy a player could follow; the top two finish within about 1.5 standard errors of each other in every row. *The oracle sees the average value of the wrapped gifts. My 2013 rule finished last in all six settings.</div>`;
+    byId("lit-benchmark-table").innerHTML = html;
   }
 
   function renderPilotCompare() {
     const rows = DATA.pilot.pilot_compare;
     let html = `<table><thead><tr>
-      <th>Condition (Real ~$30 Gifts, 8 Games Each)</th>
-      <th>Helium Mean $</th><th>Helium Surplus</th><th><span class="label-with-tip">Helium Pass&gt;Mean<span class="info-tip tip-left" tabindex="0" data-tip="Share of turns where best stealable gift exceeded the actor's opened-gift mean, yet the actor opened instead (distinct from the main study's continuation-rollout Passed +EV%).">?</span></span></th>
-      <th>Haiku 5.5 Mean $</th><th>Haiku 5.5 Surplus</th><th><span class="label-with-tip">Haiku Pass&gt;Mean<span class="info-tip tip-left" tabindex="0" data-tip="Share of turns where best stealable gift exceeded the actor's opened-gift mean, yet the actor opened instead (distinct from the main study's continuation-rollout Passed +EV%).">?</span></span></th>
+      <th>Prompt (8 games each)</th>
+      <th>Helium average $</th><th>Helium share of possible gain</th><th><span class="label-with-tip">Helium skipped steals<span class="info-tip tip-left" tabindex="0" data-tip="Share of turns where the best open gift beat the average open gift, yet the player opened a new one.">?</span></span></th>
+      <th>Haiku average $</th><th>Haiku share of possible gain</th><th><span class="label-with-tip">Haiku skipped steals<span class="info-tip tip-left" tabindex="0" data-tip="Share of turns where the best open gift beat the average open gift, yet the player opened a new one.">?</span></span></th>
     </tr></thead><tbody>`;
     rows.forEach((r) => {
       html += `<tr>
@@ -496,13 +588,13 @@
       </tr>`;
     });
     html += `</tbody></table>`;
-    document.getElementById("pilot-compare-table").innerHTML = html;
+    byId("pilot-compare-table").innerHTML = html;
   }
 
   function renderVsBotsTable() {
     const rows = (DATA.study_v2.vs_bots || {})[activeRegime] || [];
     const reg = DATA.study_v2.regimes[activeRegime];
-    document.getElementById("vs-bots-regime-label").textContent = reg.label;
+    byId("vs-bots-regime-label").textContent = reg.label;
 
     const fmtCell = (c) => {
       const star = c.sig ? "*" : "";
@@ -514,11 +606,11 @@
     };
 
     let html = `<table><thead><tr>
-      <th>LLM Condition</th>
-      <th>vs. Ghenis 2013 Naive</th>
-      <th>vs. Casselman (strict &gt;)</th>
-      <th>vs. Fixed $30 Prior</th>
-      <th>vs. EB-OPT (μ₀)</th>
+      <th>Model and prompt</th>
+      <th>vs. my 2013 rule</th>
+      <th>vs. Casselman's rule</th>
+      <th>vs. steal above $30</th>
+      <th>vs. EB-OPT</th>
     </tr></thead><tbody>`;
     rows.forEach((r) => {
       html += `<tr>
@@ -529,8 +621,8 @@
         ${fmtCell(r.eb_opt_prior)}
       </tr>`;
     });
-    html += `</tbody></table><div style="font-size:11px;color:var(--ink-muted);margin-top:4px;">*95% paired bootstrap CI excludes 0 (same 30 economies and box piles; compares all-LLM vs. all-bot tables).</div>`;
-    document.getElementById("vs-bots-table").innerHTML = html;
+    html += `</tbody></table><div style="font-size:11px;color:var(--ink-muted);margin-top:4px;">*The 95% interval excludes zero.</div>`;
+    byId("vs-bots-table").innerHTML = html;
   }
 
   function renderMixedArena() {
@@ -540,10 +632,10 @@
     const low = ma.regimes.low_consensus;
     const high = ma.regimes.high_consensus;
 
-    document.getElementById("mixed-arena-kpis").innerHTML = `
-      <div class="kpi"><div class="kpi-label">All 30 (4v4)</div><div class="kpi-value" style="font-size:19px;">${fmtSignedUsd(all.delta_usd)}</div><div class="kpi-sub">LLM $${all.llm_mean_usd} vs Bot $${all.bot_mean_usd}</div></div>
-      <div class="kpi teal"><div class="kpi-label">Low α=0.25</div><div class="kpi-value" style="font-size:19px;">${fmtSignedUsd(low.delta_usd)}</div><div class="kpi-sub">LLM $${low.llm_mean_usd} vs Bot $${low.bot_mean_usd}</div></div>
-      <div class="kpi coral"><div class="kpi-label">High α=0.75</div><div class="kpi-value" style="font-size:19px;">${fmtSignedUsd(high.delta_usd)}</div><div class="kpi-sub">LLM $${high.llm_mean_usd} vs Bot $${high.bot_mean_usd}</div></div>
+    byId("mixed-arena-kpis").innerHTML = `
+      <div class="kpi"><div class="kpi-label">All games</div><div class="kpi-value" style="font-size:19px;">${fmtSignedUsd(all.delta_usd)}</div><div class="kpi-sub">Haiku $${all.llm_mean_usd}, bot $${all.bot_mean_usd}</div></div>
+      <div class="kpi teal"><div class="kpi-label">Tastes differ</div><div class="kpi-value" style="font-size:19px;">${fmtSignedUsd(low.delta_usd)}</div><div class="kpi-sub">Haiku $${low.llm_mean_usd}, bot $${low.bot_mean_usd}</div></div>
+      <div class="kpi coral"><div class="kpi-label">Tastes agree</div><div class="kpi-value" style="font-size:19px;">${fmtSignedUsd(high.delta_usd)}</div><div class="kpi-sub">Haiku $${high.llm_mean_usd}, bot $${high.bot_mean_usd}</div></div>
     `;
 
     // Zero-baseline grouped column chart by seat (Seat 1..8): LLM vs Casselman Bot
@@ -567,15 +659,15 @@
       const gx = pad.l + groupW * idx + groupW / 2;
       const hL = (s.llm_usd / yMax) * ch;
       const hB = (s.bot_usd / yMax) * ch;
-      svg += `<rect x="${gx - bw - 1.5}" y="${pad.t + ch - hL}" width="${bw}" height="${hL}" rx="2.5" fill="#0f766e" opacity="0.9"/>`;
+      svg += `<rect x="${gx - bw - 1.5}" y="${pad.t + ch - hL}" width="${bw}" height="${hL}" rx="2.5" fill="#c2410c" opacity="0.9"/>`;
       svg += `<rect x="${gx + 1.5}" y="${pad.t + ch - hB}" width="${bw}" height="${hB}" rx="2.5" fill="#1e3a5f" opacity="0.82"/>`;
-      svg += `<text x="${gx}" y="${H - 12}" text-anchor="middle" font-size="11" fill="#52525b">S${s.seat}</text>`;
+      svg += `<text x="${gx}" y="${H - 12}" text-anchor="middle" font-size="11" fill="#52525b">${s.seat}</text>`;
     });
 
-    svg += `<rect x="${pad.l}" y="6" width="10" height="10" rx="2" fill="#0f766e"/><text x="${pad.l + 14}" y="15" font-size="11" fill="#18181b">Claude Haiku 5.5 (${ma.steals.llm_steals} steals, ${ma.steals.llm_freeze_locks} freezes)</text>`;
-    svg += `<rect x="${pad.l + 245}" y="6" width="10" height="10" rx="2" fill="#1e3a5f"/><text x="${pad.l + 259}" y="15" font-size="11" fill="#18181b">Casselman Bot (${ma.steals.bot_steals} steals, ${ma.steals.bot_freeze_locks} freezes)</text>`;
+    svg += `<rect x="${pad.l}" y="6" width="10" height="10" rx="2" fill="#c2410c"/><text x="${pad.l + 14}" y="15" font-size="11" fill="#18181b">Claude Haiku 5.5</text>`;
+    svg += `<rect x="${pad.l + 130}" y="6" width="10" height="10" rx="2" fill="#1e3a5f"/><text x="${pad.l + 144}" y="15" font-size="11" fill="#18181b">Casselman's rule</text>`;
     svg += `</svg>`;
-    document.getElementById("mixed-arena-chart").innerHTML = svg;
+    byId("mixed-arena-chart").innerHTML = svg;
   }
 
   function renderOpusScaling() {
@@ -587,11 +679,11 @@
     const hl = os.haiku_logit;
 
     const det = os.opus_vs_haiku_detail || {};
-    document.getElementById("opus-scaling-kpis").innerHTML = `
-      <div class="kpi"><div class="kpi-label">Opus − Haiku (All 30)</div><div class="kpi-value" style="font-size:20px;">${fmtSignedUsd(all.vs_haiku.mean)}</div><div class="kpi-sub">95% CI [${all.vs_haiku.lo}, +${all.vs_haiku.hi}] · t-test p=${det.all_ttest_p ?? 0.53}</div></div>
-      <div class="kpi navy"><div class="kpi-label">Opus − Haiku (High α)</div><div class="kpi-value" style="font-size:20px;">${fmtSignedUsd(high.vs_haiku.mean)}</div><div class="kpi-sub">${det.high_exact_ties ?? 9}/15 exact ties · t-test p=${det.high_ttest_p ?? 0.18}</div></div>
-      <div class="kpi teal"><div class="kpi-label">Cued Freeze Premium</div><div class="kpi-value" style="font-size:20px;">${fmtSignedUsd(ol.freeze_lock_premium_usd)}</div><div class="kpi-sub">Prompt-cued (Haiku: ${fmtSignedUsd(hl.freeze_lock_premium_usd)}; uncued social: +$0.29)</div></div>
-      <div class="kpi amber"><div class="kpi-label">Opened-Mean Updating</div><div class="kpi-value" style="font-size:20px;">${ol.empirical_mean_adaptation_weight.toFixed(2)}</div><div class="kpi-sub">Near 0 (optimal for raw unopened-box prediction)</div></div>
+    byId("opus-scaling-kpis").innerHTML = `
+      <div class="kpi"><div class="kpi-label">Opus minus Haiku, all games</div><div class="kpi-value" style="font-size:20px;">${fmtSignedUsd(all.vs_haiku.mean)}</div><div class="kpi-sub">95% CI [${all.vs_haiku.lo}, +${all.vs_haiku.hi}]</div></div>
+      <div class="kpi navy"><div class="kpi-label">Opus minus Haiku, tastes agree</div><div class="kpi-value" style="font-size:20px;">${fmtSignedUsd(high.vs_haiku.mean)}</div><div class="kpi-sub">${det.high_exact_ties ?? 9} of 15 games tie exactly</div></div>
+      <div class="kpi teal"><div class="kpi-label">Extra for a final steal</div><div class="kpi-value" style="font-size:20px;">${fmtSignedUsd(ol.freeze_lock_premium_usd)}</div><div class="kpi-sub">Opus. Haiku: ${fmtSignedUsd(hl.freeze_lock_premium_usd)}. The prompt mentions final steals.</div></div>
+      <div class="kpi amber"><div class="kpi-label">Weight on open gifts</div><div class="kpi-value" style="font-size:20px;">${ol.empirical_mean_adaptation_weight.toFixed(2)}</div><div class="kpi-sub">Opus barely updates from open gifts</div></div>
     `;
 
     const regKeys = ["all", "low_consensus", "high_consensus"];
@@ -602,11 +694,11 @@
     };
 
     let html = `<table><thead><tr>
-      <th>Regime (Numeric baseline)</th>
-      <th>Opus 5.5 $ (Surplus)</th>
-      <th>Haiku 5.5 $ (Surplus)</th>
-      <th>Casselman (strict &gt;)</th>
-      <th>EB-OPT (μ₀)</th>
+      <th>Games (maximize prompt)</th>
+      <th>Opus 5.5 (share of possible gain)</th>
+      <th>Haiku 5.5 (share of possible gain)</th>
+      <th>Casselman's rule</th>
+      <th>EB-OPT</th>
       <th>Opus − Haiku</th>
       <th>Opus − EB-OPT</th>
     </tr></thead><tbody>`;
@@ -623,7 +715,7 @@
       </tr>`;
     });
     html += `</tbody></table>`;
-    document.getElementById("opus-scaling-table").innerHTML = html;
+    byId("opus-scaling-table").innerHTML = html;
   }
 
   function initStudy() {
@@ -636,26 +728,19 @@
         renderVsBotsTable();
       });
     });
-    document.querySelectorAll("#hier-model-seg .seg-btn").forEach((b) => {
-      b.addEventListener("click", () => {
-        activeHierModel = b.dataset.hmodel;
-        document.querySelectorAll("#hier-model-seg .seg-btn").forEach((x) => x.classList.remove("active"));
-        b.classList.add("active");
-        renderHierarchyChart();
-      });
-    });
     renderStudyTable();
     renderVsBotsTable();
     renderMixedArena();
     renderOpusScaling();
+    renderTurnChart();
+    renderTitleChart();
     renderContrastForest();
-    renderHierarchyChart();
     renderLitBenchmark();
     renderPilotCompare();
   }
 
   // ==========================================================
-  // TAB 1: TRANSCRIPT REPLAY THEATER (All 378 Recorded LLM Games)
+  // TAB 1: TRANSCRIPT REPLAY THEATER (all 558 recorded games)
   // ==========================================================
   const PERSONA_AVATAR_NAMES = new Set(["maya", "devon", "priya", "marcus", "elena", "sam", "rachel", "theo"]);
   const WRAPPER_SHAPES = {
@@ -707,6 +792,74 @@
     "VP of Operations": "VP of Operations (skip-level boss)",
     "Eng Manager": "Engineering Manager",
   };
+
+  const CONDITION_NAMES = {
+    numeric_base: "maximize prompt",
+    numeric_p1bonus: "maximize prompt, Player 1 gets a last swap",
+    social_only: "social prompt",
+    social_talk: "social prompt, table talk",
+    social_hierarchy: "social prompt, job titles",
+    social_p1bonus: "social prompt, Player 1 gets a last swap",
+    neutral_titles: "neutral prompt, job titles",
+    neutral_notitles: "neutral prompt, no titles",
+    goal_titles: "told to aim for a high-value gift",
+  };
+
+  // Mirrors neutral_prompts.build_neutral_prompt plus the JSON-only line neutral_rerun.py adds.
+  // verify_repo.py checks every decision in all 180 games against what the runner sends.
+  function neutralPrompt(game, t) {
+    const [, model, condition] = game.id.match(/^v2n_(haiku|luna)_(.+)_\d+$/);
+    const n = game.seats.length;
+    const who = (s) => `Player ${s + 1}` + (condition === "neutral_notitles" ? "" : ` (${game.seats[s].role})`);
+
+    const system =
+      "You are one of 8 players in a White Elephant gift exchange. " +
+      "The players all work at the same company. " +
+      "On your turn, choose one of the legal actions. " +
+      "When the exchange ends, each player keeps the gift they hold." +
+      (condition === "goal_titles" ? " Your goal is to finish the exchange with a gift that has a high dollar value to you." : "") +
+      "\nRespond with ONLY raw valid JSON matching the requested schema" +
+      (model === "haiku" ? " (no markdown fences)." : ".");
+
+    const roster = game.seats.map((_, s) => `- ${who(s)}`).join("\n");
+    const table =
+      t.openedIds
+        .map(
+          (g) =>
+            `- Gift #${g}: value to you $${t.myVals[g].toFixed(1)}; held by ${who(t.owners[g])}; ` +
+            `stolen ${t.steals[g]} of 3 times; ${t.stealableIds.includes(g) ? "can be stolen now" : "cannot be stolen now"}`
+        )
+        .join("\n") || "(none)";
+    const history =
+      t.prevEvents
+        .map((e) =>
+          e.action === "steal"
+            ? `- Round ${e.round}: Player ${e.seat} stole Gift #${e.gift_id} from Player ${e.victim_seat}`
+            : `- Round ${e.round}: Player ${e.seat} opened Gift #${e.gift_id}`
+        )
+        .join("\n") || "(none)";
+
+    const user =
+      `Players, in turn order:\n${roster}\n\n` +
+      `Rules: ${n} players take turns in order, one new player per round. On a turn, a player either opens a wrapped gift or steals an ` +
+      "opened gift from another player. A player whose gift is stolen moves again right away. " +
+      "The round ends when someone opens a wrapped gift. " +
+      "No gift can be stolen more than once in the same round. After a gift has been stolen 3 times, " +
+      "it can't be stolen again. The game ends when the last wrapped gift is opened.\n\n" +
+      "Values: each gift has a dollar value to you between $0 and $60 (average about $30). " +
+      "Other players' values for the same gift can differ from yours.\n\n" +
+      `You are ${who(t.seat)}. Round ${t.round} of ${n}. ${t.chainLen > 0 ? "Your gift was stolen, so you move again." : "It is your turn."}\n` +
+      `Wrapped gifts left: ${t.unopenedIds.length}\n\n` +
+      `Opened gifts:\n${table}\n\n` +
+      `Moves so far (most recent last):\n${history}\n\n` +
+      "Legal actions:\n" +
+      '- "open": open a wrapped gift (gift_id null)\n' +
+      `- "steal": take one of these gifts: [${t.stealableIds.join(", ")}]\n\n` +
+      "Return only raw JSON with these keys, in this order:\n" +
+      '{"reason": "<1-2 sentences>", "action": "open" | "steal", "gift_id": <int or null>}';
+
+    return { meta: `Reconstructed prompt · ${game.model} · ${CONDITION_NAMES[condition]}`, system, user };
+  }
 
   function reconstructRawPrompt(game, stepIdx) {
     // Reconstruct the exact system + user prompt sent right BEFORE events[stepIdx] was chosen
@@ -779,8 +932,12 @@
       };
     }
 
-    // Detect Study v2 vs Mixed Arena LLM vs Office Pilot
-    const isStudyV2 = gidStr.startsWith("v2_") || gidStr.startsWith("mixed_");
+    if (gidStr.startsWith("v2n_") && stealableIds.length > 0) {
+      return neutralPrompt(game, { seat, myVals, owners, steals, openedIds, unopenedIds, stealableIds, prevEvents, chainLen, round: ev.round });
+    }
+
+    // Remaining packs: the 30-game conditions and the shared table, then the named-coworker games
+    const isStudyV2 = gidStr.startsWith("v2_") || gidStr.startsWith("v2n_") || gidStr.startsWith("mixed_");
 
     if (isStudyV2) {
       let condition = "numeric_base";
@@ -905,7 +1062,7 @@
         `Recent history:\n${recentLog}\n\n` +
         `Return ONLY raw JSON with keys in this exact order:\n${schema}`;
 
-      return { meta: `Reconstructed prompt · ${game.model} · ${condition.replace(/_/g, " ")}`, system, user };
+      return { meta: `Reconstructed prompt · ${game.model} · ${CONDITION_NAMES[condition]}`, system, user };
     }
 
     // Office-party Pilot packs (pilot_helium / pilot_haiku)
@@ -959,7 +1116,7 @@
         `Choose either action='open' (unwrap a mystery gift) or action='steal' with gift_id in [${stealableIds.join(", ")}].\n` +
         `Return JSON: {"action": "open" | "steal", "gift_id": <int or null>, "private_thought": "<1-2 concise sentences>"}`;
 
-      return { meta: `Reconstructed prompt · ${game.model} · numeric baseline`, system, user };
+      return { meta: `Reconstructed prompt · ${game.model} · maximize prompt`, system, user };
     }
 
     // Office party pilot (llm_party or llm_party_cues)
@@ -1018,7 +1175,7 @@
       `Return JSON: {"action": "open" | "steal", "gift_id": <int or null>, "table_talk": "<1 natural spoken sentence>", "private_thought": "<1-2 honest private sentences>"}`;
 
     return {
-      meta: `Reconstructed prompt · ${game.model} · ${useCues ? "office party + physical cues (wrapped gifts shown in gift-ID order)" : "office party"}`,
+      meta: `Reconstructed prompt · ${game.model} · ${useCues ? "office party prompt, wrapping clues (wrapped gifts shown in gift-ID order)" : "office party prompt, identical boxes"}`,
       system,
       user,
     };
@@ -1038,7 +1195,7 @@
     const mySeq = ++packLoadSeq;
     try {
       if (!packCache[packId]) {
-        document.getElementById("replay-subtitle").textContent = `Loading ${pack.label}...`;
+        byId("replay-subtitle").textContent = `Loading ${pack.label}...`;
         const resp = await fetch(pack.file);
         if (!resp.ok) throw new Error(`HTTP ${resp.status} loading ${pack.file}`);
         packCache[packId] = await resp.json();
@@ -1049,14 +1206,14 @@
       curStep = 0;
       replayInspect = null;
 
-      const sel = document.getElementById("replay-select");
+      const sel = byId("replay-select");
       sel.innerHTML = activePackGames
         .map((g, i) => `<option value="${i}">${esc(g.label || g.title)}</option>`)
         .join("");
       renderReplayFrame();
     } catch (err) {
       if (mySeq !== packLoadSeq) return;
-      document.getElementById("replay-subtitle").textContent = `Could not load ${pack.label} (${err.message}). Try switching packs or refreshing.`;
+      byId("replay-subtitle").textContent = `Could not load ${pack.label} (${err.message}). Try switching packs or refreshing.`;
     }
   }
 
@@ -1096,11 +1253,11 @@
     }
 
     // Clear button visibility
-    const clearBtn = document.getElementById("replay-clear-inspect");
+    const clearBtn = byId("replay-clear-inspect");
     clearBtn.style.display = replayInspect ? "inline-block" : "none";
 
     // Inspector detail banner (Person -> Gifts OR Gift -> People)
-    const bannerEl = document.getElementById("replay-inspect-banner");
+    const bannerEl = byId("replay-inspect-banner");
     if (!replayInspect) {
       bannerEl.innerHTML = "";
     } else if (replayInspect.type === "seat") {
@@ -1237,7 +1394,7 @@
     }
     html += `</tbody></table>`;
 
-    const matEl = document.getElementById("replay-matrix");
+    const matEl = byId("replay-matrix");
     matEl.innerHTML = html;
 
     matEl.querySelectorAll("[data-inspect-seat]").forEach((el) => {
@@ -1274,13 +1431,13 @@
     if (!game) return;
     const events = game.events;
     const total = events.length;
-    const showXray = document.getElementById("replay-xray").checked;
+    const showXray = byId("replay-xray").checked;
 
-    document.getElementById("replay-subtitle").textContent = `${game.subtitle} · Model: ${game.model}`;
-    const scrub = document.getElementById("replay-scrubber");
+    byId("replay-subtitle").textContent = `${game.subtitle} · Model: ${game.model}`;
+    const scrub = byId("replay-scrubber");
     scrub.max = total;
     scrub.value = curStep;
-    document.getElementById("replay-step-label").textContent = `Turn ${curStep} / ${total}`;
+    byId("replay-step-label").textContent = `Turn ${curStep} / ${total}`;
 
     // Reconstruct table state up to curStep (including P1 bonus swap on Round 9)
     const seatGift = new Array(8).fill(null);
@@ -1300,7 +1457,7 @@
       }
     }
 
-    const spot = document.getElementById("replay-spotlight");
+    const spot = byId("replay-spotlight");
     let activeActor = -1;
     let activeVictim = -1;
     let activeGiftId = -1;
@@ -1363,11 +1520,11 @@
         ${promptDrawerHtml}
       `;
 
-      document.getElementById("toggle-raw-prompt").addEventListener("click", () => {
+      byId("toggle-raw-prompt").addEventListener("click", () => {
         showRawPrompt = !showRawPrompt;
         renderReplayFrame();
       });
-      const copyBtn = document.getElementById("raw-prompt-copy-btn");
+      const copyBtn = byId("raw-prompt-copy-btn");
       if (copyBtn) {
         copyBtn.addEventListener("click", () => {
           const fullText = `=== SYSTEM ===\n${promptObj.system}\n\n=== USER ===\n${promptObj.user}`;
@@ -1379,7 +1536,7 @@
     }
 
     // Render 8 seats either in Circular Living-Room View (with center wrapped pile + arrows) or Grid View
-    const stageEl = document.getElementById("replay-stage");
+    const stageEl = byId("replay-stage");
     const isCueMode = (game.id || "").includes("_llm_party_cues_");
     const openedSet = new Set(seatGift.filter((g) => g !== null));
     const unopenedGids = [];
@@ -1562,13 +1719,13 @@
     if (replayTimer) {
       clearInterval(replayTimer);
       replayTimer = null;
-      document.getElementById("replay-play").textContent = "Play";
+      byId("replay-play").textContent = "Play";
     }
   }
 
   function initReplay() {
-    const packSel = document.getElementById("replay-pack-select");
-    const sel = document.getElementById("replay-select");
+    const packSel = byId("replay-pack-select");
+    const sel = byId("replay-select");
     const packs = DATA.transcript_packs || [];
 
     packSel.innerHTML = packs
@@ -1587,7 +1744,7 @@
       renderReplayFrame();
     });
 
-    document.getElementById("replay-random").addEventListener("click", () => {
+    byId("replay-random").addEventListener("click", () => {
       stopReplay();
       if (activePackGames.length > 1) {
         let nextIdx = curGameIdx;
@@ -1602,39 +1759,39 @@
       }
     });
 
-    document.getElementById("replay-clear-inspect").addEventListener("click", () => {
+    byId("replay-clear-inspect").addEventListener("click", () => {
       replayInspect = null;
       renderReplayFrame();
     });
 
-    document.getElementById("replay-prev").addEventListener("click", () => {
+    byId("replay-prev").addEventListener("click", () => {
       stopReplay();
       if (curStep > 0) { curStep--; renderReplayFrame(); }
     });
-    document.getElementById("replay-next").addEventListener("click", () => {
+    byId("replay-next").addEventListener("click", () => {
       stopReplay();
       const max = getActiveGame().events.length;
       if (curStep < max) { curStep++; renderReplayFrame(); }
     });
-    document.getElementById("replay-reset").addEventListener("click", () => {
+    byId("replay-reset").addEventListener("click", () => {
       stopReplay();
       curStep = 0;
       renderReplayFrame();
     });
-    document.getElementById("replay-scrubber").addEventListener("input", (e) => {
+    byId("replay-scrubber").addEventListener("input", (e) => {
       stopReplay();
       curStep = parseInt(e.target.value, 10);
       renderReplayFrame();
     });
-    document.getElementById("replay-xray").addEventListener("change", renderReplayFrame);
+    byId("replay-xray").addEventListener("change", renderReplayFrame);
 
-    document.getElementById("replay-play").addEventListener("click", () => {
+    byId("replay-play").addEventListener("click", () => {
       if (replayTimer) {
         stopReplay();
       } else {
         const max = getActiveGame().events.length;
         if (curStep >= max) curStep = 0;
-        document.getElementById("replay-play").textContent = "Pause";
+        byId("replay-play").textContent = "Pause";
         replayTimer = setInterval(() => {
           if (curStep < max) {
             curStep++;
@@ -1660,8 +1817,8 @@
         stopReplay();
         document.querySelectorAll("#replay-submode-seg .seg-btn").forEach((x) => x.classList.remove("active"));
         b.classList.add("active");
-        document.getElementById("sub-theater").style.display = b.dataset.sub === "theater" ? "block" : "none";
-        document.getElementById("sub-play").style.display = b.dataset.sub === "play" ? "block" : "none";
+        byId("sub-theater").style.display = b.dataset.sub === "theater" ? "block" : "none";
+        byId("sub-play").style.display = b.dataset.sub === "play" ? "block" : "none";
       });
     });
 
@@ -1679,8 +1836,8 @@
   let playState = null;
 
   function startInteractiveGame() {
-    const humanSeat = parseInt(document.getElementById("play-seat-select").value, 10);
-    const p1Bonus = document.getElementById("play-p1bonus").checked;
+    const humanSeat = parseInt(byId("play-seat-select").value, 10);
+    const p1Bonus = byId("play-p1bonus").checked;
     const rng = SIM.mulberry32(Date.now() & 0xffffffff);
     const personas = DATA.pilot.wtp.personas;
     const gifts = DATA.pilot.wtp.gifts;
@@ -1843,7 +2000,7 @@
 
   function renderPlayArena() {
     const st = playState;
-    const el = document.getElementById("play-arena");
+    const el = byId("play-arena");
     if (!st) return;
 
     const s = st.humanSeat;
@@ -1970,12 +2127,12 @@
   }
 
   function initPlay() {
-    document.getElementById("play-start-btn").addEventListener("click", startInteractiveGame);
+    if (!hasAll(["play-seat-select", "play-p1bonus", "play-arena"])) return;
+    byId("play-start-btn").addEventListener("click", startInteractiveGame);
     startInteractiveGame();
   }
 
   // ---------- Boot ----------
-  renderStampBar();
   initAudit();
   initLab();
   initStudy();

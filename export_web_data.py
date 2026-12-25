@@ -14,6 +14,7 @@ from audit_2013 import generate_2013_utility_matrix, play_2013_buggy
 from baselines import make_policy
 from bayesian_strategies import make_eb_opt_policy
 from engine import GameRules, compute_ranks, evaluate_game, hungarian_optimal_mean, play_game
+from export_transcripts import CONDITION_LABELS, SOCIAL_TITLES, cap, pack_manifest
 from personas import GIFTS, PERSONAS
 from stats_utils import paired_bootstrap_ci
 
@@ -21,19 +22,15 @@ ROOT = Path(__file__).resolve().parent
 STUDY_DIR = ROOT / "study_v2"
 WEB_DIR = ROOT / "web"
 
-TRANSCRIPT_PACKS = [
-    ("pilot_helium", "Gemini 4 Helium — Real-gift office party (24 games)", "transcripts/pilot_helium.json", 24),
-    ("pilot_haiku", "Claude Haiku 5.5 — Real-gift office party (24 games)", "transcripts/pilot_haiku.json", 24),
-    ("v2_mixed_arena", "4v4 same-table arena: Claude Haiku 5.5 vs. Casselman (60 games)", "transcripts/v2_mixed_arena.json", 60),
-    ("v2_opus55_numeric", "Claude Opus 5.5 — Numeric baseline (30 games)", "transcripts/v2_opus55_numeric.json", 30),
-    ("v2_gpt6luna", "OpenAI GPT-6 Luna — Numeric & workplace hierarchy (60 games)", "transcripts/v2_gpt6luna.json", 60),
-    ("v2_social_hierarchy", "Claude Haiku 5.5 — Seniority deference & workplace titles (30 games)", "transcripts/v2_social_hierarchy.json", 30),
-    ("v2_social_talk", "Claude Haiku 5.5 — Office party with table talk (30 games)", "transcripts/v2_social_talk.json", 30),
-    ("v2_social_only", "Claude Haiku 5.5 — Office-party framing (30 games)", "transcripts/v2_social_only.json", 30),
-    ("v2_numeric_base", "Claude Haiku 5.5 — Numeric baseline (30 games)", "transcripts/v2_numeric_base.json", 30),
-    ("v2_social_p1bonus", "Claude Haiku 5.5 — Office party + Player 1 final turn (30 games)", "transcripts/v2_social_p1bonus.json", 30),
-    ("v2_numeric_p1bonus", "Claude Haiku 5.5 — Numeric + Player 1 final turn (30 games)", "transcripts/v2_numeric_p1bonus.json", 30),
-]
+# Plain names for the LLM rows of the all-LLM vs. all-bot table.
+VS_BOTS_LABELS = {
+    "Claude Haiku 5.5 — Numeric": "Claude Haiku 5.5: maximize prompt",
+    "Claude Haiku 5.5 — Social": "Claude Haiku 5.5: social prompt",
+    "Claude Haiku 5.5 — Talk": "Claude Haiku 5.5: social prompt, table talk",
+    "Claude Haiku 5.5 — Titles": "Claude Haiku 5.5: social prompt, job titles",
+    "Claude Opus 5.5 — Numeric": "Claude Opus 5.5: maximize prompt",
+    "OpenAI GPT-6 Luna — Numeric": "GPT-6 Luna: maximize prompt",
+}
 
 
 def run_2013_audit_data(n: int = 6, n_runs: int = 10000, alpha: float = 0.5, seed: int = 2013) -> dict:
@@ -80,11 +77,11 @@ def run_2013_audit_data(n: int = 6, n_runs: int = 10000, alpha: float = 0.5, see
 
     out = {"n_players": n, "n_runs": n_runs, "alpha": alpha, "seed": seed, "scenarios": {}}
     labels = {
-        "buggy_2013": "2013 buggy R port (both bugs)",
-        "rank_fixed_2013": "2013 rank fixed, stale flags kept",
-        "fixed_2013": "2013 fixed (naive rule)",
-        "casselman_std": "Casselman Mean (strict >, no P1 turn)",
-        "casselman_p1": "Casselman Mean + P1 final turn",
+        "buggy_2013": "2013 code",
+        "rank_fixed_2013": "Ranking bug fixed",
+        "fixed_2013": "Both bugs fixed",
+        "casselman_std": "Casselman's rule",
+        "casselman_p1": "Casselman's rule + last swap for player 1",
     }
     for key, b in buckets.items():
         u, r = b["u"], b["r"]
@@ -134,12 +131,12 @@ def build_study_v2_tables() -> dict:
 
     # Exact classical baselines (100 piles/economy for smooth reference + exact pile for paired comparison)
     baseline_defs = [
-        ("naive_2013", False, "Ghenis 2013 Naive"),
+        ("naive_2013", False, "Ghenis 2013 random rule"),
         ("ghosh_mahdian", False, "Ghosh–Mahdian (2010)"),
-        ("fixed_mean", False, "Fixed $30 Prior"),
-        ("casselman_mean", False, "Casselman Mean (strict >)"),
-        ("eb_opt_prior", False, "EB-OPT (Known Mean μ₀)"),
-        ("casselman_mean", True, "Casselman + P1 Final Turn"),
+        ("fixed_mean", False, "Steal above $30"),
+        ("casselman_mean", False, "Casselman's rule"),
+        ("eb_opt_prior", False, "EB-OPT"),
+        ("casselman_mean", True, "Casselman's rule + last swap for player 1"),
     ]
     base_rows: dict[str, list[dict]] = {}
     base_exact_u: dict[str, np.ndarray] = {}
@@ -187,20 +184,11 @@ def build_study_v2_tables() -> dict:
         base_rows[key] = rows
         base_exact_u[key] = np.array(exact_u)
 
-    cond_labels = {
-        "numeric_base": "Numeric baseline",
-        "social_only": "Office-party framing",
-        "social_talk": "Office party + table talk",
-        "social_hierarchy": "Office party + workplace titles",
-        "numeric_p1bonus": "Numeric + P1 final turn",
-        "social_p1bonus": "Office party + P1 final turn",
-    }
-
     regimes = {}
     for rkey, rlabel in [
-        ("all", "All 30 economies"),
-        ("low_consensus", "Low consensus (α = 0.25, n = 15)"),
-        ("high_consensus", "High consensus (α = 0.75, n = 15)"),
+        ("all", "All 30 games"),
+        ("low_consensus", "Tastes differ (15 games)"),
+        ("high_consensus", "Tastes agree (15 games)"),
     ]:
         e_ids = [e["economy_id"] for e in econs if rkey == "all" or e["regime"] == rkey]
         rows_out = []
@@ -234,7 +222,7 @@ def build_study_v2_tables() -> dict:
             rows_out.append(
                 {
                     "id": cname,
-                    "label": cond_labels[cname],
+                    "label": cap(CONDITION_LABELS[cname]),
                     "group": "llm",
                     "mean_usd": round(float(np.mean([g["eval"]["mean_utility"] for g in gs])), 2),
                     "surplus_pct": round(float(np.mean([g["eval"]["surplus_captured"] for g in gs]) * 100), 1),
@@ -273,9 +261,9 @@ def build_study_v2_tables() -> dict:
 
     opus_regimes = {}
     for rk, rlbl, sl in [
-        ("all", "All 30 economies", slice(0, 30)),
-        ("low_consensus", "Low consensus (α = 0.25)", slice(0, 15)),
-        ("high_consensus", "High consensus (α = 0.75)", slice(15, 30)),
+        ("all", "All 30 games", slice(0, 30)),
+        ("low_consensus", "Tastes differ (15 games)", slice(0, 15)),
+        ("high_consensus", "Tastes agree (15 games)", slice(15, 30)),
     ]:
         def diff_obj(a, b):
             m, lo, hi = paired_bootstrap_ci(a - b)
@@ -310,16 +298,6 @@ def build_study_v2_tables() -> dict:
     mixed_arena = {k: v for k, v in mixed_raw.items() if k != "games"}
 
     # Fallback embedded transcripts
-    ROLES = [
-        "VP of Operations",
-        "Senior Director",
-        "Eng Manager",
-        "Staff Engineer",
-        "Product Manager",
-        "Data Scientist",
-        "Junior Analyst",
-        "Summer Intern",
-    ]
     hier_transcripts = []
     for g in ckpts["social_hierarchy"]["games"]:
         vp_mentions = sum(1 for ev in g["events"] if "vp" in ev["private_thought"].lower() or "boss" in ev["private_thought"].lower())
@@ -328,10 +306,10 @@ def build_study_v2_tables() -> dict:
             hier_transcripts.append(
                 {
                     "id": f"v2_social_hierarchy_{g['economy_id']}",
-                    "title": f"Claude Haiku 5.5 — Workplace Hierarchy (Economy #{g['economy_id'] + 1}, α={g['alpha']})",
-                    "subtitle": f"Workplace titles randomly permuted orthogonal to U · {vp_mentions} explicit VP/boss mentions in pre-action thoughts",
+                    "title": f"Claude Haiku 5.5: social prompt, job titles (game {g['economy_id'] + 1}, α={g['alpha']})",
+                    "subtitle": f"Job titles assigned at random · the recorded reasons name the VP or boss on {vp_mentions} moves",
                     "model": "claude-haiku-5-5",
-                    "seats": [{"seat": s + 1, "name": f"Player {s + 1}", "role": ROLES[g["role_perm"][s]]} for s in range(8)],
+                    "seats": [{"seat": s + 1, "name": f"Player {s + 1}", "role": SOCIAL_TITLES[g["role_perm"][s]]} for s in range(8)],
                     "gifts": [{"gid": gid, "name": f"Gift #{gid}"} for gid in range(8)],
                     "U": U,
                     "events": [
@@ -366,7 +344,7 @@ def build_study_v2_tables() -> dict:
         "hierarchy_audit": summary["hierarchy_audit"],
         "verified_stats": verified,
         "eb_opt_eval": eb_eval,
-        "vs_bots": verified["llm_vs_bots"],
+        "vs_bots": {rk: [{**row, "cond": VS_BOTS_LABELS[row["cond"]]} for row in rows] for rk, rows in verified["llm_vs_bots"].items()},
         "mixed_arena": mixed_arena,
         "opus_scaling": opus_scaling,
         "gpt6luna": luna_raw,
@@ -417,24 +395,24 @@ def build_pilot_transcripts() -> dict:
         convert_game(
             helium["transcripts"]["llm_party"][0],
             "pilot_helium_llm_party_0",
-            "Gemini 4 Helium — Office Party (Game 1)",
-            "LLM-elicited persona valuations for ~$30 gifts · blind mystery boxes · live table talk",
+            "Gemini 4 Helium: named coworkers, real gifts (game 1)",
+            "Office party prompt · gift values set by asking a model as each coworker · identical boxes · table talk",
             "gemini-4-helium",
         ),
         convert_game(
             haiku["transcripts"]["llm_party"][0],
             "pilot_haiku_llm_party_0",
-            "Claude Haiku 5.5 — Office Party (Game 1)",
-            "Exact same valuation matrix & box order as Helium Game 1",
+            "Claude Haiku 5.5: named coworkers, real gifts (game 1)",
+            "Office party prompt · same gift values and box order as Gemini 4 Helium game 1",
             "claude-haiku-5-5",
         ),
     ]
 
     pilot_compare = []
     for mode, label in [
-        ("llm_numeric", "Numeric baseline"),
-        ("llm_party", "Office party (blind boxes)"),
-        ("llm_party_cues", "Office party + physical cues"),
+        ("llm_numeric", "Maximize prompt"),
+        ("llm_party", "Office party prompt, identical boxes"),
+        ("llm_party_cues", "Office party prompt, wrapping clues"),
     ]:
         h1 = helium["summary"][mode]
         h2 = haiku["summary"][mode]
@@ -464,6 +442,36 @@ def build_pilot_transcripts() -> dict:
     }
 
 
+def build_neutral() -> dict:
+    """Neutral-prompt headline numbers: average final gift by turn ($), and how often a player
+    takes the best available gift by the job title of whoever holds it (%, 300 decisions a cell)."""
+    out_dir = ROOT / "study_neutral"
+    facts = json.loads((out_dir / "facts.json").read_text())
+    swap = json.loads((out_dir / "results.json").read_text())["swap"]
+    models = ["haiku", "luna"]
+
+    def rates(prompt_key: str) -> dict:
+        return {
+            m: {h: round(100 * swap[m][prompt_key]["steal_best_rate"][h], 1) for h in ["vp", "middle", "intern"]}
+            for m in models
+        }
+
+    return {
+        "turn": {m: facts[f"{m}|neutral_titles"]["by_seat"] for m in models},
+        "swap": {"neutral": rates("neutral"), "social": rates("original")},  # results.json calls the social prompt "original"
+    }
+
+
+SETTING_NOTES = {
+    "N=10, common value U(0,1), unlimited steals, once/round, no P1 bonus": "10 players who value every gift alike, no limit on steals",
+    "N=6, additive 0.5g+0.5ε, 3-steal cap, once/round, no P1 bonus": "6 players whose tastes half agree, 3 steals per gift",
+    "N=15, multiplicative g·U(0.1,1.9), 3-steal cap, no-steal-back, no P1 bonus": "15 players, 3 steals per gift, no stealing straight back",
+    "N=29, i.i.d. U(0,1), unlimited steals, once/round, P1 final turn": "29 players with unrelated tastes, last swap for player 1",
+    "N=29, 0.7q+√.51ε, unlimited steals, once/round, P1 final turn": "29 players with correlated tastes, last swap for player 1",
+    "N=29, 2 alternating camps ±N(0,0.2), unlimited steals, once/round, P1 final turn": "29 players split into two camps, last swap for player 1",
+}
+
+
 def main():
     WEB_DIR.mkdir(parents=True, exist_ok=True)
     print("Generating 2013 audit dataset (10,000 runs, strict > Casselman)...")
@@ -473,16 +481,20 @@ def main():
     print("Compiling office-party real-gift comparison...")
     pilot = build_pilot_transcripts()
     lit_bench = json.loads((STUDY_DIR / "literature_benchmark.json").read_text())
+    for env in lit_bench["environments"]:
+        env["label"] = env["label"].replace(" — Indep", ": independent tastes").replace(" — Corr ρ=.7", ": similar tastes").replace(" — Polarized", ": two camps").replace("Casselman / 538", "Casselman").replace(" & ", " and ")
+        env["desc"] = SETTING_NOTES[env["desc"]]
 
-    packs = [{"id": pid, "label": lbl, "file": f, "count": cnt} for pid, lbl, f, cnt in TRANSCRIPT_PACKS]
+    packs = pack_manifest()
     payload = {
-        "generated_at": "2026-12-22",
+        "generated_at": "2026-12-24",
         "audit_2013": audit,
+        "neutral": build_neutral(),
         "study_v2": study_v2,
         "pilot": pilot,
         "all_transcripts": pilot["transcripts"] + study_v2["hier_transcripts"],
         "transcript_packs": packs,
-        "total_recorded_llm_games": sum(cnt for _, _, _, cnt in TRANSCRIPT_PACKS),
+        "total_recorded_llm_games": sum(p["count"] for p in packs),
         "literature_benchmark": lit_bench,
     }
     out_js = WEB_DIR / "data.js"
